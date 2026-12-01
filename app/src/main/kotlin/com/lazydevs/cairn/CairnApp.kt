@@ -78,4 +78,4 @@ class CairnApp : Application() {
     }
 }
 
-val Application.cairnLib: LibPebble get() = (this as CairnApp).lib
+val android.content.Context.cairnLib: LibPebble get() = (applicationContext as CairnApp).lib
