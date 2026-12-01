@@ -1,0 +1,44 @@
+plugins {
+    alias(libs.plugins.android.application) // AGP 9 provides built-in Kotlin
+}
+
+android {
+    namespace = "com.lazydevs.cairn"
+    compileSdk = libs.versions.compileSdk.get().toInt()
+
+    defaultConfig {
+        applicationId = "com.lazydevs.cairn"
+        minSdk = libs.versions.minSdk.get().toInt()
+        targetSdk = libs.versions.targetSdk.get().toInt()
+        versionCode = 1
+        versionName = "0.1.0"
+        ndk {
+            //noinspection ChromeOsAbiSupport
+            abiFilters += setOf("arm64-v8a")
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // Substituted to the libpebble3 project in ../mobileapp via settings.gradle.kts.
+    implementation("io.rebble:libpebble3")
+
+    implementation(libs.coroutines.android)
+    // libpebble3 leaves the Ktor HTTP engine to the consumer.
+    implementation(libs.ktor.client.okhttp)
+
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.lifecycle.service)
+    implementation(libs.androidx.activity)
+}

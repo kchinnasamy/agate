@@ -1,0 +1,22 @@
+[versions]
+agp = "9.5.2"
+kotlin = "2.4.21"
+coroutine = "1.11.0"
+ktor = "3.6.1"
+androidx-core = "1.19.1"
+androidx-lifecycle = "2.11.0"
+androidx-activity = "1.11.0"
+compileSdk = "37"
+minSdk = "26"
+targetSdk = "36"
+
+[plugins]
+# AGP 9 ships built-in Kotlin — do NOT apply org.jetbrains.kotlin.android as well.
+android-application = { id = "com.android.application", version.ref = "agp" }
+
+[libraries]
+coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutine" }
+ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidx-core" }
+androidx-lifecycle-service = { module = "androidx.lifecycle:lifecycle-service", version.ref = "androidx-lifecycle" }
+androidx-activity = { module = "androidx.activity:activity", version.ref = "androidx-activity" }
