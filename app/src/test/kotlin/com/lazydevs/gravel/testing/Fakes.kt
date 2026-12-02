@@ -125,3 +125,25 @@ class FakeDeveloperRepository : com.lazydevs.gravel.developer.DeveloperRepositor
     override suspend fun start() { calls += "start"; active.value = true }
     override suspend fun stop() { calls += "stop"; active.value = false }
 }
+
+
+class FakeWatchSettingsRepository : com.lazydevs.gravel.settings.WatchSettingsRepository {
+    val prefsFlow = MutableStateFlow<List<com.lazydevs.gravel.settings.PrefRow>>(emptyList())
+    val vibesFlow = MutableStateFlow(com.lazydevs.gravel.settings.VibeOverrides(emptyList(), null, null))
+    val calls = mutableListOf<String>()
+    override val prefs: Flow<List<com.lazydevs.gravel.settings.PrefRow>> = prefsFlow
+    override val vibes: Flow<com.lazydevs.gravel.settings.VibeOverrides> = vibesFlow
+    override fun setToggle(id: String, value: Boolean) { calls += "toggle:$id:$value" }
+    override fun setChoice(id: String, code: Int) { calls += "choice:$id:$code" }
+    override fun setNumber(id: String, value: Long) { calls += "number:$id:$value" }
+    override fun setColor(id: String, rgb: UInt) { calls += "color:$id:${rgb.toString(16)}" }
+    override fun setNotificationVibe(pattern: String?) { calls += "nvibe:$pattern" }
+    override fun setCalendarVibe(pattern: String?) { calls += "cvibe:$pattern" }
+}
+
+class FakeFirmwareRepository : com.lazydevs.gravel.firmware.FirmwareRepository {
+    val stateFlow = MutableStateFlow(com.lazydevs.gravel.firmware.FirmwareState())
+    val installed = mutableListOf<String>()
+    override val state: Flow<com.lazydevs.gravel.firmware.FirmwareState> = stateFlow
+    override suspend fun install(pbz: java.io.File) { installed += pbz.name }
+}

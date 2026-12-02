@@ -14,6 +14,10 @@ import com.lazydevs.gravel.companion.AndroidCompanionLink
 import com.lazydevs.gravel.companion.CompanionLink
 import com.lazydevs.gravel.core.GravelConnection
 import com.lazydevs.gravel.developer.DeveloperRepository
+import com.lazydevs.gravel.firmware.FirmwareRepository
+import com.lazydevs.gravel.firmware.LibPebbleFirmwareRepository
+import com.lazydevs.gravel.settings.LibPebbleWatchSettingsRepository
+import com.lazydevs.gravel.settings.WatchSettingsRepository
 import com.lazydevs.gravel.developer.LibPebbleDeveloperRepository
 import com.lazydevs.gravel.logging.FileLogWriter
 import com.lazydevs.gravel.logging.LogExporter
@@ -72,6 +76,8 @@ class AppGraph(context: Context) {
     val lockerRepository: LockerRepository by lazy { LibPebbleLockerRepository(libPebble, connection) }
     val pbwFiles: PbwFiles by lazy { PbwFiles(appContext) }
     val developerRepository: DeveloperRepository by lazy { LibPebbleDeveloperRepository(appContext, connection) }
+    val watchSettingsRepository: WatchSettingsRepository by lazy { LibPebbleWatchSettingsRepository(libPebble, libPebble, libPebble) }
+    val firmwareRepository: FirmwareRepository by lazy { LibPebbleFirmwareRepository(connection) }
 
     val fileLogWriter: FileLogWriter = FileLogWriter(java.io.File(appContext.cacheDir, "logs"))
     val logExporter: LogExporter by lazy { LogExporter(appContext, fileLogWriter) }

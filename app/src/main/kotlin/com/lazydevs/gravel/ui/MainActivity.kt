@@ -46,6 +46,13 @@ import com.lazydevs.gravel.ui.developer.DeveloperScreen
 import com.lazydevs.gravel.ui.developer.DeveloperViewModel
 import com.lazydevs.gravel.ui.navigation.ConfigRoute
 import com.lazydevs.gravel.ui.navigation.DeveloperRoute
+import com.lazydevs.gravel.ui.navigation.FirmwareRoute
+import com.lazydevs.gravel.ui.navigation.WatchSettingsRoute
+import com.lazydevs.gravel.ui.firmware.FirmwareScreen
+import com.lazydevs.gravel.ui.firmware.FirmwareViewModel
+import com.lazydevs.gravel.ui.settings.WatchSettingsScreen
+import com.lazydevs.gravel.ui.settings.WatchSettingsViewModel
+import com.lazydevs.gravel.apps.PebbleFileKind
 import com.lazydevs.gravel.ui.navigation.HomeRoute
 import com.lazydevs.gravel.ui.navigation.NotificationAppDetailRoute
 import com.lazydevs.gravel.ui.navigation.NotificationAppsRoute
@@ -87,7 +94,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun Intent.pbwUri(): Uri? =
-        data?.takeIf { action == Intent.ACTION_VIEW && appGraph.pbwFiles.isPbw(it) }
+        data?.takeIf { action == Intent.ACTION_VIEW && appGraph.pbwFiles.kindOf(it) != null }
 
     private fun requiredPermissions(): Array<String> = buildList {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -105,9 +112,11 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun GravelNavHost(graph: AppGraph, pendingPbw: Uri?, onPbwConsumed: () -> Unit) {
     val backStack = rememberNavBackStack(HomeRoute)
-    // A shared .pbw opens the Apps screen, which performs the install.
+    // A shared .pbw opens the Apps screen, a .pbz the Firmware screen; each performs the install.
     LaunchedEffect(pendingPbw) {
-        if (pendingPbw != null && backStack.lastOrNull() != AppsRoute) backStack.add(AppsRoute)
+        val uri = pendingPbw ?: return@LaunchedEffect
+        val target = if (graph.pbwFiles.kindOf(uri) == PebbleFileKind.Pbz) FirmwareRoute else AppsRoute
+        if (backStack.lastOrNull() != target) backStack.add(target)
     }
     NavDisplay(
         backStack = backStack,
@@ -141,7 +150,12 @@ private fun GravelNavHost(graph: AppGraph, pendingPbw: Uri?, onPbwConsumed: () -
                 CalendarEntry(graph, onBack = { backStack.removeLastOrNull() })
             }
             entry<WatchesRoute> {
-                WatchesEntry(graph, onBack = { backStack.removeLastOrNull() })
+                WatchesEntry(
+                    graph,
+                    onBack = { backStack.removeLastOrNull() },
+                    onSettings = { backStack.add(WatchSettingsRoute) },
+                    onFirmware = { backStack.add(FirmwareRoute) },
+                )
             }
             entry<AppsRoute> {
                 AppsEntry(
@@ -155,6 +169,12 @@ private fun GravelNavHost(graph: AppGraph, pendingPbw: Uri?, onPbwConsumed: () -
             }
             entry<DeveloperRoute> {
                 DeveloperEntry(graph, onBack = { backStack.removeLastOrNull() })
+            }
+            entry<WatchSettingsRoute> {
+                WatchSettingsEntry(graph, onBack = { backStack.removeLastOrNull() })
+            }
+            entry<FirmwareRoute> {
+                FirmwareEntry(graph, pendingPbw, onPbwConsumed, onBack = { backStack.removeLastOrNull() })
             }
         },
     )
@@ -288,7 +308,7 @@ private fun ConfigEntry(graph: AppGraph, route: ConfigRoute, onBack: () -> Unit)
 }
 
 @Composable
-private fun WatchesEntry(graph: AppGraph, onBack: () -> Unit) {
+private fun WatchesEntry(graph: AppGraph, onBack: () -> Unit, onSettings: () -> Unit, onFirmware: () -> Unit) {
     val viewModel: WatchesViewModel = viewModel(
         factory = viewModelFactory { initializer { WatchesViewModel(graph.connection) } },
     )
@@ -301,6 +321,49 @@ private fun WatchesEntry(graph: AppGraph, onBack: () -> Unit) {
         onDisconnect = viewModel::disconnect,
         onForget = viewModel::forget,
         onPair = viewModel::connect,
+        onSettings = onSettings,
+        onFirmware = onFirmware,
+    )
+}
+
+@Composable
+private fun WatchSettingsEntry(graph: AppGraph, onBack: () -> Unit) {
+    val viewModel: WatchSettingsViewModel = viewModel(
+        factory = viewModelFactory { initializer { WatchSettingsViewModel(graph.watchSettingsRepository) } },
+    )
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    WatchSettingsScreen(
+        state = state, onBack = onBack,
+        onToggle = viewModel::setToggle, onChoice = viewModel::setChoice, onNumber = viewModel::setNumber,
+        onColor = viewModel::setColor, onNotificationVibe = viewModel::setNotificationVibe, onCalendarVibe = viewModel::setCalendarVibe,
+    )
+}
+
+@Composable
+private fun FirmwareEntry(graph: AppGraph, pendingPbz: Uri?, onPbzConsumed: () -> Unit, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val viewModel: FirmwareViewModel = viewModel(
+        factory = viewModelFactory { initializer { FirmwareViewModel(graph.firmwareRepository) } },
+    )
+    val unreadable = context.getString(R.string.firmware_unreadable)
+    val notPbz = context.getString(R.string.firmware_not_pbz)
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        viewModel.offerFrom({ graph.pbwFiles.copyToCache(uri) }, unreadable, notPbz)
+    }
+    LaunchedEffect(pendingPbz) {
+        val uri = pendingPbz ?: return@LaunchedEffect
+        viewModel.offerFrom({ graph.pbwFiles.copyToCache(uri) }, unreadable, notPbz)
+        onPbzConsumed()
+    }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    FirmwareScreen(
+        state = state,
+        onBack = onBack,
+        onPickFile = { picker.launch(arrayOf("*/*")) },
+        onConfirm = viewModel::confirmInstall,
+        onCancel = viewModel::cancel,
+        onMessageShown = viewModel::messageShown,
     )
 }
 

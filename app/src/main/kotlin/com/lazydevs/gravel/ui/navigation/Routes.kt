@@ -27,3 +27,9 @@ data class ConfigRoute(val appId: String, val title: String) : NavKey
 
 @Serializable
 data object DeveloperRoute : NavKey
+
+@Serializable
+data object WatchSettingsRoute : NavKey
+
+@Serializable
+data object FirmwareRoute : NavKey

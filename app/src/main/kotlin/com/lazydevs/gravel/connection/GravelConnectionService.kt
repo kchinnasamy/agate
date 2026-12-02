@@ -14,7 +14,8 @@ import androidx.lifecycle.lifecycleScope
 import com.lazydevs.gravel.R
 import com.lazydevs.gravel.appGraph
 import com.lazydevs.gravel.ui.MainActivity
-import io.rebble.libpebblecommon.connection.ConnectedPebbleDevice
+import com.lazydevs.gravel.core.WatchLink
+import com.lazydevs.gravel.core.WatchSummary
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
@@ -43,17 +44,9 @@ class GravelConnectionService : LifecycleService() {
             // libpebble3 reconnects paired watches by itself; scanning/pairing is a user action.
             graph.companionLink.observePresence()
             lifecycleScope.launch {
-                combine(conn.watches, graph.voiceStatus.isActive) { devices, voiceActive ->
-                    val connected = devices.filterIsInstance<ConnectedPebbleDevice>()
-                    when {
-                        connected.isEmpty() -> getString(R.string.notification_disconnected)
-                        // microPebble-style nag: the mic service died (reboot/update) and Android
-                        // would not let us restart it; only a tap in the app can.
-                        graph.voiceStatus.isWanted && !voiceActive ->
-                            getString(R.string.notification_dictation_off, connected.joinToString { it.displayName() })
-                        else -> getString(R.string.notification_connected, connected.joinToString { it.displayName() })
-                    }
-                }.collect { updateNotification(it) }
+                combine(conn.watches, graph.voiceStatus.isActive) { watches, voiceActive ->
+                    connectionNotificationText(watches, dictationWanted = graph.voiceStatus.isWanted, dictationActive = voiceActive)
+                }.collect { updateNotification(it.render()) }
             }
             Log.i("Gravel", "service started")
         }
@@ -99,6 +92,12 @@ class GravelConnectionService : LifecycleService() {
         }
     }
 
+    private fun ConnectionNotice.render(): String = when (this) {
+        ConnectionNotice.Disconnected -> getString(R.string.notification_disconnected)
+        is ConnectionNotice.Connected -> getString(R.string.notification_connected, names)
+        is ConnectionNotice.DictationOff -> getString(R.string.notification_dictation_off, names)
+    }
+
     companion object {
         private const val CHANNEL_ID = "gravel_connection"
         private const val NOTIF_ID = 1
@@ -112,4 +111,23 @@ class GravelConnectionService : LifecycleService() {
             }
         }
     }
+}
+
+/** What the persistent notification should say; pure so it can be unit-tested. */
+sealed interface ConnectionNotice {
+    data object Disconnected : ConnectionNotice
+    data class Connected(val names: String) : ConnectionNotice
+    /** microPebble-style nag: dictation was on, its service is not running, and only a tap can restart it. */
+    data class DictationOff(val names: String) : ConnectionNotice
+}
+
+internal fun connectionNotificationText(
+    watches: List<WatchSummary>,
+    dictationWanted: Boolean,
+    dictationActive: Boolean,
+): ConnectionNotice {
+    val connected = watches.filter { it.paired && it.link == WatchLink.Connected }
+    if (connected.isEmpty()) return ConnectionNotice.Disconnected
+    val names = connected.joinToString { it.name }
+    return if (dictationWanted && !dictationActive) ConnectionNotice.DictationOff(names) else ConnectionNotice.Connected(names)
 }

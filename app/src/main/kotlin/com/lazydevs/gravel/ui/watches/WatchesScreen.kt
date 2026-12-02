@@ -50,6 +50,8 @@ fun WatchesScreen(
     onDisconnect: (id: String) -> Unit,
     onForget: (id: String) -> Unit,
     onPair: (id: String) -> Unit,
+    onSettings: () -> Unit = {},
+    onFirmware: () -> Unit = {},
 ) {
     var forgetTarget by rememberSaveable { mutableStateOf<String?>(null) }
     val forgetRow = state.known.firstOrNull { it.id == forgetTarget }
@@ -87,6 +89,7 @@ fun WatchesScreen(
             }
             items(state.known.size, key = { "known:${state.known[it].id}" }) { i ->
                 val w = state.known[i]
+                Column {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(w.name, style = MaterialTheme.typography.bodyLarge)
@@ -107,6 +110,13 @@ fun WatchesScreen(
                         WatchLink.Disconnected -> Button(onClick = { onConnect(w.id) }) { Text(stringResource(R.string.action_connect)) }
                         else -> OutlinedButton(onClick = { onDisconnect(w.id) }) { Text(stringResource(R.string.action_disconnect)) }
                     }
+                }
+                if (w.link == WatchLink.Connected) {
+                    Row(Modifier.padding(start = 8.dp, end = 16.dp, bottom = 4.dp)) {
+                        TextButton(onClick = onSettings) { Text(stringResource(R.string.action_watch_settings)) }
+                        TextButton(onClick = onFirmware) { Text(stringResource(R.string.action_firmware)) }
+                    }
+                }
                 }
             }
             item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }

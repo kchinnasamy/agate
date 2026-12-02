@@ -7,13 +7,21 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** Copies a .pbw shared with us (content URI) into our cache so libpebble3 can read it by path. */
+enum class PebbleFileKind(val extension: String) { Pbw(".pbw"), Pbz(".pbz") }
+
+/** Copies a .pbw/.pbz shared with us (content URI) into our cache so libpebble3 can read it by path. */
 class PbwFiles(private val context: Context) {
 
-    fun isPbw(uri: Uri): Boolean = displayName(uri)?.endsWith(".pbw", ignoreCase = true) == true
+    fun kindOf(uri: Uri): PebbleFileKind? {
+        val name = displayName(uri) ?: return null
+        return PebbleFileKind.entries.firstOrNull { name.endsWith(it.extension, ignoreCase = true) }
+    }
+
+    fun isPbw(uri: Uri): Boolean = kindOf(uri) == PebbleFileKind.Pbw
 
     suspend fun copyToCache(uri: Uri): File? = withContext(Dispatchers.IO) {
-        val name = displayName(uri)?.takeIf { it.endsWith(".pbw", ignoreCase = true) } ?: return@withContext null
+        val name = displayName(uri)?.takeIf { n -> PebbleFileKind.entries.any { n.endsWith(it.extension, ignoreCase = true) } }
+            ?: return@withContext null
         val target = File(context.cacheDir, "pbw").apply { mkdirs() }.resolve(name.substringAfterLast('/'))
         val input = runCatching { context.contentResolver.openInputStream(uri) }.getOrNull() ?: return@withContext null
         input.use { src -> target.outputStream().use { src.copyTo(it) } }
