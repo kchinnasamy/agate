@@ -1,0 +1,11 @@
+package com.lazydevs.gravel.ui.navigation
+
+import androidx.navigation3.runtime.NavKey
+import kotlinx.serialization.Serializable
+
+/** Navigation 3 back-stack keys. Serializable so the stack survives process death. */
+@Serializable
+data object HomeRoute : NavKey
+
+@Serializable
+data object NotificationAppsRoute : NavKey

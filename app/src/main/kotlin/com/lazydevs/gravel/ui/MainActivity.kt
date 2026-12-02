@@ -7,16 +7,28 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
 import com.lazydevs.gravel.appGraph
 import com.lazydevs.gravel.connection.GravelConnectionService
+import com.lazydevs.gravel.di.AppGraph
 import com.lazydevs.gravel.ui.home.HomeScreen
 import com.lazydevs.gravel.ui.home.HomeViewModel
+import com.lazydevs.gravel.ui.navigation.HomeRoute
+import com.lazydevs.gravel.ui.navigation.NotificationAppsRoute
+import com.lazydevs.gravel.ui.notificationapps.NotificationAppsScreen
+import com.lazydevs.gravel.ui.notificationapps.NotificationAppsViewModel
 import com.lazydevs.gravel.ui.theme.GravelTheme
 
 class MainActivity : ComponentActivity() {
@@ -30,32 +42,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-
-        setContent {
-            GravelTheme {
-                val graph = appGraph
-                val viewModel: HomeViewModel = viewModel(
-                    factory = viewModelFactory {
-                        initializer { HomeViewModel(graph.connection, graph.notificationsStatus) }
-                    },
-                )
-                val state by viewModel.state.collectAsStateWithLifecycle()
-
-                // Grants change in Settings / system dialogs; re-read each time we come back.
-                LifecycleResumeEffect(Unit) {
-                    viewModel.refreshGrants()
-                    onPauseOrDispose { }
-                }
-
-                HomeScreen(
-                    state = state,
-                    onRescan = viewModel::rescan,
-                    onGrantNotifications = viewModel::requestNotificationAccess,
-                    onSendTestNotification = viewModel::sendTestNotification,
-                )
-            }
-        }
-
+        setContent { GravelTheme { GravelNavHost(appGraph) } }
         permissionLauncher.launch(requiredPermissions())
     }
 
@@ -69,4 +56,64 @@ class MainActivity : ComponentActivity() {
             add(Manifest.permission.POST_NOTIFICATIONS)
         }
     }.toTypedArray()
+}
+
+/** Navigation 3: a saveable back stack of route keys; each entry gets its own ViewModel store. */
+@Composable
+private fun GravelNavHost(graph: AppGraph) {
+    val backStack = rememberNavBackStack(HomeRoute)
+    NavDisplay(
+        backStack = backStack,
+        onBack = { backStack.removeLastOrNull() },
+        entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator(),
+        ),
+        entryProvider = entryProvider {
+            entry<HomeRoute> {
+                HomeEntry(graph, onManageNotifications = { backStack.add(NotificationAppsRoute) })
+            }
+            entry<NotificationAppsRoute> {
+                NotificationAppsEntry(graph, onBack = { backStack.removeLastOrNull() })
+            }
+        },
+    )
+}
+
+@Composable
+private fun HomeEntry(graph: AppGraph, onManageNotifications: () -> Unit) {
+    val viewModel: HomeViewModel = viewModel(
+        factory = viewModelFactory { initializer { HomeViewModel(graph.connection, graph.notificationsStatus) } },
+    )
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    // Grants change in Settings / system dialogs; re-read each time we come back.
+    LifecycleResumeEffect(Unit) {
+        viewModel.refreshGrants()
+        onPauseOrDispose { }
+    }
+
+    HomeScreen(
+        state = state,
+        onRescan = viewModel::rescan,
+        onGrantNotifications = viewModel::requestNotificationAccess,
+        onManageNotifications = onManageNotifications,
+        onSendTestNotification = viewModel::sendTestNotification,
+    )
+}
+
+@Composable
+private fun NotificationAppsEntry(graph: AppGraph, onBack: () -> Unit) {
+    val viewModel: NotificationAppsViewModel = viewModel(
+        factory = viewModelFactory { initializer { NotificationAppsViewModel(graph.notificationApps, graph.libPebble) } },
+    )
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    NotificationAppsScreen(
+        state = state,
+        onBack = onBack,
+        onQueryChange = viewModel::setQuery,
+        onSendNotificationsChange = viewModel::setSendNotifications,
+        onRespectDoNotDisturbChange = viewModel::setRespectDoNotDisturb,
+        onAppEnabledChange = viewModel::setAppEnabled,
+    )
 }

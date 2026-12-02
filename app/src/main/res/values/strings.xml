@@ -19,6 +19,18 @@
     <string name="capability_granted">Granted</string>
     <string name="action_grant">Grant</string>
     <string name="action_send_test">Send test</string>
+    <string name="action_manage">Manage</string>
+    <string name="action_back">Back</string>
+
+    <string name="notification_apps_title">Notifications</string>
+    <string name="notification_apps_send_all">Send notifications to the watch</string>
+    <string name="notification_apps_respect_dnd">Respect the phone\'s Do Not Disturb</string>
+    <string name="notification_apps_search">Search apps</string>
+    <string name="notification_apps_empty">No apps yet. They appear once notification access is granted.</string>
+    <plurals name="notification_apps_recent_count">
+        <item quantity="one">%d recent notification</item>
+        <item quantity="other">%d recent notifications</item>
+    </plurals>
     <string name="notification_channel_test">Test notifications</string>
     <string name="test_notification_title">Gravel test</string>
     <string name="test_notification_body">If you can read this on your watch, notifications work.</string>

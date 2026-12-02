@@ -5,4 +5,5 @@ plugins {
     // supplies the Kotlin that AGP's built-in Kotlin uses for :app (matches libpebble3).
     alias(libs.plugins.kotlin.multiplatform) apply false
     alias(libs.plugins.compose.compiler) apply false
+    alias(libs.plugins.kotlin.serialization) apply false
 }

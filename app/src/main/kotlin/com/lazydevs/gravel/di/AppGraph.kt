@@ -4,6 +4,8 @@ import android.content.Context
 import com.lazydevs.gravel.core.GravelConnection
 import com.lazydevs.gravel.notifications.AndroidNotificationsStatus
 import com.lazydevs.gravel.notifications.NotificationsStatus
+import io.rebble.libpebblecommon.connection.LibPebble
+import io.rebble.libpebblecommon.connection.NotificationApps
 
 /**
  * Hand-rolled dependency graph. Gravel is small enough that a DI framework would cost more than it
@@ -15,4 +17,8 @@ class AppGraph(context: Context) {
 
     val connection: GravelConnection = GravelConnection(appContext)
     val notificationsStatus: NotificationsStatus = AndroidNotificationsStatus(appContext)
+
+    /** libpebble3's facade, narrowed to the capability each consumer needs (as microPebble binds them). */
+    val libPebble: LibPebble get() = connection.lib
+    val notificationApps: NotificationApps get() = connection.lib
 }

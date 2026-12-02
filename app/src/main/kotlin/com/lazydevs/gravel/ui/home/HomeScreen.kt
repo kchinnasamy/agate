@@ -34,6 +34,7 @@ fun HomeScreen(
     state: HomeState,
     onRescan: () -> Unit,
     onGrantNotifications: () -> Unit,
+    onManageNotifications: () -> Unit,
     onSendTestNotification: () -> Unit,
 ) {
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) }) { padding ->
@@ -56,7 +57,10 @@ fun HomeScreen(
                 description = stringResource(R.string.capability_notifications_description),
                 granted = state.notificationsGranted,
                 onGrant = onGrantNotifications,
-                grantedAction = stringResource(R.string.action_send_test) to onSendTestNotification,
+                grantedActions = listOf(
+                    stringResource(R.string.action_manage) to onManageNotifications,
+                    stringResource(R.string.action_send_test) to onSendTestNotification,
+                ),
             )
         }
     }
@@ -87,24 +91,32 @@ private fun CapabilityRow(
     description: String,
     granted: Boolean,
     onGrant: () -> Unit,
-    /** Optional secondary action offered once the capability is granted (label to handler). */
-    grantedAction: Pair<String, () -> Unit>? = null,
+    /** Secondary actions offered once the capability is granted (label to handler). */
+    grantedActions: List<Pair<String, () -> Unit>> = emptyList(),
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall)
-                Text(
-                    if (granted) stringResource(R.string.capability_granted) else description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        if (granted) stringResource(R.string.capability_granted) else description,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (!granted) {
+                    Spacer(Modifier.width(12.dp))
+                    Button(onClick = onGrant) { Text(stringResource(R.string.action_grant)) }
+                }
             }
-            Spacer(Modifier.width(12.dp))
-            if (!granted) {
-                Button(onClick = onGrant) { Text(stringResource(R.string.action_grant)) }
-            } else if (grantedAction != null) {
-                OutlinedButton(onClick = grantedAction.second) { Text(grantedAction.first) }
+            if (granted && grantedActions.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    grantedActions.forEach { (label, action) ->
+                        OutlinedButton(onClick = action) { Text(label) }
+                    }
+                }
             }
         }
     }
@@ -115,12 +127,12 @@ private fun CapabilityRow(
 private fun HomeScreenPreviewConnected() = GravelTheme {
     HomeScreen(
         state = HomeState(WatchStatus.Connected(listOf("Pebble 7DA1")), notificationsGranted = true),
-        onRescan = {}, onGrantNotifications = {}, onSendTestNotification = {},
+        onRescan = {}, onGrantNotifications = {}, onManageNotifications = {}, onSendTestNotification = {},
     )
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun HomeScreenPreviewSearching() = GravelTheme {
-    HomeScreen(state = HomeState(), onRescan = {}, onGrantNotifications = {}, onSendTestNotification = {})
+    HomeScreen(state = HomeState(), onRescan = {}, onGrantNotifications = {}, onManageNotifications = {}, onSendTestNotification = {})
 }

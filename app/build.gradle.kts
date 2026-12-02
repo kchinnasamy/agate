@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application) // AGP 9 provides built-in Kotlin
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.kotlin.serialization) // Navigation 3 back-stack keys are @Serializable
 }
 
 android {
@@ -51,8 +52,13 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
+    implementation(libs.compose.material.icons.core)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+    implementation(libs.kotlinx.serialization.core)
 }
