@@ -1,0 +1,96 @@
+package com.lazydevs.gravel.companion
+
+import android.companion.AssociationInfo
+import android.companion.AssociationRequest
+import android.companion.BluetoothDeviceFilter
+import android.companion.CompanionDeviceManager
+import android.content.Context
+import android.content.IntentSender
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import com.lazydevs.gravel.core.GravelConnection
+import io.rebble.libpebblecommon.connection.KnownPebbleDevice
+import io.rebble.libpebblecommon.connection.PebbleBleIdentifier
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
+
+class AndroidCompanionLink(
+    private val context: Context,
+    private val connection: GravelConnection,
+) : CompanionLink {
+
+    private val cdm: CompanionDeviceManager?
+        get() = context.getSystemService(CompanionDeviceManager::class.java)
+
+    override val isLinked: Boolean
+        get() = runCatching {
+            val manager = cdm ?: return false
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) manager.myAssociations.isNotEmpty()
+            else @Suppress("DEPRECATION") manager.associations.isNotEmpty()
+        }.getOrDefault(false)
+
+    override suspend fun requestLink(): IntentSender? {
+        val manager = cdm ?: return null
+        if (isLinked) return null
+        val mac = knownWatchAddress() ?: return null
+        // A classic device filter by address matches the already-bonded watch straight from the
+        // bonded-device list: no scan, so it works while the watch is connected (an LE scan never
+        // sees it, since a connected Pebble does not advertise). Same trick as the Core app uses.
+        val request = AssociationRequest.Builder()
+            .setSingleDevice(true)
+            .setDeviceProfile(AssociationRequest.DEVICE_PROFILE_WATCH)
+            .addDeviceFilter(BluetoothDeviceFilter.Builder().setAddress(mac).build())
+            .build()
+        return try {
+            associate(manager, request)
+        } catch (e: Exception) {
+            // Any refusal (missing permission on some ROMs, no CDM) just means no link; dictation
+            // still works, it only has to be re-enabled by hand after reboots.
+            Log.w(TAG, "companion association unavailable: $e")
+            null
+        }
+    }
+
+    private suspend fun associate(manager: CompanionDeviceManager, request: AssociationRequest): IntentSender? =
+        suspendCancellableCoroutine { cont ->
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                manager.associate(request, context.mainExecutor, object : CompanionDeviceManager.Callback() {
+                    override fun onAssociationPending(intentSender: IntentSender) {
+                        if (cont.isActive) cont.resume(intentSender)
+                    }
+                    override fun onAssociationCreated(associationInfo: AssociationInfo) {
+                        if (cont.isActive) cont.resume(null)
+                    }
+                    override fun onFailure(error: CharSequence?) {
+                        Log.w(TAG, "association failed: $error")
+                        if (cont.isActive) cont.resume(null)
+                    }
+                })
+            } else {
+                @Suppress("DEPRECATION")
+                manager.associate(request, object : CompanionDeviceManager.Callback() {
+                    @Deprecated("Deprecated in Java")
+                    override fun onDeviceFound(intentSender: IntentSender) {
+                        if (cont.isActive) cont.resume(intentSender)
+                    }
+                    override fun onFailure(error: CharSequence?) {
+                        Log.w(TAG, "association failed: $error")
+                        if (cont.isActive) cont.resume(null)
+                    }
+                }, Handler(Looper.getMainLooper()))
+            }
+        }
+
+    private suspend fun knownWatchAddress(): String? =
+        connection.watches.first()
+            .filterIsInstance<KnownPebbleDevice>()
+            .mapNotNull { (it.identifier as? PebbleBleIdentifier)?.macAddress }
+            .firstOrNull()
+
+    private companion object {
+        const val TAG = "GravelCompanion"
+    }
+}

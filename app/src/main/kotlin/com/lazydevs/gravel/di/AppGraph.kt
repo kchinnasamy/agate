@@ -3,11 +3,14 @@ package com.lazydevs.gravel.di
 import android.content.Context
 import com.lazydevs.gravel.calendar.AndroidCalendarAccess
 import com.lazydevs.gravel.calendar.CalendarAccess
+import com.lazydevs.gravel.companion.AndroidCompanionLink
+import com.lazydevs.gravel.companion.CompanionLink
 import com.lazydevs.gravel.core.GravelConnection
 import com.lazydevs.gravel.core.voice.SystemSpeechTranscriber
 import com.lazydevs.gravel.notifications.AndroidNotificationsStatus
 import com.lazydevs.gravel.notifications.NotificationsStatus
 import com.lazydevs.gravel.voice.AndroidVoiceStatus
+import com.lazydevs.gravel.voice.VoicePreferences
 import com.lazydevs.gravel.voice.VoiceService
 import com.lazydevs.gravel.voice.VoiceSetupNotifier
 import com.lazydevs.gravel.voice.VoiceStatus
@@ -24,7 +27,7 @@ import io.rebble.libpebblecommon.connection.NotificationApps
 class AppGraph(context: Context) {
     private val appContext = context.applicationContext
 
-    val voiceStatus: VoiceStatus = AndroidVoiceStatus(appContext)
+    val voiceStatus: VoiceStatus = AndroidVoiceStatus(appContext, VoicePreferences(appContext))
 
     /** Dictation via the phone's default speech recognizer; texts are localized here, not in core. */
     private val transcriber = SystemSpeechTranscriber(
@@ -40,6 +43,7 @@ class AppGraph(context: Context) {
     )
 
     val connection: GravelConnection = GravelConnection(appContext, transcriber)
+    val companionLink: CompanionLink = AndroidCompanionLink(appContext, connection)
     val notificationsStatus: NotificationsStatus = AndroidNotificationsStatus(appContext)
     val calendarAccess: CalendarAccess = AndroidCalendarAccess(appContext, connection.lib)
 

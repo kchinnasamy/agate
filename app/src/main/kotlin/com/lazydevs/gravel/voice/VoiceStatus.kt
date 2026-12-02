@@ -16,4 +16,7 @@ interface VoiceStatus {
     val isActive: StateFlow<Boolean>
 
     fun start()
+
+    /** Try to bring dictation back without user interaction; false when Android does not allow it. */
+    fun restoreIfWanted(): Boolean
 }

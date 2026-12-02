@@ -80,9 +80,9 @@ class SystemSpeechTranscriber(
             onSetupNeeded()
             return staticSuccess(messages.noDefaultRecognizer)
         }
-        if (!isVoiceServiceActive()) {
-            return staticSuccess(messages.voiceServiceNotActive)
-        }
+        // Don't pre-empt: let the platform decide whether background recognition is allowed. If it
+        // refuses (ERROR_INSUFFICIENT_PERMISSIONS) the listener reports voiceServiceNotActive.
+        Log.i(TAG, "voice service active: ${isVoiceServiceActive()}")
 
         val pcmDecoder = decoder.open(encoderInfo)
             ?: return TranscriptionResult.Error("Unsupported codec: ${encoderInfo::class.simpleName}")

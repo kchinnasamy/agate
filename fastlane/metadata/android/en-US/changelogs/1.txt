@@ -1,0 +1,2 @@
+First release: background connection, notifications with per-app control, music control,
+calendar sync, watch dictation via the phone's speech recognizer, PebbleKit bridge.

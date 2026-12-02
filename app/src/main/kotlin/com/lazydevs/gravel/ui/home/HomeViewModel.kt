@@ -1,26 +1,37 @@
 package com.lazydevs.gravel.ui.home
 
+import android.content.IntentSender
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lazydevs.gravel.calendar.CalendarAccess
+import com.lazydevs.gravel.companion.CompanionLink
 import com.lazydevs.gravel.core.GravelConnection
 import com.lazydevs.gravel.notifications.NotificationsStatus
 import com.lazydevs.gravel.voice.VoiceStatus
 import io.rebble.libpebblecommon.connection.ConnectedPebbleDevice
 import io.rebble.libpebblecommon.connection.ConnectingPebbleDevice
 import io.rebble.libpebblecommon.connection.PebbleDevice
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 class HomeViewModel(
     private val connection: GravelConnection,
     private val notifications: NotificationsStatus,
     private val calendar: CalendarAccess,
     private val voice: VoiceStatus,
+    private val companion: CompanionLink,
 ) : ViewModel() {
+
+    /** System consent dialogs the UI must launch (Companion Device Manager). */
+    private val _linkRequests = MutableSharedFlow<IntentSender>(extraBufferCapacity = 1)
+    val linkRequests: SharedFlow<IntentSender> = _linkRequests.asSharedFlow()
 
     private val notificationsGranted = MutableStateFlow(notifications.isAccessGranted)
     private val calendarGranted = MutableStateFlow(calendar.isGranted)
@@ -51,9 +62,29 @@ class HomeViewModel(
 
     val voicePermission: String get() = voice.permission
 
-    /** Start dictation if the mic permission is held; the UI asks for it first otherwise. */
+    /**
+     * After the mic permission: link the watch as a companion device first (one-time dialog), which
+     * is what lets dictation come back by itself after reboots and updates; then start it.
+     */
     fun onVoicePermissionResult() {
-        if (voice.isPermissionGranted) voice.start()
+        if (!voice.isPermissionGranted) return
+        viewModelScope.launch {
+            val sender = if (companion.isLinked) null else companion.requestLink()
+            if (sender != null) {
+                _linkRequests.emit(sender)
+            } else {
+                connection.connectKnown() // requestLink() may have disconnected before failing
+                voice.start()
+            }
+        }
+    }
+
+    /** The companion dialog closed (approved or not): reconnect the watch; dictation works either way. */
+    fun onCompanionLinkResult() {
+        viewModelScope.launch {
+            connection.connectKnown()
+            voice.start()
+        }
     }
 
     fun rescan() = connection.startScan()

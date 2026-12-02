@@ -25,7 +25,7 @@ class VoiceSetupNotifier(private val context: Context) {
         nm.notify(
             NOTIFICATION_ID,
             NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+                .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(context.getString(R.string.voice_setup_title))
                 .setContentText(context.getString(R.string.voice_setup_text))
                 .setContentIntent(open)

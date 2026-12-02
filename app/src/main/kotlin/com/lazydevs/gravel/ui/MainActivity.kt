@@ -7,7 +7,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -96,7 +98,10 @@ private fun HomeEntry(graph: AppGraph, onManageNotifications: () -> Unit, onMana
     val viewModel: HomeViewModel = viewModel(
         factory = viewModelFactory {
             initializer {
-                HomeViewModel(graph.connection, graph.notificationsStatus, graph.calendarAccess, graph.voiceStatus)
+                HomeViewModel(
+                    graph.connection, graph.notificationsStatus, graph.calendarAccess,
+                    graph.voiceStatus, graph.companionLink,
+                )
             }
         },
     )
@@ -107,6 +112,12 @@ private fun HomeEntry(graph: AppGraph, onManageNotifications: () -> Unit, onMana
     val voicePermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { viewModel.onVoicePermissionResult() }
+    val companionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult(),
+    ) { viewModel.onCompanionLinkResult() }
+    LaunchedEffect(viewModel) {
+        viewModel.linkRequests.collect { companionLauncher.launch(IntentSenderRequest.Builder(it).build()) }
+    }
 
     // Grants change in Settings / system dialogs; re-read each time we come back.
     LifecycleResumeEffect(Unit) {

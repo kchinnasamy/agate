@@ -21,7 +21,7 @@
     <string name="capability_calendar_description">Show upcoming events and reminders on the watch timeline.</string>
 
     <string name="capability_dictation_title">Watch dictation</string>
-    <string name="capability_dictation_description">Let the watch dictate replies using the phone\'s voice recognizer. Needs re-enabling after a reboot.</string>
+    <string name="capability_dictation_description">Let the watch dictate replies using the phone\'s voice recognizer.</string>
     <string name="capability_dictation_active">Ready</string>
     <string name="action_enable">Enable</string>
 

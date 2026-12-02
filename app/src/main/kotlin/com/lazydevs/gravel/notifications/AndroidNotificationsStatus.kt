@@ -70,7 +70,7 @@ class AndroidNotificationsStatus(private val context: Context) : NotificationsSt
             .setShowsUserInterface(false)
             .build()
         val notification = NotificationCompat.Builder(context, TEST_CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(context.getString(R.string.test_notification_title))
             .setContentText(context.getString(R.string.test_notification_body))
             .addAction(replyAction)

@@ -31,7 +31,7 @@ class VoiceService : Service() {
             this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(getString(R.string.voice_notification_title))
             .setContentText(getString(R.string.voice_notification_text))
             .setContentIntent(tap)

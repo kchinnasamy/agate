@@ -4,6 +4,11 @@ plugins {
     alias(libs.plugins.kotlin.serialization) // Navigation 3 back-stack keys are @Serializable
 }
 
+// `./gradlew assembleRelease -Pgravel.localRelease=true` signs the release build with the debug
+// key so the shrunk build can be installed over a debug install for testing. Real releases are
+// signed by F-Droid / the release pipeline, never with a key in this repo.
+val localRelease = providers.gradleProperty("gravel.localRelease").orNull == "true"
+
 android {
     namespace = "com.lazydevs.gravel"
     compileSdk = libs.versions.compileSdk.get().toInt()
@@ -26,8 +31,15 @@ android {
 
     buildTypes {
         getByName("release") {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (localRelease) signingConfig = signingConfigs.getByName("debug")
         }
+    }
+
+    packaging {
+        resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/versions/9/OSGI-INF/MANIFEST.MF")
     }
 
     compileOptions {

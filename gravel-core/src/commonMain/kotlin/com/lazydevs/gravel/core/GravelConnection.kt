@@ -3,6 +3,7 @@
 package com.lazydevs.gravel.core
 
 import io.rebble.libpebblecommon.LibPebbleConfig
+import io.rebble.libpebblecommon.connection.ActiveDevice
 import io.rebble.libpebblecommon.connection.AppContext
 import io.rebble.libpebblecommon.connection.ConnectedPebbleDevice
 import io.rebble.libpebblecommon.connection.ConnectingPebbleDevice
@@ -101,6 +102,18 @@ class GravelConnection(
         withTimeoutOrNull(timeout) {
             lib.watches.first { devices -> devices.any { it is KnownPebbleDevice } }
         } != null
+
+    /** Drop the active connection(s). The watch starts advertising again once disconnected. */
+    suspend fun disconnectAll() {
+        lib.watches.first().filterIsInstance<ActiveDevice>().forEach { it.disconnect() }
+    }
+
+    /** Connect every known watch that is not already connecting/connected. */
+    suspend fun connectKnown() {
+        lib.watches.first().forEach { d ->
+            if (d is KnownPebbleDevice && d !is ConnectingPebbleDevice && d !is ConnectedPebbleDevice) d.connect()
+        }
+    }
 
     fun startScan() {
         log("startBleScan()")

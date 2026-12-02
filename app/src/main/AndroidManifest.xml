@@ -24,7 +24,8 @@
     <application
         android:name=".GravelApp"
         android:allowBackup="false"
-        android:icon="@android:drawable/stat_sys_data_bluetooth"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:theme="@style/Theme.Gravel"
         android:supportsRtl="true">

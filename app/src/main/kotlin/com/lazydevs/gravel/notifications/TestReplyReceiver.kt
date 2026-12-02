@@ -20,7 +20,7 @@ class TestReplyReceiver : BroadcastReceiver() {
         nm.notify(
             REPLY_NOTIFICATION_ID,
             NotificationCompat.Builder(context, AndroidNotificationsStatus.TEST_CHANNEL_ID)
-                .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+                .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(context.getString(R.string.test_notification_reply_received))
                 .setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))

@@ -1,0 +1,18 @@
+Gravel is a small, open-source companion app for Pebble and Core Devices watches. It owns the
+Bluetooth connection to your watch and does the everyday companion jobs without an account or a
+cloud service:
+
+* Connects to your paired watch and keeps the connection alive in the background, including
+  after a reboot or an app update.
+* Forwards phone notifications to the watch, with a per-app on/off list and a test button.
+* Music control from the watch.
+* Calendar events and reminders on the watch timeline, per calendar.
+* Voice dictation from the watch through whichever speech recognizer your phone has set as its
+  default, so on-device recognizers work too.
+
+Gravel also exposes the standard PebbleKit interface, so other apps that talk to Pebble watches
+can use its connection unchanged.
+
+It is built on libpebble3, the open-source library behind the Core Devices app. Gravel has no
+app store, no firmware updates and no account features by design; it is the connection layer,
+nothing more.
