@@ -25,16 +25,18 @@ Early. The connection, background service, app sideload, and dictation plumbing 
 
 ## Building (development)
 
-libpebble3 is published only to a private registry, so for local development Gravel consumes it
-from a checkout of the Core Devices monorepo via a Gradle **composite build**. Clone that repo
-next to this one (`../mobileapp`) and:
+libpebble3 lives in a git **submodule** at `libs/libpebble` — a fork of
+[`coredevices/mobileapp`](https://github.com/coredevices/mobileapp) trimmed (on its `gravel`
+branch) to just the libpebble3 library modules — consumed via a Gradle **composite build** with
+dependency substitution (the same pattern microPebble uses).
 
 ```
+git clone --recurse-submodules <this repo>     # or: git submodule update --init --recursive
 ./gradlew :app:assembleDebug
 ```
 
-Vendoring the GPLv3 library modules for a reproducible, F-Droid-ready build is a separate
-packaging milestone.
+To pull the latest libpebble3 from upstream Core Devices: update the fork's `gravel` branch, then
+`git submodule update --remote libs/libpebble` and commit the new pointer.
 
 ## License
 
