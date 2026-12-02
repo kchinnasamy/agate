@@ -62,6 +62,7 @@ dependencies {
     implementation(libs.ktor.client.okhttp)
 
     implementation(libs.androidx.core.ktx)
+    compileOnly(libs.koin.core) // supertype of libpebble3's PKJSApp; libpebble3 ships it at runtime
     implementation(libs.androidx.lifecycle.service)
     implementation(libs.androidx.activity)
 

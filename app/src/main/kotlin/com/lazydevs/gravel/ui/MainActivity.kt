@@ -39,7 +39,10 @@ import com.lazydevs.gravel.ui.calendar.CalendarViewModel
 import com.lazydevs.gravel.ui.apps.AppsScreen
 import com.lazydevs.gravel.ui.apps.AppsViewModel
 import com.lazydevs.gravel.ui.navigation.AppsRoute
+import com.lazydevs.gravel.ui.config.ConfigScreen
+import com.lazydevs.gravel.ui.config.ConfigViewModel
 import com.lazydevs.gravel.ui.navigation.CalendarRoute
+import com.lazydevs.gravel.ui.navigation.ConfigRoute
 import com.lazydevs.gravel.ui.navigation.HomeRoute
 import com.lazydevs.gravel.ui.navigation.NotificationAppDetailRoute
 import com.lazydevs.gravel.ui.navigation.NotificationAppsRoute
@@ -137,7 +140,14 @@ private fun GravelNavHost(graph: AppGraph, pendingPbw: Uri?, onPbwConsumed: () -
                 WatchesEntry(graph, onBack = { backStack.removeLastOrNull() })
             }
             entry<AppsRoute> {
-                AppsEntry(graph, pendingPbw, onPbwConsumed, onBack = { backStack.removeLastOrNull() })
+                AppsEntry(
+                    graph, pendingPbw, onPbwConsumed,
+                    onBack = { backStack.removeLastOrNull() },
+                    onConfigure = { id, title -> backStack.add(ConfigRoute(id, title)) },
+                )
+            }
+            entry<ConfigRoute> { route ->
+                ConfigEntry(graph, route, onBack = { backStack.removeLastOrNull() })
             }
         },
     )
@@ -199,7 +209,13 @@ private fun HomeEntry(
 }
 
 @Composable
-private fun AppsEntry(graph: AppGraph, pendingPbw: Uri?, onPbwConsumed: () -> Unit, onBack: () -> Unit) {
+private fun AppsEntry(
+    graph: AppGraph,
+    pendingPbw: Uri?,
+    onPbwConsumed: () -> Unit,
+    onBack: () -> Unit,
+    onConfigure: (String, String) -> Unit,
+) {
     val context = LocalContext.current
     val viewModel: AppsViewModel = viewModel(
         factory = viewModelFactory {
@@ -230,8 +246,19 @@ private fun AppsEntry(graph: AppGraph, pendingPbw: Uri?, onPbwConsumed: () -> Un
         onBack = onBack,
         onLaunch = viewModel::launch,
         onRemove = viewModel::remove,
+        onConfigure = onConfigure,
         onMessageShown = viewModel::messageShown,
     )
+}
+
+@Composable
+private fun ConfigEntry(graph: AppGraph, route: ConfigRoute, onBack: () -> Unit) {
+    val viewModel: ConfigViewModel = viewModel(
+        key = route.appId,
+        factory = viewModelFactory { initializer { ConfigViewModel(route.appId, graph.lockerRepository) } },
+    )
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    ConfigScreen(title = route.title, state = state, onBack = onBack, onPageClosed = viewModel::pageClosed)
 }
 
 @Composable

@@ -110,4 +110,7 @@ class FakeLockerRepository : com.lazydevs.gravel.apps.LockerRepository {
     override suspend fun install(pbw: java.io.File): com.lazydevs.gravel.apps.InstallResult { calls += "install:${pbw.name}"; return installResult }
     override suspend fun launch(id: String) { calls += "launch:$id" }
     override suspend fun remove(id: String): Boolean { calls += "remove:$id"; return removeResult }
+    var configPage: com.lazydevs.gravel.apps.ConfigPage = com.lazydevs.gravel.apps.ConfigPage.Url("https://example.com/config")
+    override suspend fun configurationPage(id: String): com.lazydevs.gravel.apps.ConfigPage { calls += "config:$id"; return configPage }
+    override suspend fun configurationClosed(id: String, data: String) { calls += "closed:$id:$data" }
 }

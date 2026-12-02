@@ -21,3 +21,6 @@ data object WatchesRoute : NavKey
 
 @Serializable
 data object AppsRoute : NavKey
+
+@Serializable
+data class ConfigRoute(val appId: String, val title: String) : NavKey

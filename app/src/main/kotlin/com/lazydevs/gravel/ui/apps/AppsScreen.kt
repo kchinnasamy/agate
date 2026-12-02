@@ -47,6 +47,7 @@ fun AppsScreen(
     onBack: () -> Unit,
     onLaunch: (id: String) -> Unit,
     onRemove: (id: String, title: String) -> Unit,
+    onConfigure: (id: String, title: String) -> Unit,
     onMessageShown: () -> Unit,
 ) {
     val snackbar = remember { SnackbarHostState() }
@@ -93,8 +94,8 @@ fun AppsScreen(
                 }
             }
             item { Text(stringResource(R.string.apps_how_to_install), Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            section(facesTitle, state.watchfaces, onLaunch) { removeTarget = it }
-            section(appsTitle, state.watchapps, onLaunch) { removeTarget = it }
+            section(facesTitle, state.watchfaces, onLaunch, onConfigure) { removeTarget = it }
+            section(appsTitle, state.watchapps, onLaunch, onConfigure) { removeTarget = it }
             if (!state.loading && state.apps.isEmpty()) {
                 item { Text(stringResource(R.string.apps_empty), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
@@ -106,6 +107,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.section(
     title: String,
     rows: List<LockerAppRow>,
     onLaunch: (String) -> Unit,
+    onConfigure: (String, String) -> Unit,
     onAskRemove: (String) -> Unit,
 ) {
     if (rows.isEmpty()) return
@@ -126,6 +128,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.section(
             if (!app.system) {
                 TextButton(onClick = { onAskRemove(app.id) }) { Text(stringResource(R.string.action_remove)) }
             }
+            if (app.configurable) {
+                TextButton(onClick = { onConfigure(app.id, app.title) }) { Text(stringResource(R.string.action_settings)) }
+            }
             OutlinedButton(onClick = { onLaunch(app.id) }) { Text(stringResource(R.string.action_open)) }
         }
     }
@@ -139,9 +144,9 @@ private fun AppsScreenPreview() = GravelTheme {
             loading = false,
             apps = listOf(
                 LockerAppRow("1", "Simplicity", "Pebble", "1.0", LockerAppKind.Watchface, sideloaded = false, system = true),
-                LockerAppRow("2", "Wristotle", "Lazy Devs", "0.9.1", LockerAppKind.Watchapp, sideloaded = true, system = false),
+                LockerAppRow("2", "Wristotle", "Lazy Devs", "0.9.1", LockerAppKind.Watchapp, sideloaded = true, system = false, configurable = true),
             ),
         ),
-        onBack = {}, onLaunch = {}, onRemove = { _, _ -> }, onMessageShown = {},
+        onBack = {}, onLaunch = {}, onRemove = { _, _ -> }, onConfigure = { _, _ -> }, onMessageShown = {},
     )
 }
