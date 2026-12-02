@@ -4,6 +4,8 @@ package com.lazydevs.gravel.core
 
 import io.rebble.libpebblecommon.LibPebbleConfig
 import io.rebble.libpebblecommon.connection.ActiveDevice
+import io.rebble.libpebblecommon.connection.ConnectedPebbleDevice
+import io.rebble.libpebblecommon.connection.ConnectingPebbleDevice
 import io.rebble.libpebblecommon.connection.AppContext
 import io.rebble.libpebblecommon.connection.PebbleDevice
 import io.rebble.libpebblecommon.connection.KnownPebbleDevice
@@ -12,6 +14,7 @@ import io.rebble.libpebblecommon.connection.LibPebble
 import io.rebble.libpebblecommon.connection.LibPebble3
 import io.rebble.libpebblecommon.connection.TokenProvider
 import io.rebble.libpebblecommon.connection.WebServices
+import io.rebble.libpebblecommon.connection.bt.BluetoothState
 import io.rebble.libpebblecommon.services.WatchInfo
 import io.rebble.libpebblecommon.voice.TranscriptionProvider
 import io.rebble.libpebblecommon.voice.TranscriptionResult
@@ -20,7 +23,15 @@ import io.rebble.libpebblecommon.voice.VoiceEncoderInfo
 import io.rebble.libpebblecommon.web.LockerModelWrapper
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.uuid.Uuid
@@ -65,27 +76,42 @@ private class GravelTranscriber : TranscriptionProvider {
  * surface (scan, observe watches, auto-connect). Shared by the Android bridge app and any future iOS
  * consumer. It knows nothing about Wristotle or any specific client app.
  */
-class GravelConnection(
-    appContext: AppContext,
-    transcription: TranscriptionProvider = GravelTranscriber(),
-) {
-    val lib: LibPebble = LibPebble3.create(
-        defaultConfig = LibPebbleConfig(),
-        webServices = NoBackendWebServices(),
-        appContext = appContext,
-        tokenProvider = NoBackendTokenProvider(),
-        proxyTokenProvider = MutableStateFlow(null),
-        transcriptionProvider = transcription,
+class GravelConnection(val lib: LibPebble) : WatchRepository {
+
+    constructor(
+        appContext: AppContext,
+        transcription: TranscriptionProvider = GravelTranscriber(),
+    ) : this(
+        LibPebble3.create(
+            defaultConfig = LibPebbleConfig(),
+            webServices = NoBackendWebServices(),
+            appContext = appContext,
+            tokenProvider = NoBackendTokenProvider(),
+            proxyTokenProvider = MutableStateFlow(null),
+            transcriptionProvider = transcription,
+        ),
     )
 
-    /** Emits the current set of known/discovered watches and their connection state. */
-    val watches get() = lib.watches
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    /** True while libpebble3 scans for nearby watches over BLE. */
-    val isScanning get() = lib.isScanningBle
+    /** libpebble3's own device objects; the UI uses [watches] instead. */
+    val devices get() = lib.watches
 
-    /** Whether the phone's Bluetooth is on (scanning and connecting need it). */
-    val bluetoothEnabled get() = lib.bluetoothEnabled
+    override val watches: Flow<List<WatchSummary>> = lib.watches.map { list -> list.map { it.toInfo() } }
+
+    override val isScanning: StateFlow<Boolean> get() = lib.isScanningBle
+
+    override val bluetoothOn: StateFlow<Boolean> =
+        lib.bluetoothEnabled.map { it == BluetoothState.Enabled }
+            .stateIn(scope, SharingStarted.Eagerly, lib.bluetoothEnabled.value == BluetoothState.Enabled)
+
+    override fun connect(id: String) = withDevice(id) { it.connect() }
+    override fun disconnect(id: String) = withDevice(id) { (it as? ActiveDevice)?.disconnect() }
+    override fun forget(id: String) = withDevice(id) { (it as? KnownPebbleDevice)?.forget() }
+
+    private fun withDevice(id: String, block: (PebbleDevice) -> Unit) {
+        scope.launch { lib.watches.first().firstOrNull { it.identifier.asString == id }?.let(block) }
+    }
 
     fun init() {
         lib.init()
@@ -125,10 +151,23 @@ class GravelConnection(
         }
     }
 
-    fun startScan() {
+    override fun startScan() {
         log("startBleScan()")
         lib.startBleScan()
     }
 
-    fun stopScan() = lib.stopBleScan()
+    override fun stopScan() = lib.stopBleScan()
 }
+
+internal fun PebbleDevice.toInfo(): WatchSummary = WatchSummary(
+    id = identifier.asString,
+    name = displayName(),
+    paired = this is KnownPebbleDevice,
+    link = when (this) {
+        is ConnectedPebbleDevice -> WatchLink.Connected
+        is ConnectingPebbleDevice -> WatchLink.Connecting
+        else -> WatchLink.Disconnected
+    },
+    firmware = (this as? KnownPebbleDevice)?.runningFwVersion,
+    failure = connectionFailureInfo?.let { "${it.reason} (${it.times}x)" },
+)

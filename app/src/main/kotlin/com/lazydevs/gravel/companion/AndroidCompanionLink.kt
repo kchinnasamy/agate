@@ -85,6 +85,11 @@ class AndroidCompanionLink(
             }
         }
 
+    override suspend fun onLinkDialogClosed() {
+        connection.reconnectDropped()
+        observePresence()
+    }
+
     override fun observePresence() {
         val manager = cdm ?: return
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return

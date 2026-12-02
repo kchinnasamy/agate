@@ -35,6 +35,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lazydevs.gravel.R
+import com.lazydevs.gravel.calendar.CalendarRow
 import com.lazydevs.gravel.ui.theme.GravelTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -149,8 +150,8 @@ private fun CalendarScreenPreview() = GravelTheme {
                 CalendarAccount(
                     "someone@example.com",
                     listOf(
-                        CalendarRow(1, "Personal", 0xFF4285F4.toInt(), enabled = true),
-                        CalendarRow(2, "Birthdays", 0xFF0B8043.toInt(), enabled = false),
+                        CalendarRow(1, "Personal", "someone@example.com", 0xFF4285F4.toInt(), enabled = true),
+                        CalendarRow(2, "Birthdays", "someone@example.com", 0xFF0B8043.toInt(), enabled = false),
                     ),
                 ),
             ),

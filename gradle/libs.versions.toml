@@ -9,6 +9,8 @@ androidx-activity = "1.13.0"
 androidx-lifecycle-compose = "2.11.1"
 compose-bom = "2026.08.00"
 navigation3 = "1.2.2"
+junit = "4.13.2"
+objenesis = "3.4"
 kotlinx-serialization = "1.13.0"
 compileSdk = "37"
 minSdk = "26"
@@ -47,3 +49,9 @@ androidx-navigation3-runtime = { module = "androidx.navigation3:navigation3-runt
 androidx-navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
 androidx-lifecycle-viewmodel-navigation3 = { module = "androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "androidx-lifecycle-compose" }
 kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinx-serialization" }
+# Tests
+junit = { module = "junit:junit", version.ref = "junit" }
+kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
+kotlin-test-junit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }
+coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutine" }
+objenesis = { module = "org.objenesis:objenesis", version.ref = "objenesis" }

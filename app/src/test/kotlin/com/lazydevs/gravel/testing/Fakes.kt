@@ -1,0 +1,102 @@
+package com.lazydevs.gravel.testing
+
+import android.content.IntentSender
+import com.lazydevs.gravel.calendar.CalendarAccess
+import com.lazydevs.gravel.calendar.CalendarRepository
+import com.lazydevs.gravel.calendar.CalendarRow
+import com.lazydevs.gravel.calls.CallAccess
+import com.lazydevs.gravel.companion.CompanionLink
+import com.lazydevs.gravel.core.WatchRepository
+import com.lazydevs.gravel.core.WatchSummary
+import com.lazydevs.gravel.notifications.AppChannels
+import com.lazydevs.gravel.notifications.AppRow
+import com.lazydevs.gravel.notifications.NotificationPrefs
+import com.lazydevs.gravel.notifications.NotificationSettings
+import com.lazydevs.gravel.notifications.NotificationsStatus
+import com.lazydevs.gravel.voice.VoiceStatus
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+
+class FakeWatchRepository : WatchRepository {
+    val list = MutableStateFlow<List<WatchSummary>>(emptyList())
+    override val watches: Flow<List<WatchSummary>> = list
+    override val isScanning = MutableStateFlow(false)
+    override val bluetoothOn = MutableStateFlow(true)
+    val calls = mutableListOf<String>()
+    override fun startScan() { calls += "startScan"; isScanning.value = true }
+    override fun stopScan() { calls += "stopScan"; isScanning.value = false }
+    override fun connect(id: String) { calls += "connect:$id" }
+    override fun disconnect(id: String) { calls += "disconnect:$id" }
+    override fun forget(id: String) { calls += "forget:$id" }
+}
+
+class FakeNotificationsStatus(var granted: Boolean = false) : NotificationsStatus {
+    var requests = 0
+    var tests = 0
+    override val isAccessGranted: Boolean get() = granted
+    override fun requestAccess() { requests++ }
+    override fun sendTestNotification() { tests++ }
+}
+
+class FakeCalendarAccess(var granted: Boolean = false) : CalendarAccess {
+    var grantedCalls = 0
+    override val permissions = listOf("READ_CALENDAR", "WRITE_CALENDAR")
+    override val isGranted: Boolean get() = granted
+    override fun onGranted() { grantedCalls++ }
+}
+
+class FakeCallAccess(var granted: Boolean = false) : CallAccess {
+    override val permissions = listOf("READ_PHONE_STATE")
+    override val isGranted: Boolean get() = granted
+}
+
+class FakeVoiceStatus(var permissionGranted: Boolean = false) : VoiceStatus {
+    override val permission = "RECORD_AUDIO"
+    override val isPermissionGranted: Boolean get() = permissionGranted
+    override val isActive = MutableStateFlow(false)
+    override var isWanted = false
+    var starts = 0
+    override fun start() { starts++; isWanted = true; isActive.value = true }
+    override fun restoreIfWanted(): Boolean { if (isWanted) isActive.value = true; return isWanted }
+}
+
+class FakeCompanionLink(var linked: Boolean = false, var dialog: IntentSender? = null) : CompanionLink {
+    var linkRequests = 0
+    var dialogClosed = 0
+    var presenceObserved = 0
+    override val isLinked: Boolean get() = linked
+    override suspend fun requestLink(): IntentSender? { linkRequests++; return if (linked) null else dialog }
+    override suspend fun onLinkDialogClosed() { dialogClosed++ }
+    override fun observePresence() { presenceObserved++ }
+}
+
+class FakeNotificationSettings : NotificationSettings {
+    val prefsFlow = MutableStateFlow(NotificationPrefs())
+    val appsFlow = MutableStateFlow<List<AppRow>>(emptyList())
+    val channelsByPackage = MutableStateFlow<Map<String, AppChannels>>(emptyMap())
+    val calls = mutableListOf<String>()
+    override val prefs: Flow<NotificationPrefs> = prefsFlow
+    override val apps: Flow<List<AppRow>> = appsFlow
+    override fun channels(packageName: String): Flow<AppChannels?> = channelsByPackage.map { it[packageName] }
+    override fun setSendNotifications(send: Boolean) { calls += "send:$send" }
+    override fun setRespectDoNotDisturb(respect: Boolean) { calls += "dnd:$respect" }
+    override fun setAppEnabled(packageName: String, enabled: Boolean) { calls += "app:$packageName:$enabled" }
+    override fun setChannelEnabled(packageName: String, channelId: String, enabled: Boolean) { calls += "channel:$packageName:$channelId:$enabled" }
+    override fun setAllowDuplicates(packageName: String, allow: Boolean) { calls += "dup:$packageName:$allow" }
+    override fun setSendImages(packageName: String, send: Boolean) { calls += "img:$packageName:$send" }
+}
+
+class FakeCalendarRepository : CalendarRepository {
+    val calendarsFlow = MutableStateFlow<List<CalendarRow>>(emptyList())
+    val remindersFlow = MutableStateFlow(true)
+    val calls = mutableListOf<String>()
+    override val calendars: Flow<List<CalendarRow>> = calendarsFlow
+    override val reminders: StateFlow<Boolean> = remindersFlow
+    override fun setCalendarEnabled(id: Int, enabled: Boolean) { calls += "cal:$id:$enabled" }
+    override fun setReminders(enabled: Boolean) { calls += "reminders:$enabled" }
+}
+
+/** An IntentSender instance for tests: the Android stub has no usable constructor, so skip it. */
+fun fakeIntentSender(): IntentSender = org.objenesis.ObjenesisStd().newInstance(IntentSender::class.java)

@@ -38,6 +38,11 @@ android {
         }
     }
 
+    testOptions {
+        // Android framework classes (IntentSender, Log) are stubs on the JVM; make them inert.
+        unitTests.isReturnDefaultValues = true
+    }
+
     packaging {
         resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/versions/9/OSGI-INF/MANIFEST.MF")
     }
@@ -73,4 +78,9 @@ dependencies {
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
     implementation(libs.kotlinx.serialization.core)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlin.test)
+    testImplementation(libs.coroutines.test)
+    testImplementation(libs.objenesis) // instantiates Android stub classes (IntentSender) for fakes
 }

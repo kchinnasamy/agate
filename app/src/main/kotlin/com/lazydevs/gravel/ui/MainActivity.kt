@@ -183,7 +183,7 @@ private fun WatchesEntry(graph: AppGraph, onBack: () -> Unit) {
 @Composable
 private fun CalendarEntry(graph: AppGraph, onBack: () -> Unit) {
     val viewModel: CalendarViewModel = viewModel(
-        factory = viewModelFactory { initializer { CalendarViewModel(graph.calendar, graph.libPebble) } },
+        factory = viewModelFactory { initializer { CalendarViewModel(graph.calendarRepository) } },
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
     CalendarScreen(
@@ -197,7 +197,7 @@ private fun CalendarEntry(graph: AppGraph, onBack: () -> Unit) {
 @Composable
 private fun NotificationAppsEntry(graph: AppGraph, onBack: () -> Unit, onAppClick: (String) -> Unit) {
     val viewModel: NotificationAppsViewModel = viewModel(
-        factory = viewModelFactory { initializer { NotificationAppsViewModel(graph.notificationApps, graph.libPebble) } },
+        factory = viewModelFactory { initializer { NotificationAppsViewModel(graph.notificationSettings) } },
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
     NotificationAppsScreen(
@@ -215,7 +215,7 @@ private fun NotificationAppsEntry(graph: AppGraph, onBack: () -> Unit, onAppClic
 private fun AppDetailEntry(graph: AppGraph, packageName: String, onBack: () -> Unit) {
     val viewModel: AppDetailViewModel = viewModel(
         key = packageName,
-        factory = viewModelFactory { initializer { AppDetailViewModel(packageName, graph.notificationApps) } },
+        factory = viewModelFactory { initializer { AppDetailViewModel(packageName, graph.notificationSettings) } },
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
     AppDetailScreen(

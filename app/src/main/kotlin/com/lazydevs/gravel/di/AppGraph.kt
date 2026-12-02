@@ -3,6 +3,8 @@ package com.lazydevs.gravel.di
 import android.content.Context
 import com.lazydevs.gravel.calendar.AndroidCalendarAccess
 import com.lazydevs.gravel.calendar.CalendarAccess
+import com.lazydevs.gravel.calendar.CalendarRepository
+import com.lazydevs.gravel.calendar.LibPebbleCalendarRepository
 import com.lazydevs.gravel.calls.AndroidCallAccess
 import com.lazydevs.gravel.calls.CallAccess
 import com.lazydevs.gravel.companion.AndroidCompanionLink
@@ -10,6 +12,8 @@ import com.lazydevs.gravel.companion.CompanionLink
 import com.lazydevs.gravel.core.GravelConnection
 import com.lazydevs.gravel.core.voice.SystemSpeechTranscriber
 import com.lazydevs.gravel.notifications.AndroidNotificationsStatus
+import com.lazydevs.gravel.notifications.LibPebbleNotificationSettings
+import com.lazydevs.gravel.notifications.NotificationSettings
 import com.lazydevs.gravel.notifications.NotificationsStatus
 import com.lazydevs.gravel.voice.AndroidVoiceStatus
 import com.lazydevs.gravel.voice.VoicePreferences
@@ -52,6 +56,10 @@ class AppGraph(context: Context) {
 
     /** libpebble3's facade, narrowed to the capability each consumer needs (as microPebble binds them). */
     val libPebble: LibPebble get() = connection.lib
-    val notificationApps: NotificationApps get() = connection.lib
-    val calendar: Calendar get() = connection.lib
+    private val notificationApps: NotificationApps get() = connection.lib
+    private val calendar: Calendar get() = connection.lib
+
+    /** Library-free repositories the view models depend on (and tests fake). */
+    val notificationSettings: NotificationSettings by lazy { LibPebbleNotificationSettings(notificationApps, libPebble) }
+    val calendarRepository: CalendarRepository by lazy { LibPebbleCalendarRepository(calendar, libPebble) }
 }

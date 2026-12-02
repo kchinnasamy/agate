@@ -6,7 +6,6 @@
 
     <string name="watch_card_title">Watch</string>
     <string name="watch_none">No watch paired yet.</string>
-    <string name="watch_searching">Searching for your watch…</string>
     <plurals name="watch_paired_disconnected">
         <item quantity="one">%d paired watch, not connected.</item>
         <item quantity="other">%d paired watches, none connected.</item>

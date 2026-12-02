@@ -32,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.lazydevs.gravel.R
+import com.lazydevs.gravel.notifications.AppRow
 import com.lazydevs.gravel.ui.theme.GravelTheme
 
 @OptIn(ExperimentalMaterial3Api::class)

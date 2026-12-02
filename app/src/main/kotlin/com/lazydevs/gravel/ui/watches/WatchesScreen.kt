@@ -36,6 +36,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.lazydevs.gravel.R
+import com.lazydevs.gravel.core.WatchSummary
+import com.lazydevs.gravel.core.WatchLink
 import com.lazydevs.gravel.ui.theme.GravelTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -90,7 +92,7 @@ fun WatchesScreen(
                         Text(w.name, style = MaterialTheme.typography.bodyLarge)
                         Text(
                             when (w.link) {
-                                WatchLink.Connected -> stringResource(R.string.watches_state_connected, w.firmware)
+                                WatchLink.Connected -> stringResource(R.string.watches_state_connected, w.firmware.orEmpty())
                                 WatchLink.Connecting -> stringResource(R.string.watches_state_connecting)
                                 WatchLink.Disconnected -> w.failure?.let { stringResource(R.string.watches_state_failed, it) }
                                     ?: stringResource(R.string.watches_state_disconnected)
@@ -132,7 +134,7 @@ fun WatchesScreen(
                 val w = state.nearby[i]
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(w.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                    if (w.pairing) {
+                    if (w.link == WatchLink.Connecting) {
                         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(12.dp))
                         OutlinedButton(onClick = { onDisconnect(w.id) }) { Text(stringResource(R.string.action_cancel)) }
@@ -156,8 +158,8 @@ private fun WatchesScreenPreview() = GravelTheme {
     WatchesScreen(
         state = WatchesState(
             scanning = true,
-            known = listOf(KnownWatchRow("a", "Pebble 7DA1", WatchLink.Connected, "v4.46.0", null)),
-            nearby = listOf(NearbyWatchRow("b", "Pebble 1234", pairing = false)),
+            known = listOf(WatchSummary("a", "Pebble 7DA1", paired = true, link = WatchLink.Connected, firmware = "v4.46.0")),
+            nearby = listOf(WatchSummary("b", "Pebble 1234", paired = false, link = WatchLink.Disconnected)),
         ),
         onBack = {}, onToggleScan = {}, onConnect = {}, onDisconnect = {}, onForget = {}, onPair = {},
     )

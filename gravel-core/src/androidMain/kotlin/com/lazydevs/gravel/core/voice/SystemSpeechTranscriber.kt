@@ -22,13 +22,9 @@ import io.rebble.libpebblecommon.voice.VoiceEncoderInfo
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.seconds
 
@@ -95,7 +91,8 @@ class SystemSpeechTranscriber(
                     return try {
                         // Answer before the firmware gives up on the session (as Core Devices does).
                         withTimeout(TRANSCRIPTION_BUDGET) {
-                            pipeAudio(audioFrames, pcmDecoder::decode, writeStream, finished)
+                            val stats = PcmPipe().pump(audioFrames, pcmDecoder::decode, writeStream, finished)
+                            Log.i(TAG, "audio ended: ${stats.frames} frames -> ${stats.pcmBytes} PCM bytes, pipe closed (EOF to recognizer)")
                             finished.await()
                         }.also { Log.i(TAG, "result: ${it.describe()}") }
                     } catch (_: TimeoutCancellationException) {
@@ -136,53 +133,6 @@ class SystemSpeechTranscriber(
         recognizer.setRecognitionListener(ResultListener(finished, messages))
         recognizer.startListening(intent)
         recognizer
-    }
-
-    /**
-     * Decode and pipe watch audio to the recognizer. Termination paths (as in microPebble):
-     *  1. audio source ends -> decoder closes channel + pipe -> EOF makes the recognizer finish;
-     *  2. recognizer finishes early -> we close the pipe and cancel the decoder;
-     *  3. slow recognizer -> unbounded channel keeps draining the source so StopTransfer still arrives.
-     */
-    private suspend fun pipeAudio(
-        audioFrames: Flow<UByteArray>,
-        decode: (UByteArray) -> ByteArray?,
-        writeStream: ParcelFileDescriptor.AutoCloseOutputStream,
-        finished: CompletableDeferred<TranscriptionResult>,
-    ): Unit = coroutineScope {
-        val decoded = Channel<ByteArray>(Channel.UNLIMITED)
-        var frames = 0
-        var bytes = 0
-        val decoderJob = launch(Dispatchers.Default) {
-            try {
-                audioFrames.collect { frame ->
-                    frames++
-                    decode(frame)?.let { bytes += it.size; decoded.send(it) }
-                }
-            } finally {
-                decoded.close()
-                runCatching { writeStream.close() }
-                Log.i(TAG, "audio ended: $frames frames -> $bytes PCM bytes, pipe closed (EOF to recognizer)")
-            }
-        }
-        val finishWaiter = launch {
-            finished.await()
-            runCatching { writeStream.close() }
-            decoderJob.cancel()
-        }
-        withContext(Dispatchers.IO) {
-            try {
-                for (pcm in decoded) {
-                    if (finished.isCompleted) continue
-                    writeStream.write(pcm)
-                }
-            } catch (_: IOException) {
-                // Pipe closed by the recognizer finishing first; nothing more to deliver.
-            } finally {
-                decoderJob.cancel()
-                finishWaiter.cancel()
-            }
-        }
     }
 
     private class ResultListener(

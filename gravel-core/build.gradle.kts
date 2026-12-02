@@ -8,6 +8,7 @@ kotlin {
         namespace = "com.lazydevs.gravel.core"
         compileSdk = libs.versions.compileSdk.get().toInt()
         minSdk = libs.versions.minSdk.get().toInt()
+        withHostTestBuilder {}
     }
 
     iosArm64()
@@ -26,6 +27,11 @@ kotlin {
             // Substituted to the libpebble3 project in the composite build (see settings.gradle.kts).
             api("io.rebble:libpebble3")
             implementation(libs.coroutines.core)
+        }
+        getByName("androidHostTest").dependencies {
+            implementation(libs.kotlin.test)
+            implementation(libs.kotlin.test.junit)
+            implementation(libs.coroutines.test)
         }
     }
 }

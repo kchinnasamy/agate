@@ -12,8 +12,7 @@ data class HomeState(
 sealed interface WatchStatus {
     /** No watch has been paired with Gravel yet. */
     data object None : WatchStatus
-    data object Searching : WatchStatus
-    data class Found(val count: Int) : WatchStatus
+    data class Paired(val count: Int) : WatchStatus
     data object Connecting : WatchStatus
     data class Connected(val names: List<String>) : WatchStatus
 }

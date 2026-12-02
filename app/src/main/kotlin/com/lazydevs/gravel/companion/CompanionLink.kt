@@ -18,6 +18,12 @@ interface CompanionLink {
     suspend fun requestLink(): IntentSender?
 
     /**
+     * Call once the consent dialog has closed (approved or not): reconnects anything
+     * [requestLink] dropped and starts observing presence.
+     */
+    suspend fun onLinkDialogClosed()
+
+    /**
      * Ask Android to watch for the linked device being nearby and bind [GravelCompanionService]
      * while it is. Safe to call repeatedly; no-op when not linked or unsupported.
      */

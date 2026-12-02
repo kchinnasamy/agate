@@ -95,8 +95,7 @@ fun HomeScreen(
 private fun WatchCard(status: WatchStatus, onManage: () -> Unit) {
     val text = when (status) {
         WatchStatus.None -> stringResource(R.string.watch_none)
-        WatchStatus.Searching -> stringResource(R.string.watch_searching)
-        is WatchStatus.Found -> pluralStringResource(R.plurals.watch_paired_disconnected, status.count, status.count)
+        is WatchStatus.Paired -> pluralStringResource(R.plurals.watch_paired_disconnected, status.count, status.count)
         WatchStatus.Connecting -> stringResource(R.string.watch_connecting)
         is WatchStatus.Connected -> stringResource(R.string.watch_connected, status.names.joinToString())
     }
