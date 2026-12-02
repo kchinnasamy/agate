@@ -1,4 +1,4 @@
 [submodule "libs/libpebble"]
-	path = libs/libpebble
-	url = https://github.com/kchinnasamy/libpebble.git
+	path = libs/libpebble3
+	url = https://github.com/kchinnasamy/libpebble3.git
 	branch = gravel

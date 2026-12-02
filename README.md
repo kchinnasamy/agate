@@ -25,7 +25,7 @@ Early. The connection, background service, app sideload, and dictation plumbing 
 
 ## Building (development)
 
-libpebble3 lives in a git **submodule** at `libs/libpebble` — a fork of
+libpebble3 lives in a git **submodule** at `libs/libpebble3` — a fork of
 [`coredevices/mobileapp`](https://github.com/coredevices/mobileapp) trimmed (on its `gravel`
 branch) to just the libpebble3 library modules — consumed via a Gradle **composite build** with
 dependency substitution (the same pattern microPebble uses).
@@ -36,7 +36,7 @@ git clone --recurse-submodules <this repo>     # or: git submodule update --init
 ```
 
 To pull the latest libpebble3 from upstream Core Devices: update the fork's `gravel` branch, then
-`git submodule update --remote libs/libpebble` and commit the new pointer.
+`git submodule update --remote libs/libpebble3` and commit the new pointer.
 
 ## License
 
