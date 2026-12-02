@@ -5,8 +5,7 @@ package com.lazydevs.gravel.core
 import io.rebble.libpebblecommon.LibPebbleConfig
 import io.rebble.libpebblecommon.connection.ActiveDevice
 import io.rebble.libpebblecommon.connection.AppContext
-import io.rebble.libpebblecommon.connection.ConnectedPebbleDevice
-import io.rebble.libpebblecommon.connection.ConnectingPebbleDevice
+import io.rebble.libpebblecommon.connection.PebbleDevice
 import io.rebble.libpebblecommon.connection.KnownPebbleDevice
 import io.rebble.libpebblecommon.connection.FirmwareUpdateCheckResult
 import io.rebble.libpebblecommon.connection.LibPebble
@@ -19,13 +18,9 @@ import io.rebble.libpebblecommon.voice.TranscriptionResult
 import io.rebble.libpebblecommon.voice.TranscriptionWord
 import io.rebble.libpebblecommon.voice.VoiceEncoderInfo
 import io.rebble.libpebblecommon.web.LockerModelWrapper
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.uuid.Uuid
@@ -83,10 +78,14 @@ class GravelConnection(
         transcriptionProvider = transcription,
     )
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-
     /** Emits the current set of known/discovered watches and their connection state. */
     val watches get() = lib.watches
+
+    /** True while libpebble3 scans for nearby watches over BLE. */
+    val isScanning get() = lib.isScanningBle
+
+    /** Whether the phone's Bluetooth is on (scanning and connecting need it). */
+    val bluetoothEnabled get() = lib.bluetoothEnabled
 
     fun init() {
         lib.init()
@@ -103,15 +102,26 @@ class GravelConnection(
             lib.watches.first { devices -> devices.any { it is KnownPebbleDevice } }
         } != null
 
-    /** Drop the active connection(s). The watch starts advertising again once disconnected. */
+    private var droppedForDialog: Set<String> = emptySet()
+
+    /**
+     * Drop the active connection(s) temporarily (e.g. while a system dialog needs the watch to be
+     * discoverable); [reconnectDropped] brings exactly those back. libpebble3 itself reconnects
+     * known watches the user has not disconnected on purpose (its connectGoal), so there is no
+     * auto-connect loop here, and a nearby watch is never paired without the user choosing it.
+     */
     suspend fun disconnectAll() {
-        lib.watches.first().filterIsInstance<ActiveDevice>().forEach { it.disconnect() }
+        val active = lib.watches.first().filterIsInstance<ActiveDevice>()
+        droppedForDialog = active.map { (it as PebbleDevice).identifier.asString }.toSet()
+        active.forEach { it.disconnect() }
     }
 
-    /** Connect every known watch that is not already connecting/connected. */
-    suspend fun connectKnown() {
+    suspend fun reconnectDropped() {
+        val ids = droppedForDialog
+        droppedForDialog = emptySet()
+        if (ids.isEmpty()) return
         lib.watches.first().forEach { d ->
-            if (d is KnownPebbleDevice && d !is ConnectingPebbleDevice && d !is ConnectedPebbleDevice) d.connect()
+            if (d is KnownPebbleDevice && d.identifier.asString in ids && d !is ActiveDevice) d.connect()
         }
     }
 
@@ -120,19 +130,5 @@ class GravelConnection(
         lib.startBleScan()
     }
 
-    /** Connect every bonded/discovered watch that isn't already active, as they appear. */
-    fun autoConnect() {
-        val attempted = mutableSetOf<Any>()
-        scope.launch {
-            lib.watches.collect { devices ->
-                for (d in devices) {
-                    val active = d is ConnectingPebbleDevice || d is ConnectedPebbleDevice
-                    if (!active && attempted.add(d.identifier)) {
-                        log("connect() '${d.name}'")
-                        d.connect()
-                    }
-                }
-            }
-        }
-    }
+    fun stopScan() = lib.stopBleScan()
 }

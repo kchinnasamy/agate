@@ -32,7 +32,7 @@ import com.lazydevs.gravel.ui.theme.GravelTheme
 @Composable
 fun HomeScreen(
     state: HomeState,
-    onRescan: () -> Unit,
+    onManageWatches: () -> Unit,
     onGrantNotifications: () -> Unit,
     onManageNotifications: () -> Unit,
     onSendTestNotification: () -> Unit,
@@ -54,7 +54,7 @@ fun HomeScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            WatchCard(state.watch, onRescan)
+            WatchCard(state.watch, onManageWatches)
             Text(stringResource(R.string.home_section_phone_access), style = MaterialTheme.typography.titleMedium)
             CapabilityRow(
                 title = stringResource(R.string.capability_notifications_title),
@@ -92,10 +92,11 @@ fun HomeScreen(
 }
 
 @Composable
-private fun WatchCard(status: WatchStatus, onRescan: () -> Unit) {
+private fun WatchCard(status: WatchStatus, onManage: () -> Unit) {
     val text = when (status) {
+        WatchStatus.None -> stringResource(R.string.watch_none)
         WatchStatus.Searching -> stringResource(R.string.watch_searching)
-        is WatchStatus.Found -> pluralStringResource(R.plurals.watch_found, status.count, status.count)
+        is WatchStatus.Found -> pluralStringResource(R.plurals.watch_paired_disconnected, status.count, status.count)
         WatchStatus.Connecting -> stringResource(R.string.watch_connecting)
         is WatchStatus.Connected -> stringResource(R.string.watch_connected, status.names.joinToString())
     }
@@ -105,7 +106,11 @@ private fun WatchCard(status: WatchStatus, onRescan: () -> Unit) {
             Spacer(Modifier.height(4.dp))
             Text(text, style = MaterialTheme.typography.bodyLarge)
             Spacer(Modifier.height(12.dp))
-            OutlinedButton(onClick = onRescan) { Text(stringResource(R.string.action_rescan)) }
+            if (status is WatchStatus.None) {
+                Button(onClick = onManage) { Text(stringResource(R.string.action_pair_watch)) }
+            } else {
+                OutlinedButton(onClick = onManage) { Text(stringResource(R.string.action_manage)) }
+            }
         }
     }
 }
@@ -154,7 +159,7 @@ private fun CapabilityRow(
 private fun HomeScreenPreviewConnected() = GravelTheme {
     HomeScreen(
         state = HomeState(WatchStatus.Connected(listOf("Pebble 7DA1")), notificationsGranted = true),
-        onRescan = {}, onGrantNotifications = {}, onManageNotifications = {}, onSendTestNotification = {},
+        onManageWatches = {}, onGrantNotifications = {}, onManageNotifications = {}, onSendTestNotification = {},
         onGrantCalendar = {}, onManageCalendar = {}, onEnableDictation = {}, onGrantCalls = {},
     )
 }
@@ -163,7 +168,7 @@ private fun HomeScreenPreviewConnected() = GravelTheme {
 @Composable
 private fun HomeScreenPreviewSearching() = GravelTheme {
     HomeScreen(
-        state = HomeState(), onRescan = {}, onGrantNotifications = {}, onManageNotifications = {},
+        state = HomeState(), onManageWatches = {}, onGrantNotifications = {}, onManageNotifications = {},
         onSendTestNotification = {}, onGrantCalendar = {}, onManageCalendar = {}, onEnableDictation = {},
         onGrantCalls = {},
     )

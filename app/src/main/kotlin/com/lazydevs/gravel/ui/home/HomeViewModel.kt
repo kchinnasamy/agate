@@ -11,6 +11,7 @@ import com.lazydevs.gravel.notifications.NotificationsStatus
 import com.lazydevs.gravel.voice.VoiceStatus
 import io.rebble.libpebblecommon.connection.ConnectedPebbleDevice
 import io.rebble.libpebblecommon.connection.ConnectingPebbleDevice
+import io.rebble.libpebblecommon.connection.KnownPebbleDevice
 import io.rebble.libpebblecommon.connection.PebbleDevice
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -96,7 +97,7 @@ class HomeViewModel(
                 startVoiceAfterLink = true
                 _linkRequests.emit(sender)
             } else {
-                connection.connectKnown() // requestLink() may have disconnected before failing
+                connection.reconnectDropped() // requestLink() may have disconnected before failing
                 voice.start()
             }
         }
@@ -107,7 +108,7 @@ class HomeViewModel(
     /** The companion dialog closed (approved or not): reconnect the watch and finish what started it. */
     fun onCompanionLinkResult() {
         viewModelScope.launch {
-            connection.connectKnown()
+            connection.reconnectDropped()
             companion.observePresence()
             if (startVoiceAfterLink) {
                 startVoiceAfterLink = false
@@ -116,7 +117,6 @@ class HomeViewModel(
         }
     }
 
-    fun rescan() = connection.startScan()
 
     fun requestNotificationAccess() = notifications.requestAccess()
 
@@ -124,11 +124,12 @@ class HomeViewModel(
 }
 
 internal fun List<PebbleDevice>.toStatus(): WatchStatus {
-    val connected = filterIsInstance<ConnectedPebbleDevice>()
+    val known = filterIsInstance<KnownPebbleDevice>()
+    val connected = known.filterIsInstance<ConnectedPebbleDevice>()
     return when {
         connected.isNotEmpty() -> WatchStatus.Connected(connected.map { it.displayName() })
-        any { it is ConnectingPebbleDevice } -> WatchStatus.Connecting
-        isNotEmpty() -> WatchStatus.Found(size)
-        else -> WatchStatus.Searching
+        known.any { it is ConnectingPebbleDevice } -> WatchStatus.Connecting
+        known.isNotEmpty() -> WatchStatus.Found(known.size)
+        else -> WatchStatus.None
     }
 }

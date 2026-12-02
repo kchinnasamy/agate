@@ -40,14 +40,13 @@ class GravelConnectionService : LifecycleService() {
             started = true
             val graph = appGraph
             val conn = graph.connection
-            conn.startScan()
-            conn.autoConnect()
+            // libpebble3 reconnects paired watches by itself; scanning/pairing is a user action.
             graph.companionLink.observePresence()
             lifecycleScope.launch {
                 combine(conn.watches, graph.voiceStatus.isActive) { devices, voiceActive ->
                     val connected = devices.filterIsInstance<ConnectedPebbleDevice>()
                     when {
-                        connected.isEmpty() -> getString(R.string.notification_searching)
+                        connected.isEmpty() -> getString(R.string.notification_disconnected)
                         // microPebble-style nag: the mic service died (reboot/update) and Android
                         // would not let us restart it; only a tap in the app can.
                         graph.voiceStatus.isWanted && !voiceActive ->

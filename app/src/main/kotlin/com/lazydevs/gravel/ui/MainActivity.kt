@@ -34,6 +34,9 @@ import com.lazydevs.gravel.ui.navigation.CalendarRoute
 import com.lazydevs.gravel.ui.navigation.HomeRoute
 import com.lazydevs.gravel.ui.navigation.NotificationAppDetailRoute
 import com.lazydevs.gravel.ui.navigation.NotificationAppsRoute
+import com.lazydevs.gravel.ui.navigation.WatchesRoute
+import com.lazydevs.gravel.ui.watches.WatchesScreen
+import com.lazydevs.gravel.ui.watches.WatchesViewModel
 import com.lazydevs.gravel.ui.notificationapps.AppDetailScreen
 import com.lazydevs.gravel.ui.notificationapps.AppDetailViewModel
 import com.lazydevs.gravel.ui.notificationapps.NotificationAppsScreen
@@ -82,6 +85,7 @@ private fun GravelNavHost(graph: AppGraph) {
             entry<HomeRoute> {
                 HomeEntry(
                     graph,
+                    onManageWatches = { backStack.add(WatchesRoute) },
                     onManageNotifications = { backStack.add(NotificationAppsRoute) },
                     onManageCalendar = { backStack.add(CalendarRoute) },
                 )
@@ -99,12 +103,20 @@ private fun GravelNavHost(graph: AppGraph) {
             entry<CalendarRoute> {
                 CalendarEntry(graph, onBack = { backStack.removeLastOrNull() })
             }
+            entry<WatchesRoute> {
+                WatchesEntry(graph, onBack = { backStack.removeLastOrNull() })
+            }
         },
     )
 }
 
 @Composable
-private fun HomeEntry(graph: AppGraph, onManageNotifications: () -> Unit, onManageCalendar: () -> Unit) {
+private fun HomeEntry(
+    graph: AppGraph,
+    onManageWatches: () -> Unit,
+    onManageNotifications: () -> Unit,
+    onManageCalendar: () -> Unit,
+) {
     val viewModel: HomeViewModel = viewModel(
         factory = viewModelFactory {
             initializer {
@@ -140,7 +152,7 @@ private fun HomeEntry(graph: AppGraph, onManageNotifications: () -> Unit, onMana
 
     HomeScreen(
         state = state,
-        onRescan = viewModel::rescan,
+        onManageWatches = onManageWatches,
         onGrantNotifications = viewModel::requestNotificationAccess,
         onManageNotifications = onManageNotifications,
         onSendTestNotification = viewModel::sendTestNotification,
@@ -148,6 +160,23 @@ private fun HomeEntry(graph: AppGraph, onManageNotifications: () -> Unit, onMana
         onManageCalendar = onManageCalendar,
         onEnableDictation = { voicePermissionLauncher.launch(viewModel.voicePermission) },
         onGrantCalls = { callPermissionLauncher.launch(viewModel.callPermissions.toTypedArray()) },
+    )
+}
+
+@Composable
+private fun WatchesEntry(graph: AppGraph, onBack: () -> Unit) {
+    val viewModel: WatchesViewModel = viewModel(
+        factory = viewModelFactory { initializer { WatchesViewModel(graph.connection) } },
+    )
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    WatchesScreen(
+        state = state,
+        onBack = onBack,
+        onToggleScan = viewModel::toggleScan,
+        onConnect = viewModel::connect,
+        onDisconnect = viewModel::disconnect,
+        onForget = viewModel::forget,
+        onPair = viewModel::connect,
     )
 }
 
