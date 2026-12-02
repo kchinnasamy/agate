@@ -37,6 +37,16 @@
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
 
+        <!-- PebbleKit2 server content provider. The client library resolves it as
+             content://<companion-package>.pebblekit and reads connected-watch / active-app state
+             through it; libpebble3 declares the SEND_DATA_TO_WATCH service itself but leaves this
+             provider to the host app (microPebble declares it the same way). libpebble3's init()
+             picks the instance up and starts serving. -->
+        <provider
+            android:name="io.rebble.libpebblecommon.pebblekit.two.PebbleKitProvider"
+            android:authorities="${applicationId}.pebblekit"
+            android:exported="true" />
+
     </application>
 
 </manifest>
