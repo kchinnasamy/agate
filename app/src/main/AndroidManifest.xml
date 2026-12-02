@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Restore the connection after a reboot. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- BLE scan/connect perms are also merged from the libpebble3 manifest, declared here
          for clarity and runtime requests. -->
@@ -37,6 +39,16 @@
             android:name=".connection.GravelConnectionService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
+
+        <!-- System broadcasts only; exported is required for the system to deliver them. -->
+        <receiver
+            android:name=".connection.BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <!-- PebbleKit2 server content provider. The client library resolves it as
              content://<companion-package>.pebblekit and reads connected-watch / active-app state

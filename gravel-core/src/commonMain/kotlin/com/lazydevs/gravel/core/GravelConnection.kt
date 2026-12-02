@@ -6,6 +6,7 @@ import io.rebble.libpebblecommon.LibPebbleConfig
 import io.rebble.libpebblecommon.connection.AppContext
 import io.rebble.libpebblecommon.connection.ConnectedPebbleDevice
 import io.rebble.libpebblecommon.connection.ConnectingPebbleDevice
+import io.rebble.libpebblecommon.connection.KnownPebbleDevice
 import io.rebble.libpebblecommon.connection.FirmwareUpdateCheckResult
 import io.rebble.libpebblecommon.connection.LibPebble
 import io.rebble.libpebblecommon.connection.LibPebble3
@@ -22,7 +23,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration
 import kotlin.uuid.Uuid
 
 internal fun log(msg: String) = println("Gravel: $msg")
@@ -87,6 +91,16 @@ class GravelConnection(
         lib.init()
         log("LibPebble created + init()")
     }
+
+    /**
+     * True once libpebble3 reports a previously paired watch, false if none shows up within
+     * [timeout]. The known-watch list is loaded from the database asynchronously after init(),
+     * so callers that run right after process start (e.g. a boot receiver) must wait briefly.
+     */
+    suspend fun hasKnownWatch(timeout: Duration): Boolean =
+        withTimeoutOrNull(timeout) {
+            lib.watches.first { devices -> devices.any { it is KnownPebbleDevice } }
+        } != null
 
     fun startScan() {
         log("startBleScan()")
