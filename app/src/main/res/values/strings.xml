@@ -203,4 +203,16 @@
     <string name="weather_error_network">Could not reach the forecast service.</string>
     <string name="weather_error_provider">The forecast service returned something unexpected.</string>
     <string name="weather_attribution">Forecast by Open-Meteo (open-meteo.com); place names © OpenStreetMap contributors. No account or API key involved.</string>
+    <string name="tab_watch">Watch</string>
+    <string name="tab_apps">Apps</string>
+    <string name="tab_phone">Phone</string>
+    <string name="tab_more">More</string>
+    <string name="home_manage_watches">Manage watches</string>
+    <string name="home_manage_watches_hint">Pair, connect, forget</string>
+    <string name="home_watch_settings_hint">Backlight, vibration, quiet time and more</string>
+    <string name="home_firmware_hint">Install a firmware file</string>
+    <string name="about_title">About</string>
+    <string name="about_version">Gravel %s</string>
+    <string name="about_license">Free software under the AGPL-3.0</string>
+    <string name="about_source">Source code on GitHub</string>
 </resources>

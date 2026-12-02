@@ -33,6 +33,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -56,6 +57,21 @@ fun AppsScreen(
     onConfigure: (id: String, title: String) -> Unit,
     onMessageShown: () -> Unit,
 ) {
+    Scaffold(topBar = { GravelTopBar(stringResource(R.string.apps_title), onBack) }) { padding ->
+        AppsContent(state, onLaunch, onRemove, onConfigure, onMessageShown, Modifier.padding(padding))
+    }
+}
+
+/** The locker list with its remove dialog and snackbar; used standalone and inside the Apps tab. */
+@Composable
+fun AppsContent(
+    state: AppsState,
+    onLaunch: (id: String) -> Unit,
+    onRemove: (id: String, title: String) -> Unit,
+    onConfigure: (id: String, title: String) -> Unit,
+    onMessageShown: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(state.message) {
         state.message?.let { snackbar.showSnackbar(it); onMessageShown() }
@@ -75,11 +91,8 @@ fun AppsScreen(
     }
     val facesTitle = stringResource(R.string.apps_watchfaces)
     val appsTitle = stringResource(R.string.apps_watchapps)
-    Scaffold(
-        snackbarHost = { SnackbarHost(snackbar) },
-        topBar = { GravelTopBar(stringResource(R.string.apps_title), onBack) },
-    ) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
+    Box(modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
             state.installing?.let { name ->
                 item {
                     Card(Modifier.fillMaxWidth().padding(16.dp)) {
@@ -103,6 +116,7 @@ fun AppsScreen(
                 item { Hint(stringResource(R.string.apps_empty)) }
             }
         }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
 }
 

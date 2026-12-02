@@ -37,7 +37,12 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Watch
 import androidx.compose.material.icons.outlined.WbSunny
@@ -51,11 +56,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -74,14 +85,23 @@ import com.lazydevs.gravel.ui.components.SettingRow
 import com.lazydevs.gravel.ui.theme.GravelColors
 import com.lazydevs.gravel.ui.theme.GravelTheme
 
-/** Stateless screen: renders [HomeState], reports intents via callbacks. */
+enum class HomeTab(val label: Int, val title: Int, val icon: ImageVector) {
+    Watch(R.string.tab_watch, R.string.app_name, Icons.Outlined.Watch),
+    Apps(R.string.tab_apps, R.string.apps_title, Icons.Outlined.Apps),
+    Phone(R.string.tab_phone, R.string.home_section_phone_access, Icons.Outlined.PhoneAndroid),
+    More(R.string.tab_more, R.string.home_section_more, Icons.Outlined.MoreHoriz),
+}
+
+/** Stateless shell: four short tabs instead of one long page. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     state: HomeState,
     onManageWatches: () -> Unit,
-    onManageApps: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenFirmware: () -> Unit,
     onOpenDeveloper: () -> Unit,
+    onOpenSource: () -> Unit,
     onGrantNotifications: () -> Unit,
     onManageNotifications: () -> Unit,
     onSendTestNotification: () -> Unit,
@@ -89,101 +109,172 @@ fun HomeScreen(
     onManageCalendar: () -> Unit,
     onEnableDictation: () -> Unit,
     onGrantCalls: () -> Unit,
-    onGrantWeather: () -> Unit = {},
-    onOpenWeather: () -> Unit = {},
+    onGrantWeather: () -> Unit,
+    onOpenWeather: () -> Unit,
+    appsTab: @Composable () -> Unit,
     version: String = "",
 ) {
+    var tab by rememberSaveable { mutableStateOf(HomeTab.Watch) }
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
-        topBar = { GravelTopBar(stringResource(R.string.app_name), scrollBehavior = scroll) },
-    ) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = ScreenPadding) {
-            item { WatchHero(state.watch, onManageWatches, onManageApps) }
-            item { SectionHeader(stringResource(R.string.home_section_phone_access)) }
-            item {
-                val ready = listOf(state.notificationsGranted, state.calendarGranted, state.callsGranted, state.dictationActive, state.weatherGranted).count { it }
-                AccessProgress(ready, total = 5)
+        topBar = { GravelTopBar(stringResource(tab.title), scrollBehavior = scroll) },
+        bottomBar = {
+            NavigationBar {
+                HomeTab.entries.forEach { t ->
+                    NavigationBarItem(
+                        selected = tab == t,
+                        onClick = { tab = t },
+                        icon = { Icon(t.icon, contentDescription = null) },
+                        label = { Text(stringResource(t.label)) },
+                    )
+                }
             }
+        },
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            when (tab) {
+                HomeTab.Watch -> WatchTab(state, onManageWatches, onOpenSettings, onOpenFirmware, onPair = onManageWatches)
+                HomeTab.Apps -> appsTab()
+                HomeTab.Phone -> PhoneTab(
+                    state, onGrantNotifications, onManageNotifications, onSendTestNotification,
+                    onGrantCalendar, onManageCalendar, onEnableDictation, onGrantCalls, onGrantWeather, onOpenWeather,
+                )
+                HomeTab.More -> MoreTab(version, onOpenDeveloper, onOpenSource)
+            }
+        }
+    }
+}
+
+@Composable
+private fun WatchTab(state: HomeState, onManage: () -> Unit, onSettings: () -> Unit, onFirmware: () -> Unit, onPair: () -> Unit) {
+    val connected = state.watch is WatchStatus.Connected
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { WatchHero(state.watch, onPair) }
+        if (state.watch !is WatchStatus.None) {
             item {
                 Card(Modifier.fillMaxWidth()) {
                     Column {
-                        CapabilityRow(
-                            icon = Icons.Outlined.Notifications,
-                            title = stringResource(R.string.capability_notifications_title),
-                            granted = state.notificationsGranted,
-                            offText = stringResource(R.string.capability_notifications_description),
-                            onText = stringResource(R.string.capability_notifications_granted_hint),
-                            onGrant = onGrantNotifications,
-                            onOpen = onManageNotifications,
-                            extra = {
-                                IconButton(onClick = onSendTestNotification) {
-                                    Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = stringResource(R.string.action_send_test))
-                                }
-                            },
-                        )
+                        NavRow(stringResource(R.string.home_manage_watches), onManage, icon = Icons.Outlined.Bluetooth,
+                            supporting = stringResource(R.string.home_manage_watches_hint))
                         InsetDivider()
-                        CapabilityRow(
-                            icon = Icons.Outlined.CalendarMonth,
-                            title = stringResource(R.string.capability_calendar_title),
-                            granted = state.calendarGranted,
-                            offText = stringResource(R.string.capability_calendar_description),
-                            onText = stringResource(R.string.capability_calendar_granted_hint),
-                            onGrant = onGrantCalendar,
-                            onOpen = onManageCalendar,
-                        )
+                        NavRow(stringResource(R.string.action_watch_settings), onSettings, icon = Icons.Outlined.Tune,
+                            supporting = stringResource(R.string.home_watch_settings_hint), enabled = connected)
                         InsetDivider()
-                        CapabilityRow(
-                            icon = Icons.Outlined.Call,
-                            title = stringResource(R.string.capability_calls_title),
-                            granted = state.callsGranted,
-                            offText = stringResource(R.string.capability_calls_description),
-                            onText = stringResource(R.string.capability_granted),
-                            onGrant = onGrantCalls,
-                        )
-                        InsetDivider()
-                        CapabilityRow(
-                            icon = Icons.Outlined.Mic,
-                            title = stringResource(R.string.capability_dictation_title),
-                            granted = state.dictationActive,
-                            offText = stringResource(R.string.capability_dictation_description),
-                            onText = stringResource(R.string.capability_dictation_active),
-                            grantLabel = stringResource(R.string.action_enable),
-                            onGrant = onEnableDictation,
-                        )
-                        InsetDivider()
-                        CapabilityRow(
-                            icon = Icons.Outlined.WbSunny,
-                            title = stringResource(R.string.capability_weather_title),
-                            granted = state.weatherGranted,
-                            offText = stringResource(R.string.capability_weather_description),
-                            onText = state.weatherSummary ?: stringResource(R.string.capability_weather_granted_hint),
-                            onGrant = onGrantWeather,
-                            onOpen = onOpenWeather,
-                        )
+                        NavRow(stringResource(R.string.action_firmware), onFirmware, icon = Icons.Outlined.SystemUpdate,
+                            supporting = stringResource(R.string.home_firmware_hint), enabled = connected)
                     }
                 }
             }
-            item { SectionHeader(stringResource(R.string.home_section_more)) }
-            item {
-                Card(Modifier.fillMaxWidth()) {
-                    NavRow(
-                        headline = stringResource(R.string.home_developer_title),
-                        supporting = stringResource(R.string.home_developer_description),
-                        icon = Icons.Outlined.Code,
-                        onClick = onOpenDeveloper,
+        }
+    }
+}
+
+@Composable
+private fun PhoneTab(
+    state: HomeState,
+    onGrantNotifications: () -> Unit,
+    onManageNotifications: () -> Unit,
+    onSendTestNotification: () -> Unit,
+    onGrantCalendar: () -> Unit,
+    onManageCalendar: () -> Unit,
+    onEnableDictation: () -> Unit,
+    onGrantCalls: () -> Unit,
+    onGrantWeather: () -> Unit,
+    onOpenWeather: () -> Unit,
+) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = ScreenPadding) {
+        item {
+            val ready = listOf(state.notificationsGranted, state.calendarGranted, state.callsGranted, state.dictationActive, state.weatherGranted).count { it }
+            AccessProgress(ready, total = 5)
+        }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column {
+                    CapabilityRow(
+                        icon = Icons.Outlined.Notifications,
+                        title = stringResource(R.string.capability_notifications_title),
+                        granted = state.notificationsGranted,
+                        offText = stringResource(R.string.capability_notifications_description),
+                        onText = stringResource(R.string.capability_notifications_granted_hint),
+                        onGrant = onGrantNotifications,
+                        onOpen = onManageNotifications,
+                        extra = {
+                            IconButton(onClick = onSendTestNotification) {
+                                Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = stringResource(R.string.action_send_test))
+                            }
+                        },
+                    )
+                    InsetDivider()
+                    CapabilityRow(
+                        icon = Icons.Outlined.CalendarMonth,
+                        title = stringResource(R.string.capability_calendar_title),
+                        granted = state.calendarGranted,
+                        offText = stringResource(R.string.capability_calendar_description),
+                        onText = stringResource(R.string.capability_calendar_granted_hint),
+                        onGrant = onGrantCalendar,
+                        onOpen = onManageCalendar,
+                    )
+                    InsetDivider()
+                    CapabilityRow(
+                        icon = Icons.Outlined.Call,
+                        title = stringResource(R.string.capability_calls_title),
+                        granted = state.callsGranted,
+                        offText = stringResource(R.string.capability_calls_description),
+                        onText = stringResource(R.string.capability_granted),
+                        onGrant = onGrantCalls,
+                    )
+                    InsetDivider()
+                    CapabilityRow(
+                        icon = Icons.Outlined.Mic,
+                        title = stringResource(R.string.capability_dictation_title),
+                        granted = state.dictationActive,
+                        offText = stringResource(R.string.capability_dictation_description),
+                        onText = stringResource(R.string.capability_dictation_active),
+                        grantLabel = stringResource(R.string.action_enable),
+                        onGrant = onEnableDictation,
+                    )
+                    InsetDivider()
+                    CapabilityRow(
+                        icon = Icons.Outlined.WbSunny,
+                        title = stringResource(R.string.capability_weather_title),
+                        granted = state.weatherGranted,
+                        offText = stringResource(R.string.capability_weather_description),
+                        onText = state.weatherSummary ?: stringResource(R.string.capability_weather_granted_hint),
+                        onGrant = onGrantWeather,
+                        onOpen = onOpenWeather,
                     )
                 }
             }
-            if (version.isNotEmpty()) {
-                item {
-                    Text(
-                        stringResource(R.string.home_version, version),
-                        Modifier.fillMaxWidth().padding(top = 24.dp),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        }
+    }
+}
+
+@Composable
+private fun MoreTab(version: String, onOpenDeveloper: () -> Unit, onOpenSource: () -> Unit) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                NavRow(
+                    headline = stringResource(R.string.home_developer_title),
+                    supporting = stringResource(R.string.home_developer_description),
+                    icon = Icons.Outlined.Code,
+                    onClick = onOpenDeveloper,
+                )
+            }
+        }
+        item { SectionHeader(stringResource(R.string.about_title)) }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column {
+                    SettingRow(
+                        headline = stringResource(R.string.about_version, version),
+                        supporting = stringResource(R.string.about_license),
+                        icon = Icons.Outlined.Info,
                     )
+                    InsetDivider()
+                    NavRow(stringResource(R.string.about_source), onOpenSource, icon = Icons.Outlined.Code,
+                        supporting = stringResource(R.string.home_tagline))
                 }
             }
         }
@@ -194,14 +285,14 @@ fun HomeScreen(
 private fun InsetDivider() = HorizontalDivider(Modifier.padding(start = 56.dp))
 
 @Composable
-private fun WatchHero(status: WatchStatus, onManage: () -> Unit, onApps: () -> Unit) {
+private fun WatchHero(status: WatchStatus, onPair: () -> Unit) {
     AnimatedContent(
         targetState = status,
         transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.96f)).togetherWith(fadeOut()) },
         contentKey = { it::class },
         label = "hero",
     ) { st ->
-        if (st is WatchStatus.None) WelcomeCard(onManage) else ConnectedCard(st, onManage, onApps)
+        if (st is WatchStatus.None) WelcomeCard(onPair) else ConnectedCard(st)
     }
 }
 
@@ -245,7 +336,7 @@ private fun WelcomeCard(onPair: () -> Unit) {
 }
 
 @Composable
-private fun ConnectedCard(status: WatchStatus, onManage: () -> Unit, onApps: () -> Unit) {
+private fun ConnectedCard(status: WatchStatus) {
     val connected = status is WatchStatus.Connected
     val title = when (status) {
         is WatchStatus.Paired -> pluralStringResource(R.plurals.home_watch_paired_title, status.count, status.count)
@@ -303,15 +394,6 @@ private fun ConnectedCard(status: WatchStatus, onManage: () -> Unit, onApps: () 
                         }
                     }
                 }
-            }
-            Spacer(Modifier.height(16.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilledTonalButton(onClick = onApps) {
-                    Icon(Icons.Outlined.Apps, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.home_apps_title))
-                }
-                OutlinedButton(onClick = onManage) { Text(stringResource(R.string.action_manage)) }
             }
         }
     }
@@ -389,17 +471,19 @@ private fun CapabilityRow(
 private fun HomeScreenPreviewConnected() = GravelTheme {
     HomeScreen(
         state = HomeState(WatchStatus.Connected(listOf("Pebble 7DA1"), battery = 72), notificationsGranted = true),
-        onManageWatches = {}, onManageApps = {}, onOpenDeveloper = {}, onGrantNotifications = {}, onManageNotifications = {}, onSendTestNotification = {},
-        onGrantCalendar = {}, onManageCalendar = {}, onEnableDictation = {}, onGrantCalls = {}, version = "0.1.0",
+        onManageWatches = {}, onOpenSettings = {}, onOpenFirmware = {}, onOpenDeveloper = {}, onOpenSource = {},
+        onGrantNotifications = {}, onManageNotifications = {}, onSendTestNotification = {}, onGrantCalendar = {}, onManageCalendar = {},
+        onEnableDictation = {}, onGrantCalls = {}, onGrantWeather = {}, onOpenWeather = {}, appsTab = {}, version = "0.1.0",
     )
 }
 
 @Preview(showBackground = true)
 @Composable
-private fun HomeScreenPreviewSearching() = GravelTheme {
+private fun HomeScreenPreviewWelcome() = GravelTheme {
     HomeScreen(
-        state = HomeState(), onManageWatches = {}, onManageApps = {}, onOpenDeveloper = {}, onGrantNotifications = {}, onManageNotifications = {},
-        onSendTestNotification = {}, onGrantCalendar = {}, onManageCalendar = {}, onEnableDictation = {},
-        onGrantCalls = {},
+        state = HomeState(),
+        onManageWatches = {}, onOpenSettings = {}, onOpenFirmware = {}, onOpenDeveloper = {}, onOpenSource = {},
+        onGrantNotifications = {}, onManageNotifications = {}, onSendTestNotification = {}, onGrantCalendar = {}, onManageCalendar = {},
+        onEnableDictation = {}, onGrantCalls = {}, onGrantWeather = {}, onOpenWeather = {}, appsTab = {},
     )
 }

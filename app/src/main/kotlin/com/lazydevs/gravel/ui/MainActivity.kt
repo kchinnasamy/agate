@@ -37,6 +37,7 @@ import com.lazydevs.gravel.ui.home.HomeScreen
 import com.lazydevs.gravel.ui.home.HomeViewModel
 import com.lazydevs.gravel.ui.calendar.CalendarScreen
 import com.lazydevs.gravel.ui.calendar.CalendarViewModel
+import com.lazydevs.gravel.ui.apps.AppsContent
 import com.lazydevs.gravel.ui.apps.AppsScreen
 import com.lazydevs.gravel.ui.apps.AppsViewModel
 import com.lazydevs.gravel.ui.navigation.AppsRoute
@@ -134,7 +135,9 @@ private fun GravelNavHost(graph: AppGraph, pendingPbw: Uri?, onPbwConsumed: () -
                 HomeEntry(
                     graph,
                     onManageWatches = { backStack.add(WatchesRoute) },
-                    onManageApps = { backStack.add(AppsRoute) },
+                    onOpenSettings = { backStack.add(WatchSettingsRoute) },
+                    onOpenFirmware = { backStack.add(FirmwareRoute) },
+                    onConfigure = { id, title -> backStack.add(ConfigRoute(id, title)) },
                     onOpenDeveloper = { backStack.add(DeveloperRoute) },
                     onManageNotifications = { backStack.add(NotificationAppsRoute) },
                     onManageCalendar = { backStack.add(CalendarRoute) },
@@ -196,7 +199,9 @@ private fun GravelNavHost(graph: AppGraph, pendingPbw: Uri?, onPbwConsumed: () -
 private fun HomeEntry(
     graph: AppGraph,
     onManageWatches: () -> Unit,
-    onManageApps: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenFirmware: () -> Unit,
+    onConfigure: (String, String) -> Unit,
     onOpenDeveloper: () -> Unit,
     onManageNotifications: () -> Unit,
     onManageCalendar: () -> Unit,
@@ -241,12 +246,23 @@ private fun HomeEntry(
 
     val context = LocalContext.current
     val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     HomeScreen(
         version = version,
         state = state,
         onManageWatches = onManageWatches,
-        onManageApps = onManageApps,
+        onOpenSettings = onOpenSettings,
+        onOpenFirmware = onOpenFirmware,
         onOpenDeveloper = onOpenDeveloper,
+        onOpenSource = { uriHandler.openUri(SOURCE_URL) },
+        appsTab = {
+            val appsViewModel = rememberAppsViewModel(graph)
+            val appsState by appsViewModel.state.collectAsStateWithLifecycle()
+            AppsContent(
+                state = appsState, onLaunch = appsViewModel::launch, onRemove = appsViewModel::remove,
+                onConfigure = onConfigure, onMessageShown = appsViewModel::messageShown,
+            )
+        },
         onGrantNotifications = viewModel::requestNotificationAccess,
         onManageNotifications = onManageNotifications,
         onSendTestNotification = viewModel::sendTestNotification,
@@ -260,15 +276,9 @@ private fun HomeEntry(
 }
 
 @Composable
-private fun AppsEntry(
-    graph: AppGraph,
-    pendingPbw: Uri?,
-    onPbwConsumed: () -> Unit,
-    onBack: () -> Unit,
-    onConfigure: (String, String) -> Unit,
-) {
+private fun rememberAppsViewModel(graph: AppGraph): AppsViewModel {
     val context = LocalContext.current
-    val viewModel: AppsViewModel = viewModel(
+    return viewModel(
         factory = viewModelFactory {
             initializer {
                 AppsViewModel(
@@ -284,6 +294,19 @@ private fun AppsEntry(
             }
         },
     )
+}
+
+private const val SOURCE_URL = "https://github.com/kchinnasamy/gravel"
+
+@Composable
+private fun AppsEntry(
+    graph: AppGraph,
+    pendingPbw: Uri?,
+    onPbwConsumed: () -> Unit,
+    onBack: () -> Unit,
+    onConfigure: (String, String) -> Unit,
+) {
+    val viewModel = rememberAppsViewModel(graph)
     LaunchedEffect(pendingPbw) {
         val uri = pendingPbw ?: return@LaunchedEffect
         // Hand the work to the view model before clearing the trigger: clearing recomposes and
