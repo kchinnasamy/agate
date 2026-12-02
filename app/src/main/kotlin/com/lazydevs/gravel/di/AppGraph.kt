@@ -4,8 +4,14 @@ import android.content.Context
 import com.lazydevs.gravel.calendar.AndroidCalendarAccess
 import com.lazydevs.gravel.calendar.CalendarAccess
 import com.lazydevs.gravel.core.GravelConnection
+import com.lazydevs.gravel.core.voice.SystemSpeechTranscriber
 import com.lazydevs.gravel.notifications.AndroidNotificationsStatus
 import com.lazydevs.gravel.notifications.NotificationsStatus
+import com.lazydevs.gravel.voice.AndroidVoiceStatus
+import com.lazydevs.gravel.voice.VoiceService
+import com.lazydevs.gravel.voice.VoiceSetupNotifier
+import com.lazydevs.gravel.voice.VoiceStatus
+import com.lazydevs.gravel.R
 import io.rebble.libpebblecommon.connection.Calendar
 import io.rebble.libpebblecommon.connection.LibPebble
 import io.rebble.libpebblecommon.connection.NotificationApps
@@ -18,7 +24,22 @@ import io.rebble.libpebblecommon.connection.NotificationApps
 class AppGraph(context: Context) {
     private val appContext = context.applicationContext
 
-    val connection: GravelConnection = GravelConnection(appContext)
+    val voiceStatus: VoiceStatus = AndroidVoiceStatus(appContext)
+
+    /** Dictation via the phone's default speech recognizer; texts are localized here, not in core. */
+    private val transcriber = SystemSpeechTranscriber(
+        context = appContext,
+        messages = SystemSpeechTranscriber.Messages(
+            androidVersionUnsupported = appContext.getString(R.string.voice_error_android_version),
+            noRecognizer = appContext.getString(R.string.voice_error_no_recognizer),
+            noDefaultRecognizer = appContext.getString(R.string.voice_error_no_default),
+            voiceServiceNotActive = appContext.getString(R.string.voice_error_not_enabled),
+        ),
+        isVoiceServiceActive = { VoiceService.active.value },
+        onSetupNeeded = { VoiceSetupNotifier(appContext).showNoDefaultRecognizer() },
+    )
+
+    val connection: GravelConnection = GravelConnection(appContext, transcriber)
     val notificationsStatus: NotificationsStatus = AndroidNotificationsStatus(appContext)
     val calendarAccess: CalendarAccess = AndroidCalendarAccess(appContext, connection.lib)
 

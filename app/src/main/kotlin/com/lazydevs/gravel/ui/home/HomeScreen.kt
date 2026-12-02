@@ -38,6 +38,7 @@ fun HomeScreen(
     onSendTestNotification: () -> Unit,
     onGrantCalendar: () -> Unit,
     onManageCalendar: () -> Unit,
+    onEnableDictation: () -> Unit,
 ) {
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) }) { padding ->
         Column(
@@ -71,6 +72,14 @@ fun HomeScreen(
                 onGrant = onGrantCalendar,
                 grantedActions = listOf(stringResource(R.string.action_manage) to onManageCalendar),
             )
+            CapabilityRow(
+                title = stringResource(R.string.capability_dictation_title),
+                description = stringResource(R.string.capability_dictation_description),
+                granted = state.dictationActive,
+                grantedText = stringResource(R.string.capability_dictation_active),
+                grantLabel = stringResource(R.string.action_enable),
+                onGrant = onEnableDictation,
+            )
         }
     }
 }
@@ -100,6 +109,8 @@ private fun CapabilityRow(
     description: String,
     granted: Boolean,
     onGrant: () -> Unit,
+    grantedText: String = stringResource(R.string.capability_granted),
+    grantLabel: String = stringResource(R.string.action_grant),
     /** Secondary actions offered once the capability is granted (label to handler). */
     grantedActions: List<Pair<String, () -> Unit>> = emptyList(),
 ) {
@@ -109,14 +120,14 @@ private fun CapabilityRow(
                 Column(Modifier.weight(1f)) {
                     Text(title, style = MaterialTheme.typography.titleSmall)
                     Text(
-                        if (granted) stringResource(R.string.capability_granted) else description,
+                        if (granted) grantedText else description,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 if (!granted) {
                     Spacer(Modifier.width(12.dp))
-                    Button(onClick = onGrant) { Text(stringResource(R.string.action_grant)) }
+                    Button(onClick = onGrant) { Text(grantLabel) }
                 }
             }
             if (granted && grantedActions.isNotEmpty()) {
@@ -137,7 +148,7 @@ private fun HomeScreenPreviewConnected() = GravelTheme {
     HomeScreen(
         state = HomeState(WatchStatus.Connected(listOf("Pebble 7DA1")), notificationsGranted = true),
         onRescan = {}, onGrantNotifications = {}, onManageNotifications = {}, onSendTestNotification = {},
-        onGrantCalendar = {}, onManageCalendar = {},
+        onGrantCalendar = {}, onManageCalendar = {}, onEnableDictation = {},
     )
 }
 
@@ -146,6 +157,6 @@ private fun HomeScreenPreviewConnected() = GravelTheme {
 private fun HomeScreenPreviewSearching() = GravelTheme {
     HomeScreen(
         state = HomeState(), onRescan = {}, onGrantNotifications = {}, onManageNotifications = {},
-        onSendTestNotification = {}, onGrantCalendar = {}, onManageCalendar = {},
+        onSendTestNotification = {}, onGrantCalendar = {}, onManageCalendar = {}, onEnableDictation = {},
     )
 }

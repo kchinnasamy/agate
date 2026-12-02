@@ -95,13 +95,18 @@ private fun GravelNavHost(graph: AppGraph) {
 private fun HomeEntry(graph: AppGraph, onManageNotifications: () -> Unit, onManageCalendar: () -> Unit) {
     val viewModel: HomeViewModel = viewModel(
         factory = viewModelFactory {
-            initializer { HomeViewModel(graph.connection, graph.notificationsStatus, graph.calendarAccess) }
+            initializer {
+                HomeViewModel(graph.connection, graph.notificationsStatus, graph.calendarAccess, graph.voiceStatus)
+            }
         },
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
     val calendarPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { viewModel.onCalendarPermissionResult() }
+    val voicePermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { viewModel.onVoicePermissionResult() }
 
     // Grants change in Settings / system dialogs; re-read each time we come back.
     LifecycleResumeEffect(Unit) {
@@ -117,6 +122,7 @@ private fun HomeEntry(graph: AppGraph, onManageNotifications: () -> Unit, onMana
         onSendTestNotification = viewModel::sendTestNotification,
         onGrantCalendar = { calendarPermissionLauncher.launch(viewModel.calendarPermissions.toTypedArray()) },
         onManageCalendar = onManageCalendar,
+        onEnableDictation = { voicePermissionLauncher.launch(viewModel.voicePermission) },
     )
 }
 

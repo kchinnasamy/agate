@@ -2,6 +2,7 @@ package com.lazydevs.gravel.notifications
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.companion.CompanionDeviceManager
 import android.content.ComponentName
 import android.content.Context
@@ -9,6 +10,7 @@ import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
+import androidx.core.app.RemoteInput
 import com.lazydevs.gravel.R
 import io.rebble.libpebblecommon.notification.LibPebbleNotificationListener
 
@@ -54,16 +56,30 @@ class AndroidNotificationsStatus(private val context: Context) : NotificationsSt
                 NotificationManager.IMPORTANCE_DEFAULT,
             ),
         )
+        // A free-form reply action makes the watch offer Reply -> voice, so this also exercises dictation.
+        val replyIntent = PendingIntent.getBroadcast(
+            context, 0,
+            Intent(context, TestReplyReceiver::class.java).setAction(TestReplyReceiver.ACTION),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+        )
+        val replyLabel = context.getString(R.string.test_notification_reply_label)
+        val replyAction = NotificationCompat.Action.Builder(android.R.drawable.ic_menu_edit, replyLabel, replyIntent)
+            .addRemoteInput(RemoteInput.Builder(TestReplyReceiver.KEY_REPLY).setLabel(replyLabel).build())
+            .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
+            // Handled by a receiver, no phone UI; libpebble3 drops UI-showing actions.
+            .setShowsUserInterface(false)
+            .build()
         val notification = NotificationCompat.Builder(context, TEST_CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
             .setContentTitle(context.getString(R.string.test_notification_title))
             .setContentText(context.getString(R.string.test_notification_body))
+            .addAction(replyAction)
             .setAutoCancel(true)
             .build()
         nm.notify(TEST_NOTIFICATION_ID, notification)
     }
 
-    private companion object {
+    companion object {
         const val TEST_CHANNEL_ID = "gravel_test"
         const val TEST_NOTIFICATION_ID = 2
     }

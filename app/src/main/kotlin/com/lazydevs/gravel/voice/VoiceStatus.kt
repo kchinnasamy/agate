@@ -1,0 +1,19 @@
+package com.lazydevs.gravel.voice
+
+import kotlinx.coroutines.flow.StateFlow
+
+/**
+ * Watch dictation readiness. Android only lets an app use speech recognition from the background
+ * while it runs a microphone-type foreground service, so "enabled" means that service is running.
+ * The service can only be started while the app is in the foreground, hence a user action.
+ */
+interface VoiceStatus {
+    /** Runtime permission the UI must request before [start]. */
+    val permission: String
+
+    val isPermissionGranted: Boolean
+
+    val isActive: StateFlow<Boolean>
+
+    fun start()
+}
