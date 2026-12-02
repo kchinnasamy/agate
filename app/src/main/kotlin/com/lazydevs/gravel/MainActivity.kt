@@ -1,6 +1,6 @@
 @file:OptIn(kotlin.uuid.ExperimentalUuidApi::class)
 
-package com.lazydevs.cairn
+package com.lazydevs.gravel
 
 import android.Manifest
 import android.app.Activity
@@ -29,14 +29,14 @@ class MainActivity : Activity() {
         status = TextView(this).apply { textSize = 16f }
         val rescan = Button(this).apply {
             text = "Rescan"
-            setOnClickListener { cairnLibApp().startBleScan() }
+            setOnClickListener { gravelLibApp().startBleScan() }
         }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(48, 96, 48, 48)
             addView(TextView(this@MainActivity).apply {
-                text = "Cairn"
+                text = "Gravel"
                 textSize = 28f
                 gravity = Gravity.CENTER
             })
@@ -57,12 +57,12 @@ class MainActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         // Start the foreground service that owns the connection for the lifetime of the app.
-        CairnConnectionService.start(this)
+        GravelConnectionService.start(this)
     }
 
     private fun observeWatches() {
         ui.launch {
-            cairnLibApp().watches.collect { devices ->
+            gravelLibApp().watches.collect { devices ->
                 status.text = when {
                     devices.any { it is ConnectedPebbleDevice } ->
                         "Connected: " + devices.filterIsInstance<ConnectedPebbleDevice>().joinToString { it.name }
@@ -74,7 +74,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun cairnLibApp() = (application as CairnApp).lib
+    private fun gravelLibApp() = (application as GravelApp).lib
 
     private fun requiredPermissions(): Array<String> = buildList {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

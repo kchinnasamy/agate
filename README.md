@@ -1,14 +1,14 @@
-# Cairn
+# Gravel
 
 An account-free, open-source connection app for Pebble watches.
 
-Cairn owns the Bluetooth connection to your Pebble and exposes the standard **PebbleKit2**
+Gravel owns the Bluetooth connection to your Pebble and exposes the standard **PebbleKit2**
 interface, so apps like [Wristotle](https://codeberg.org/wristotle/wristotle-companion) ride it
 unchanged — no sign-in, no cloud, no proprietary companion required. It's the same role
 microPebble and the Core Devices app play, built as a minimal FOSS alternative.
 
-> A *cairn* is a small stack of stones that quietly marks the trail. That's the job: stay out of
-> the way and keep your watch connected.
+> *Gravel* is the layer of small stones that quietly makes a path walkable. That's the job: stay
+> underfoot, out of the way, and keep your watch connected.
 
 ## What it does
 
@@ -25,7 +25,7 @@ Early. The connection, background service, app sideload, and dictation plumbing 
 
 ## Building (development)
 
-libpebble3 is published only to a private registry, so for local development Cairn consumes it
+libpebble3 is published only to a private registry, so for local development Gravel consumes it
 from a checkout of the Core Devices monorepo via a Gradle **composite build**. Clone that repo
 next to this one (`../mobileapp`) and:
 

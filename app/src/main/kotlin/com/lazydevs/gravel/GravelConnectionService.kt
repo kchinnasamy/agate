@@ -1,6 +1,6 @@
 @file:OptIn(kotlin.uuid.ExperimentalUuidApi::class)
 
-package com.lazydevs.cairn
+package com.lazydevs.gravel
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -18,11 +18,11 @@ import io.rebble.libpebblecommon.connection.ConnectingPebbleDevice
 import kotlinx.coroutines.launch
 
 /**
- * The reason Cairn is a real app and not the Activity-only spike: a foreground service of type
+ * The reason Gravel is a real app and not the Activity-only spike: a foreground service of type
  * connectedDevice keeps the process (and therefore libpebble3's BLE connection) alive while the
  * app is backgrounded. It owns the scan -> connect -> reconnect lifecycle.
  */
-class CairnConnectionService : LifecycleService() {
+class GravelConnectionService : LifecycleService() {
 
     private var started = false
 
@@ -37,7 +37,7 @@ class CairnConnectionService : LifecycleService() {
 
         if (!started) {
             started = true
-            val lib = cairnLib
+            val lib = gravelLib
             Log.i(TAG, "service: startBleScan()")
             lib.startBleScan()
 
@@ -85,7 +85,7 @@ class CairnConnectionService : LifecycleService() {
             PendingIntent.FLAG_IMMUTABLE,
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Cairn")
+            .setContentTitle("Gravel")
             .setContentText(text)
             .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
             .setOngoing(true)
@@ -104,11 +104,11 @@ class CairnConnectionService : LifecycleService() {
     }
 
     companion object {
-        private const val CHANNEL_ID = "cairn_connection"
+        private const val CHANNEL_ID = "gravel_connection"
         private const val NOTIF_ID = 1
 
         fun start(context: Context) {
-            val intent = Intent(context, CairnConnectionService::class.java)
+            val intent = Intent(context, GravelConnectionService::class.java)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 context.startForegroundService(intent)
             } else {

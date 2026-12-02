@@ -15,7 +15,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "cairn"
+rootProject.name = "gravel"
 
 include(":app")
 

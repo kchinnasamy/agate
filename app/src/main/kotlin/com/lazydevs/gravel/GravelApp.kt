@@ -1,6 +1,6 @@
 @file:OptIn(kotlin.uuid.ExperimentalUuidApi::class)
 
-package com.lazydevs.cairn
+package com.lazydevs.gravel
 
 import android.app.Application
 import android.util.Log
@@ -20,9 +20,9 @@ import io.rebble.libpebblecommon.web.LockerModelWrapper
 import kotlinx.coroutines.flow.Flow
 import kotlin.uuid.Uuid
 
-const val TAG = "Cairn"
+const val TAG = "Gravel"
 
-/** Cairn is an account-free bridge, so it has no cloud backend. These stubs satisfy
+/** Gravel is an account-free bridge, so it has no cloud backend. These stubs satisfy
  *  libpebble3's injected service interfaces without reaching any server. */
 private class NoBackendWebServices : WebServices {
     override suspend fun fetchLocker(): LockerModelWrapper? = null
@@ -38,13 +38,13 @@ private class NoBackendTokenProvider : TokenProvider {
 }
 
 /**
- * Receives the watch's dictation audio (Speex frames) over the connection Cairn owns.
+ * Receives the watch's dictation audio (Speex frames) over the connection Gravel owns.
  *
  * TODO(dictation): forward real transcripts to the client app. Options proven viable by the
  *  spike: run an on-device recogniser here and return the words, or hand the audio to the
  *  client. For now this logs the session and returns a placeholder so the watch gets a result.
  */
-private class CairnTranscriber : TranscriptionProvider {
+private class GravelTranscriber : TranscriptionProvider {
     override suspend fun canServeSession(): Boolean = true
     override suspend fun transcribe(
         encoderInfo: VoiceEncoderInfo,
@@ -59,7 +59,7 @@ private class CairnTranscriber : TranscriptionProvider {
     }
 }
 
-class CairnApp : Application() {
+class GravelApp : Application() {
     lateinit var lib: LibPebble
         private set
 
@@ -71,11 +71,11 @@ class CairnApp : Application() {
             appContext = AppContext(this),
             tokenProvider = NoBackendTokenProvider(),
             proxyTokenProvider = kotlinx.coroutines.flow.MutableStateFlow(null),
-            transcriptionProvider = CairnTranscriber(),
+            transcriptionProvider = GravelTranscriber(),
         )
         lib.init()
         Log.i(TAG, "LibPebble created + init()")
     }
 }
 
-val android.content.Context.cairnLib: LibPebble get() = (applicationContext as CairnApp).lib
+val android.content.Context.gravelLib: LibPebble get() = (applicationContext as GravelApp).lib

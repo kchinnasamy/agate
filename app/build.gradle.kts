@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace = "com.lazydevs.cairn"
+    namespace = "com.lazydevs.gravel"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "com.lazydevs.cairn"
+        applicationId = "com.lazydevs.gravel"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 1
