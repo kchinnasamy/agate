@@ -3,6 +3,8 @@ package com.lazydevs.gravel.di
 import android.content.Context
 import com.lazydevs.gravel.calendar.AndroidCalendarAccess
 import com.lazydevs.gravel.calendar.CalendarAccess
+import com.lazydevs.gravel.calls.AndroidCallAccess
+import com.lazydevs.gravel.calls.CallAccess
 import com.lazydevs.gravel.companion.AndroidCompanionLink
 import com.lazydevs.gravel.companion.CompanionLink
 import com.lazydevs.gravel.core.GravelConnection
@@ -45,6 +47,7 @@ class AppGraph(context: Context) {
     val connection: GravelConnection = GravelConnection(appContext, transcriber)
     val companionLink: CompanionLink = AndroidCompanionLink(appContext, connection)
     val notificationsStatus: NotificationsStatus = AndroidNotificationsStatus(appContext)
+    val callAccess: CallAccess = AndroidCallAccess(appContext)
     val calendarAccess: CalendarAccess = AndroidCalendarAccess(appContext, connection.lib)
 
     /** libpebble3's facade, narrowed to the capability each consumer needs (as microPebble binds them). */

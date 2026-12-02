@@ -20,6 +20,8 @@
     <string name="capability_calendar_title">Calendar</string>
     <string name="capability_calendar_description">Show upcoming events and reminders on the watch timeline.</string>
 
+    <string name="capability_calls_title">Phone calls</string>
+    <string name="capability_calls_description">Show who is calling on the watch, with answer and decline.</string>
     <string name="capability_dictation_title">Watch dictation</string>
     <string name="capability_dictation_description">Let the watch dictate replies using the phone\'s voice recognizer.</string>
     <string name="capability_dictation_active">Ready</string>

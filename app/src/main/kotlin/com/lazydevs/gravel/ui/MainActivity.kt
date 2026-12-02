@@ -100,7 +100,7 @@ private fun HomeEntry(graph: AppGraph, onManageNotifications: () -> Unit, onMana
             initializer {
                 HomeViewModel(
                     graph.connection, graph.notificationsStatus, graph.calendarAccess,
-                    graph.voiceStatus, graph.companionLink,
+                    graph.voiceStatus, graph.companionLink, graph.callAccess,
                 )
             }
         },
@@ -112,6 +112,9 @@ private fun HomeEntry(graph: AppGraph, onManageNotifications: () -> Unit, onMana
     val voicePermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { viewModel.onVoicePermissionResult() }
+    val callPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { viewModel.onCallPermissionResult() }
     val companionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult(),
     ) { viewModel.onCompanionLinkResult() }
@@ -134,6 +137,7 @@ private fun HomeEntry(graph: AppGraph, onManageNotifications: () -> Unit, onMana
         onGrantCalendar = { calendarPermissionLauncher.launch(viewModel.calendarPermissions.toTypedArray()) },
         onManageCalendar = onManageCalendar,
         onEnableDictation = { voicePermissionLauncher.launch(viewModel.voicePermission) },
+        onGrantCalls = { callPermissionLauncher.launch(viewModel.callPermissions.toTypedArray()) },
     )
 }
 

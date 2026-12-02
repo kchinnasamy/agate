@@ -39,6 +39,7 @@ fun HomeScreen(
     onGrantCalendar: () -> Unit,
     onManageCalendar: () -> Unit,
     onEnableDictation: () -> Unit,
+    onGrantCalls: () -> Unit,
 ) {
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) }) { padding ->
         Column(
@@ -71,6 +72,12 @@ fun HomeScreen(
                 granted = state.calendarGranted,
                 onGrant = onGrantCalendar,
                 grantedActions = listOf(stringResource(R.string.action_manage) to onManageCalendar),
+            )
+            CapabilityRow(
+                title = stringResource(R.string.capability_calls_title),
+                description = stringResource(R.string.capability_calls_description),
+                granted = state.callsGranted,
+                onGrant = onGrantCalls,
             )
             CapabilityRow(
                 title = stringResource(R.string.capability_dictation_title),
@@ -148,7 +155,7 @@ private fun HomeScreenPreviewConnected() = GravelTheme {
     HomeScreen(
         state = HomeState(WatchStatus.Connected(listOf("Pebble 7DA1")), notificationsGranted = true),
         onRescan = {}, onGrantNotifications = {}, onManageNotifications = {}, onSendTestNotification = {},
-        onGrantCalendar = {}, onManageCalendar = {}, onEnableDictation = {},
+        onGrantCalendar = {}, onManageCalendar = {}, onEnableDictation = {}, onGrantCalls = {},
     )
 }
 
@@ -158,5 +165,6 @@ private fun HomeScreenPreviewSearching() = GravelTheme {
     HomeScreen(
         state = HomeState(), onRescan = {}, onGrantNotifications = {}, onManageNotifications = {},
         onSendTestNotification = {}, onGrantCalendar = {}, onManageCalendar = {}, onEnableDictation = {},
+        onGrantCalls = {},
     )
 }

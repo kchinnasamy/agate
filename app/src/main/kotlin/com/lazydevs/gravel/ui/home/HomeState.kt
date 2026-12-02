@@ -6,6 +6,7 @@ data class HomeState(
     val notificationsGranted: Boolean = false,
     val calendarGranted: Boolean = false,
     val dictationActive: Boolean = false,
+    val callsGranted: Boolean = false,
 )
 
 sealed interface WatchStatus {

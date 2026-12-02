@@ -4,6 +4,7 @@ import android.content.IntentSender
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lazydevs.gravel.calendar.CalendarAccess
+import com.lazydevs.gravel.calls.CallAccess
 import com.lazydevs.gravel.companion.CompanionLink
 import com.lazydevs.gravel.core.GravelConnection
 import com.lazydevs.gravel.notifications.NotificationsStatus
@@ -27,6 +28,7 @@ class HomeViewModel(
     private val calendar: CalendarAccess,
     private val voice: VoiceStatus,
     private val companion: CompanionLink,
+    private val calls: CallAccess,
 ) : ViewModel() {
 
     /** System consent dialogs the UI must launch (Companion Device Manager). */
@@ -35,14 +37,18 @@ class HomeViewModel(
 
     private val notificationsGranted = MutableStateFlow(notifications.isAccessGranted)
     private val calendarGranted = MutableStateFlow(calendar.isGranted)
+    private val callsGranted = MutableStateFlow(calls.isGranted)
 
     val state: StateFlow<HomeState> =
-        combine(connection.watches, notificationsGranted, calendarGranted, voice.isActive) { watches, notif, cal, dictation ->
+        combine(
+            connection.watches, notificationsGranted, calendarGranted, voice.isActive, callsGranted,
+        ) { watches, notif, cal, dictation, phone ->
             HomeState(
                 watch = watches.toStatus(),
                 notificationsGranted = notif,
                 calendarGranted = cal,
                 dictationActive = dictation,
+                callsGranted = phone,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeState())
 
@@ -50,6 +56,22 @@ class HomeViewModel(
     fun refreshGrants() {
         notificationsGranted.value = notifications.isAccessGranted
         calendarGranted.value = calendar.isGranted
+        callsGranted.value = calls.isGranted
+    }
+
+    val callPermissions: List<String> get() = calls.permissions
+
+    /**
+     * After the call permissions: make sure the watch is a companion device too. That is what
+     * lets Android bind libpebble3's in-call service, which gives answer/decline on the watch;
+     * without it calls still show, via the phone-state broadcast.
+     */
+    fun onCallPermissionResult() {
+        callsGranted.value = calls.isGranted
+        if (!calls.isGranted || companion.isLinked) return
+        viewModelScope.launch {
+            companion.requestLink()?.let { _linkRequests.emit(it) }
+        }
     }
 
     val calendarPermissions: List<String> get() = calendar.permissions
@@ -71,6 +93,7 @@ class HomeViewModel(
         viewModelScope.launch {
             val sender = if (companion.isLinked) null else companion.requestLink()
             if (sender != null) {
+                startVoiceAfterLink = true
                 _linkRequests.emit(sender)
             } else {
                 connection.connectKnown() // requestLink() may have disconnected before failing
@@ -79,11 +102,16 @@ class HomeViewModel(
         }
     }
 
-    /** The companion dialog closed (approved or not): reconnect the watch; dictation works either way. */
+    private var startVoiceAfterLink = false
+
+    /** The companion dialog closed (approved or not): reconnect the watch and finish what started it. */
     fun onCompanionLinkResult() {
         viewModelScope.launch {
             connection.connectKnown()
-            voice.start()
+            if (startVoiceAfterLink) {
+                startVoiceAfterLink = false
+                voice.start()
+            }
         }
     }
 

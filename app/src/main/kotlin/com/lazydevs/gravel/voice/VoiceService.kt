@@ -7,6 +7,7 @@ import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.lazydevs.gravel.R
 import com.lazydevs.gravel.ui.MainActivity
@@ -37,8 +38,16 @@ class VoiceService : Service() {
             .setContentIntent(tap)
             .setOngoing(true)
             .build()
-        startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
-        _active.value = true
+        try {
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+            _active.value = true
+        } catch (e: SecurityException) {
+            // Android refused the microphone type for a background start (while-in-use rule).
+            // Not fatal: the user re-enables from the app, which is in the foreground then.
+            Log.w(TAG, "microphone foreground start refused: ${e.message?.take(160)}")
+            _active.value = false
+            stopSelf()
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
@@ -51,6 +60,7 @@ class VoiceService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
+        private const val TAG = "GravelVoice"
         private const val CHANNEL_ID = "gravel_voice"
         private const val NOTIFICATION_ID = 3
         private val _active = MutableStateFlow(false)
