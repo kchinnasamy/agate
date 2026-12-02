@@ -18,6 +18,8 @@ class AndroidVoiceStatus(
 
     override val isActive: StateFlow<Boolean> get() = VoiceService.active
 
+    override val isWanted: Boolean get() = preferences.dictationWanted
+
     override fun start() {
         preferences.dictationWanted = true
         startService()

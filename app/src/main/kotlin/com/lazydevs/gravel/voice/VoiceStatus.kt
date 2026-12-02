@@ -15,6 +15,9 @@ interface VoiceStatus {
 
     val isActive: StateFlow<Boolean>
 
+    /** The user turned dictation on at some point (so an inactive service is worth flagging). */
+    val isWanted: Boolean
+
     fun start()
 
     /** Try to bring dictation back without user interaction; false when Android does not allow it. */

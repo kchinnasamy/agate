@@ -16,4 +16,10 @@ interface CompanionLink {
      * without a link).
      */
     suspend fun requestLink(): IntentSender?
+
+    /**
+     * Ask Android to watch for the linked device being nearby and bind [GravelCompanionService]
+     * while it is. Safe to call repeatedly; no-op when not linked or unsupported.
+     */
+    fun observePresence()
 }

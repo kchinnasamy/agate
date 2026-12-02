@@ -108,6 +108,7 @@ class HomeViewModel(
     fun onCompanionLinkResult() {
         viewModelScope.launch {
             connection.connectKnown()
+            companion.observePresence()
             if (startVoiceAfterLink) {
                 startVoiceAfterLink = false
                 voice.start()

@@ -4,6 +4,7 @@ import android.companion.AssociationInfo
 import android.companion.AssociationRequest
 import android.companion.BluetoothDeviceFilter
 import android.companion.CompanionDeviceManager
+import android.companion.ObservingDevicePresenceRequest
 import android.content.Context
 import android.content.IntentSender
 import android.os.Build
@@ -83,6 +84,28 @@ class AndroidCompanionLink(
                 }, Handler(Looper.getMainLooper()))
             }
         }
+
+    override fun observePresence() {
+        val manager = cdm ?: return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+                manager.myAssociations.forEach { info ->
+                    manager.startObservingDevicePresence(
+                        ObservingDevicePresenceRequest.Builder().setAssociationId(info.id).build(),
+                    )
+                }
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                manager.myAssociations.forEach { info ->
+                    info.deviceMacAddress?.let { @Suppress("DEPRECATION") manager.startObservingDevicePresence(it.toString()) }
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                manager.associations.forEach { manager.startObservingDevicePresence(it) }
+            }
+            Log.i(TAG, "observing device presence")
+        }.onFailure { Log.w(TAG, "observing presence unavailable: $it") }
+    }
 
     private suspend fun knownWatchAddress(): String? =
         connection.watches.first()

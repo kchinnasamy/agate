@@ -15,6 +15,7 @@ import com.lazydevs.gravel.R
 import com.lazydevs.gravel.appGraph
 import com.lazydevs.gravel.ui.MainActivity
 import io.rebble.libpebblecommon.connection.ConnectedPebbleDevice
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /**
@@ -37,20 +38,23 @@ class GravelConnectionService : LifecycleService() {
 
         if (!started) {
             started = true
-            val conn = appGraph.connection
+            val graph = appGraph
+            val conn = graph.connection
             conn.startScan()
             conn.autoConnect()
+            graph.companionLink.observePresence()
             lifecycleScope.launch {
-                conn.watches.collect { devices ->
+                combine(conn.watches, graph.voiceStatus.isActive) { devices, voiceActive ->
                     val connected = devices.filterIsInstance<ConnectedPebbleDevice>()
-                    updateNotification(
-                        if (connected.isNotEmpty()) {
-                            getString(R.string.notification_connected, connected.joinToString { it.displayName() })
-                        } else {
-                            getString(R.string.notification_searching)
-                        }
-                    )
-                }
+                    when {
+                        connected.isEmpty() -> getString(R.string.notification_searching)
+                        // microPebble-style nag: the mic service died (reboot/update) and Android
+                        // would not let us restart it; only a tap in the app can.
+                        graph.voiceStatus.isWanted && !voiceActive ->
+                            getString(R.string.notification_dictation_off, connected.joinToString { it.displayName() })
+                        else -> getString(R.string.notification_connected, connected.joinToString { it.displayName() })
+                    }
+                }.collect { updateNotification(it) }
             }
             Log.i("Gravel", "service started")
         }

@@ -49,6 +49,19 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
+        <!-- Bound by the system while the linked watch is nearby (companion device presence). -->
+        <service
+            android:name=".companion.GravelCompanionService"
+            android:exported="true"
+            android:permission="android.permission.BIND_COMPANION_DEVICE_SERVICE">
+            <intent-filter>
+                <action android:name="android.companion.CompanionDeviceService" />
+            </intent-filter>
+            <property
+                android:name="android.companion.PROPERTY_PRIMARY_COMPANION_DEVICE_SERVICE"
+                android:value="true" />
+        </service>
+
         <receiver
             android:name=".notifications.TestReplyReceiver"
             android:exported="false" />

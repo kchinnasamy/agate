@@ -52,6 +52,13 @@
     <string name="notification_apps_respect_dnd">Respect the phone\'s Do Not Disturb</string>
     <string name="notification_apps_search">Search apps</string>
     <string name="notification_apps_empty">No apps yet. They appear once notification access is granted.</string>
+    <string name="app_detail_send_to_watch">Send to watch</string>
+    <string name="app_detail_allow_duplicates">Allow duplicate notifications</string>
+    <string name="app_detail_send_images">Send images</string>
+    <string name="app_detail_channels">Channels</string>
+    <string name="app_detail_only_notified">Only notified</string>
+    <string name="app_detail_default_group">Other</string>
+    <string name="app_detail_no_notified_channels">No channel has notified yet.</string>
     <plurals name="notification_apps_recent_count">
         <item quantity="one">%d recent notification</item>
         <item quantity="other">%d recent notifications</item>
@@ -67,4 +74,5 @@
     <string name="notification_starting">Starting…</string>
     <string name="notification_connected">Connected: %s</string>
     <string name="notification_searching">Searching for your watch…</string>
+    <string name="notification_dictation_off">Connected: %s. Dictation is off, open Gravel to turn it back on.</string>
 </resources>
