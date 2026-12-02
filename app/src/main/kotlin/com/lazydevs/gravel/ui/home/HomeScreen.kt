@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,6 +36,7 @@ fun HomeScreen(
     state: HomeState,
     onManageWatches: () -> Unit,
     onManageApps: () -> Unit,
+    onOpenDeveloper: () -> Unit,
     onGrantNotifications: () -> Unit,
     onManageNotifications: () -> Unit,
     onSendTestNotification: () -> Unit,
@@ -47,7 +50,9 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(horizontal = 16.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
@@ -98,6 +103,16 @@ fun HomeScreen(
                 grantLabel = stringResource(R.string.action_enable),
                 onGrant = onEnableDictation,
             )
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.home_developer_title), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.home_developer_description), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    OutlinedButton(onClick = onOpenDeveloper) { Text(stringResource(R.string.action_open)) }
+                }
+            }
         }
     }
 }
@@ -169,7 +184,7 @@ private fun CapabilityRow(
 private fun HomeScreenPreviewConnected() = GravelTheme {
     HomeScreen(
         state = HomeState(WatchStatus.Connected(listOf("Pebble 7DA1")), notificationsGranted = true),
-        onManageWatches = {}, onManageApps = {}, onGrantNotifications = {}, onManageNotifications = {}, onSendTestNotification = {},
+        onManageWatches = {}, onManageApps = {}, onOpenDeveloper = {}, onGrantNotifications = {}, onManageNotifications = {}, onSendTestNotification = {},
         onGrantCalendar = {}, onManageCalendar = {}, onEnableDictation = {}, onGrantCalls = {},
     )
 }
@@ -178,7 +193,7 @@ private fun HomeScreenPreviewConnected() = GravelTheme {
 @Composable
 private fun HomeScreenPreviewSearching() = GravelTheme {
     HomeScreen(
-        state = HomeState(), onManageWatches = {}, onManageApps = {}, onGrantNotifications = {}, onManageNotifications = {},
+        state = HomeState(), onManageWatches = {}, onManageApps = {}, onOpenDeveloper = {}, onGrantNotifications = {}, onManageNotifications = {},
         onSendTestNotification = {}, onGrantCalendar = {}, onManageCalendar = {}, onEnableDictation = {},
         onGrantCalls = {},
     )

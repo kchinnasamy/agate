@@ -68,6 +68,16 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.logs"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/log_paths" />
+        </provider>
+
         <!-- Bound by the system while the linked watch is nearby (companion device presence). -->
         <service
             android:name=".companion.GravelCompanionService"

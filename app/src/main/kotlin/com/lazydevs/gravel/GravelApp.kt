@@ -2,6 +2,7 @@ package com.lazydevs.gravel
 
 import android.app.Application
 import android.content.Context
+import co.touchlab.kermit.Logger
 import com.lazydevs.gravel.di.AppGraph
 
 class GravelApp : Application() {
@@ -11,6 +12,8 @@ class GravelApp : Application() {
     override fun onCreate() {
         super.onCreate()
         graph = AppGraph(this)
+        // Capture libpebble3's logs to a rolling file before anything logs (for 'Export logs').
+        Logger.addLogWriter(graph.fileLogWriter)
         graph.connection.init()
     }
 }

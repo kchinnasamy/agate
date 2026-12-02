@@ -114,3 +114,14 @@ class FakeLockerRepository : com.lazydevs.gravel.apps.LockerRepository {
     override suspend fun configurationPage(id: String): com.lazydevs.gravel.apps.ConfigPage { calls += "config:$id"; return configPage }
     override suspend fun configurationClosed(id: String, data: String) { calls += "closed:$id:$data" }
 }
+
+
+class FakeDeveloperRepository : com.lazydevs.gravel.developer.DeveloperRepository {
+    override val watchConnected = MutableStateFlow(false)
+    override val active = MutableStateFlow(false)
+    override val error = MutableStateFlow<String?>(null)
+    override val phoneAddress = MutableStateFlow<String?>(null)
+    val calls = mutableListOf<String>()
+    override suspend fun start() { calls += "start"; active.value = true }
+    override suspend fun stop() { calls += "stop"; active.value = false }
+}

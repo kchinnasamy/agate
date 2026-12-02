@@ -13,6 +13,10 @@ import com.lazydevs.gravel.calls.CallAccess
 import com.lazydevs.gravel.companion.AndroidCompanionLink
 import com.lazydevs.gravel.companion.CompanionLink
 import com.lazydevs.gravel.core.GravelConnection
+import com.lazydevs.gravel.developer.DeveloperRepository
+import com.lazydevs.gravel.developer.LibPebbleDeveloperRepository
+import com.lazydevs.gravel.logging.FileLogWriter
+import com.lazydevs.gravel.logging.LogExporter
 import com.lazydevs.gravel.core.voice.SystemSpeechTranscriber
 import com.lazydevs.gravel.notifications.AndroidNotificationsStatus
 import com.lazydevs.gravel.notifications.LibPebbleNotificationSettings
@@ -67,4 +71,8 @@ class AppGraph(context: Context) {
     val calendarRepository: CalendarRepository by lazy { LibPebbleCalendarRepository(calendar, libPebble) }
     val lockerRepository: LockerRepository by lazy { LibPebbleLockerRepository(libPebble, connection) }
     val pbwFiles: PbwFiles by lazy { PbwFiles(appContext) }
+    val developerRepository: DeveloperRepository by lazy { LibPebbleDeveloperRepository(appContext, connection) }
+
+    val fileLogWriter: FileLogWriter = FileLogWriter(java.io.File(appContext.cacheDir, "logs"))
+    val logExporter: LogExporter by lazy { LogExporter(appContext, fileLogWriter) }
 }

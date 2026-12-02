@@ -42,7 +42,10 @@ import com.lazydevs.gravel.ui.navigation.AppsRoute
 import com.lazydevs.gravel.ui.config.ConfigScreen
 import com.lazydevs.gravel.ui.config.ConfigViewModel
 import com.lazydevs.gravel.ui.navigation.CalendarRoute
+import com.lazydevs.gravel.ui.developer.DeveloperScreen
+import com.lazydevs.gravel.ui.developer.DeveloperViewModel
 import com.lazydevs.gravel.ui.navigation.ConfigRoute
+import com.lazydevs.gravel.ui.navigation.DeveloperRoute
 import com.lazydevs.gravel.ui.navigation.HomeRoute
 import com.lazydevs.gravel.ui.navigation.NotificationAppDetailRoute
 import com.lazydevs.gravel.ui.navigation.NotificationAppsRoute
@@ -119,6 +122,7 @@ private fun GravelNavHost(graph: AppGraph, pendingPbw: Uri?, onPbwConsumed: () -
                     graph,
                     onManageWatches = { backStack.add(WatchesRoute) },
                     onManageApps = { backStack.add(AppsRoute) },
+                    onOpenDeveloper = { backStack.add(DeveloperRoute) },
                     onManageNotifications = { backStack.add(NotificationAppsRoute) },
                     onManageCalendar = { backStack.add(CalendarRoute) },
                 )
@@ -149,6 +153,9 @@ private fun GravelNavHost(graph: AppGraph, pendingPbw: Uri?, onPbwConsumed: () -
             entry<ConfigRoute> { route ->
                 ConfigEntry(graph, route, onBack = { backStack.removeLastOrNull() })
             }
+            entry<DeveloperRoute> {
+                DeveloperEntry(graph, onBack = { backStack.removeLastOrNull() })
+            }
         },
     )
 }
@@ -158,6 +165,7 @@ private fun HomeEntry(
     graph: AppGraph,
     onManageWatches: () -> Unit,
     onManageApps: () -> Unit,
+    onOpenDeveloper: () -> Unit,
     onManageNotifications: () -> Unit,
     onManageCalendar: () -> Unit,
 ) {
@@ -198,6 +206,7 @@ private fun HomeEntry(
         state = state,
         onManageWatches = onManageWatches,
         onManageApps = onManageApps,
+        onOpenDeveloper = onOpenDeveloper,
         onGrantNotifications = viewModel::requestNotificationAccess,
         onManageNotifications = onManageNotifications,
         onSendTestNotification = viewModel::sendTestNotification,
@@ -249,6 +258,23 @@ private fun AppsEntry(
         onConfigure = onConfigure,
         onMessageShown = viewModel::messageShown,
     )
+}
+
+@Composable
+private fun DeveloperEntry(graph: AppGraph, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val viewModel: DeveloperViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer {
+                DeveloperViewModel(graph.developerRepository) {
+                    val zip = graph.logExporter.export()
+                    context.startActivity(graph.logExporter.shareIntent(zip))
+                }
+            }
+        },
+    )
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    DeveloperScreen(state = state, onBack = onBack, onDevConnectionChange = viewModel::setDevConnection, onExportLogs = viewModel::exportLogs)
 }
 
 @Composable
