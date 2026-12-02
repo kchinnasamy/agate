@@ -49,6 +49,9 @@ import com.lazydevs.gravel.ui.navigation.ConfigRoute
 import com.lazydevs.gravel.ui.navigation.DeveloperRoute
 import com.lazydevs.gravel.ui.navigation.FirmwareRoute
 import com.lazydevs.gravel.ui.navigation.WatchSettingsRoute
+import com.lazydevs.gravel.ui.navigation.WeatherRoute
+import com.lazydevs.gravel.ui.weather.WeatherScreen
+import com.lazydevs.gravel.ui.weather.WeatherViewModel
 import com.lazydevs.gravel.ui.firmware.FirmwareScreen
 import com.lazydevs.gravel.ui.firmware.FirmwareViewModel
 import com.lazydevs.gravel.ui.settings.WatchSettingsScreen
@@ -135,6 +138,7 @@ private fun GravelNavHost(graph: AppGraph, pendingPbw: Uri?, onPbwConsumed: () -
                     onOpenDeveloper = { backStack.add(DeveloperRoute) },
                     onManageNotifications = { backStack.add(NotificationAppsRoute) },
                     onManageCalendar = { backStack.add(CalendarRoute) },
+                    onOpenWeather = { backStack.add(WeatherRoute) },
                 )
             }
             entry<NotificationAppsRoute> {
@@ -174,6 +178,13 @@ private fun GravelNavHost(graph: AppGraph, pendingPbw: Uri?, onPbwConsumed: () -
             entry<WatchSettingsRoute> {
                 WatchSettingsEntry(graph, onBack = { backStack.removeLastOrNull() })
             }
+            entry<WeatherRoute> {
+                val viewModel: WeatherViewModel = viewModel(
+                    factory = viewModelFactory { initializer { WeatherViewModel(graph.weatherRepository) } },
+                )
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                WeatherScreen(state, onBack = { backStack.removeLastOrNull() }, onEnabledChange = viewModel::setEnabled, onRefresh = viewModel::refresh)
+            }
             entry<FirmwareRoute> {
                 FirmwareEntry(graph, pendingPbw, onPbwConsumed, onBack = { backStack.removeLastOrNull() })
             }
@@ -189,6 +200,7 @@ private fun HomeEntry(
     onOpenDeveloper: () -> Unit,
     onManageNotifications: () -> Unit,
     onManageCalendar: () -> Unit,
+    onOpenWeather: () -> Unit,
 ) {
     val viewModel: HomeViewModel = viewModel(
         factory = viewModelFactory {
@@ -196,6 +208,7 @@ private fun HomeEntry(
                 HomeViewModel(
                     graph.connection, graph.notificationsStatus, graph.calendarAccess,
                     graph.voiceStatus, graph.companionLink, graph.callAccess,
+                    graph.weatherAccess, graph.weatherRepository,
                 )
             }
         },
@@ -204,6 +217,9 @@ private fun HomeEntry(
     val calendarPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { viewModel.onCalendarPermissionResult() }
+    val weatherPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { viewModel.onWeatherPermissionResult() }
     val voicePermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { viewModel.onVoicePermissionResult() }
@@ -238,6 +254,8 @@ private fun HomeEntry(
         onManageCalendar = onManageCalendar,
         onEnableDictation = { voicePermissionLauncher.launch(viewModel.voicePermission) },
         onGrantCalls = { callPermissionLauncher.launch(viewModel.callPermissions.toTypedArray()) },
+        onGrantWeather = { weatherPermissionLauncher.launch(viewModel.weatherPermissions.toTypedArray()) },
+        onOpenWeather = onOpenWeather,
     )
 }
 

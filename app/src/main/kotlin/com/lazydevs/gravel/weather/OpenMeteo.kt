@@ -1,0 +1,146 @@
+package com.lazydevs.gravel.weather
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.util.Locale
+
+/** One day of forecast, temperatures already in the requested unit. */
+data class ForecastDay(val code: Int, val high: Int, val low: Int, val precipProbability: Int?)
+
+/** What Gravel needs from a forecast, independent of the provider's JSON shape. */
+data class Forecast(
+    val currentTemp: Int,
+    val feelsLike: Int?,
+    val currentCode: Int,
+    val windSpeed: Int?,
+    val windDirection: Int?,
+    val utcOffsetSeconds: Int,
+    /** Today first, then following days. */
+    val days: List<ForecastDay>,
+) {
+    val today get() = days.first()
+    val tomorrow get() = days.getOrElse(1) { days.first() }
+}
+
+/**
+ * Open-Meteo (open-meteo.com): free, no API key, no account, which is why Gravel uses it.
+ * Everything here is pure so it can be unit-tested without Android.
+ */
+object OpenMeteo {
+    const val ATTRIBUTION_URL = "https://open-meteo.com/"
+
+    fun url(latitude: Double, longitude: Double, fahrenheit: Boolean): String = buildString {
+        append("https://api.open-meteo.com/v1/forecast")
+        append("?latitude=").append(String.format(Locale.ROOT, "%.4f", latitude))
+        append("&longitude=").append(String.format(Locale.ROOT, "%.4f", longitude))
+        append("&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m")
+        append("&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max")
+        append("&forecast_days=5&timezone=auto&wind_speed_unit=mph")
+        if (fahrenheit) append("&temperature_unit=fahrenheit")
+    }
+
+    fun parse(json: String): Forecast {
+        val root = Json.parseToJsonElement(json).jsonObject
+        root["error"]?.jsonPrimitive?.let { if (it.content == "true") error(root["reason"]?.jsonPrimitive?.content ?: "provider error") }
+        val current = root.getValue("current").jsonObject
+        val daily = root.getValue("daily").jsonObject
+        fun nums(key: String) = daily[key]?.jsonArray?.map { it.jsonPrimitive.doubleOrNull } ?: emptyList()
+        val codes = nums("weather_code")
+        val highs = nums("temperature_2m_max")
+        val lows = nums("temperature_2m_min")
+        val precip = nums("precipitation_probability_max")
+        val days = codes.indices.map { i ->
+            ForecastDay(
+                code = codes[i]?.toInt() ?: 0,
+                high = highs.getOrNull(i)?.toInt() ?: 0,
+                low = lows.getOrNull(i)?.toInt() ?: 0,
+                precipProbability = precip.getOrNull(i)?.toInt(),
+            )
+        }
+        require(days.isNotEmpty()) { "no daily forecast" }
+        return Forecast(
+            currentTemp = current.getValue("temperature_2m").jsonPrimitive.double.toInt(),
+            feelsLike = current["apparent_temperature"]?.jsonPrimitive?.doubleOrNull?.toInt(),
+            currentCode = current.getValue("weather_code").jsonPrimitive.int,
+            windSpeed = current["wind_speed_10m"]?.jsonPrimitive?.doubleOrNull?.toInt(),
+            windDirection = current["wind_direction_10m"]?.jsonPrimitive?.intOrNull,
+            utcOffsetSeconds = root["utc_offset_seconds"]?.jsonPrimitive?.intOrNull ?: 0,
+            days = days,
+        )
+    }
+
+    private val kotlinx.serialization.json.JsonPrimitive.double get() = content.toDouble()
+    private val kotlinx.serialization.json.JsonPrimitive.int get() = content.toDouble().toInt()
+}
+
+/** WMO weather interpretation codes, as Open-Meteo reports them. */
+object WmoCode {
+    /** Short description for the watch (the firmware shows at most 32 characters). */
+    fun describe(code: Int): String = when (code) {
+        0 -> "Clear"
+        1 -> "Mostly clear"
+        2 -> "Partly cloudy"
+        3 -> "Overcast"
+        45, 48 -> "Fog"
+        51, 53, 55 -> "Drizzle"
+        56, 57 -> "Freezing drizzle"
+        61 -> "Light rain"
+        63 -> "Rain"
+        65 -> "Heavy rain"
+        66, 67 -> "Freezing rain"
+        71 -> "Light snow"
+        73 -> "Snow"
+        75 -> "Heavy snow"
+        77 -> "Snow grains"
+        80 -> "Light showers"
+        81 -> "Showers"
+        82 -> "Heavy showers"
+        85 -> "Snow showers"
+        86 -> "Heavy snow showers"
+        95 -> "Thunderstorm"
+        96, 99 -> "Thunderstorm with hail"
+        else -> "Unknown"
+    }
+
+    /** The watch's icon set is small; map every code onto it. */
+    fun icon(code: Int): WeatherIcon = when (code) {
+        0 -> WeatherIcon.Sun
+        1, 2 -> WeatherIcon.PartlyCloudy
+        3, 45, 48 -> WeatherIcon.Cloudy
+        51, 53, 55, 56, 57, 61, 63, 80, 81 -> WeatherIcon.LightRain
+        65, 82, 95, 96, 99 -> WeatherIcon.HeavyRain
+        66, 67 -> WeatherIcon.RainAndSnow
+        71, 73, 77, 85 -> WeatherIcon.LightSnow
+        75, 86 -> WeatherIcon.HeavySnow
+        else -> WeatherIcon.Generic
+    }
+}
+
+/** Mirrors the watch firmware's weather icons without exposing libpebble3's enum to the UI/tests. */
+enum class WeatherIcon { Sun, PartlyCloudy, Cloudy, LightRain, HeavyRain, LightSnow, HeavySnow, RainAndSnow, Generic }
+
+
+/**
+ * Reverse geocoding for phones without a system geocoder (no Google services). OpenStreetMap's
+ * Nominatim: open data, no key. Usage policy asks for an identifying User-Agent and light use;
+ * Gravel asks once per place and caches the answer.
+ */
+object Nominatim {
+    const val ATTRIBUTION = "© OpenStreetMap contributors"
+
+    fun url(latitude: Double, longitude: Double): String =
+        "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=${Locale.getDefault().toLanguageTag()}" +
+            "&lat=${String.format(Locale.ROOT, "%.4f", latitude)}&lon=${String.format(Locale.ROOT, "%.4f", longitude)}"
+
+    /** The most local name that is still a place people recognise. */
+    fun parsePlace(json: String): String? {
+        val root = Json.parseToJsonElement(json).jsonObject
+        val address = root["address"]?.jsonObject ?: return null
+        return listOf("city", "town", "village", "municipality", "suburb", "county", "state")
+            .firstNotNullOfOrNull { address[it]?.jsonPrimitive?.content?.takeIf { v -> v.isNotBlank() } }
+    }
+}

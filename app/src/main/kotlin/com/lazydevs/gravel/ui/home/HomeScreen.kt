@@ -40,6 +40,7 @@ import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Watch
+import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -88,6 +89,8 @@ fun HomeScreen(
     onManageCalendar: () -> Unit,
     onEnableDictation: () -> Unit,
     onGrantCalls: () -> Unit,
+    onGrantWeather: () -> Unit = {},
+    onOpenWeather: () -> Unit = {},
     version: String = "",
 ) {
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
@@ -99,8 +102,8 @@ fun HomeScreen(
             item { WatchHero(state.watch, onManageWatches, onManageApps) }
             item { SectionHeader(stringResource(R.string.home_section_phone_access)) }
             item {
-                val ready = listOf(state.notificationsGranted, state.calendarGranted, state.callsGranted, state.dictationActive).count { it }
-                AccessProgress(ready, total = 4)
+                val ready = listOf(state.notificationsGranted, state.calendarGranted, state.callsGranted, state.dictationActive, state.weatherGranted).count { it }
+                AccessProgress(ready, total = 5)
             }
             item {
                 Card(Modifier.fillMaxWidth()) {
@@ -147,6 +150,16 @@ fun HomeScreen(
                             onText = stringResource(R.string.capability_dictation_active),
                             grantLabel = stringResource(R.string.action_enable),
                             onGrant = onEnableDictation,
+                        )
+                        InsetDivider()
+                        CapabilityRow(
+                            icon = Icons.Outlined.WbSunny,
+                            title = stringResource(R.string.capability_weather_title),
+                            granted = state.weatherGranted,
+                            offText = stringResource(R.string.capability_weather_description),
+                            onText = state.weatherSummary ?: stringResource(R.string.capability_weather_granted_hint),
+                            onGrant = onGrantWeather,
+                            onOpen = onOpenWeather,
                         )
                     }
                 }

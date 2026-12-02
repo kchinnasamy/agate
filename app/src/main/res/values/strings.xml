@@ -188,4 +188,19 @@
         <item quantity="other">%1$d of %2$d ready</item>
     </plurals>
     <string name="home_access_all_set">All set</string>
+    <string name="weather_title">Weather</string>
+    <string name="capability_weather_title">Weather</string>
+    <string name="capability_weather_description">Show the local forecast in the watch\'s Weather app.</string>
+    <string name="capability_weather_granted_hint">Current location · open for details</string>
+    <string name="weather_send">Send weather to the watch</string>
+    <string name="weather_send_description">Refreshes every hour and whenever the watch reconnects.</string>
+    <string name="weather_never">No forecast yet</string>
+    <string name="weather_waiting">Waiting for the first update.</string>
+    <string name="weather_last_updated">Updated %s</string>
+    <string name="action_refresh">Refresh now</string>
+    <string name="weather_error_permission">Location permission is needed.</string>
+    <string name="weather_error_location">Could not get the phone\'s location. Is location turned on?</string>
+    <string name="weather_error_network">Could not reach the forecast service.</string>
+    <string name="weather_error_provider">The forecast service returned something unexpected.</string>
+    <string name="weather_attribution">Forecast by Open-Meteo (open-meteo.com); place names © OpenStreetMap contributors. No account or API key involved.</string>
 </resources>

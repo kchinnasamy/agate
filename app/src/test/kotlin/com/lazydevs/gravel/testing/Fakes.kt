@@ -147,3 +147,19 @@ class FakeFirmwareRepository : com.lazydevs.gravel.firmware.FirmwareRepository {
     override val state: Flow<com.lazydevs.gravel.firmware.FirmwareState> = stateFlow
     override suspend fun install(pbz: java.io.File) { installed += pbz.name }
 }
+
+
+class FakeWeatherAccess(var granted: Boolean = false) : com.lazydevs.gravel.weather.WeatherAccess {
+    override val permissions = listOf("ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION")
+    override val isGranted: Boolean get() = granted
+}
+
+class FakeWeatherRepository : com.lazydevs.gravel.weather.WeatherRepository {
+    val stateFlow = MutableStateFlow(com.lazydevs.gravel.weather.WeatherState())
+    var refreshes = 0
+    var refreshResult = true
+    override val state: Flow<com.lazydevs.gravel.weather.WeatherState> = stateFlow
+    override fun setEnabled(enabled: Boolean) { stateFlow.value = stateFlow.value.copy(enabled = enabled) }
+    override suspend fun refresh(): Boolean { refreshes++; return refreshResult }
+    override fun start(scope: kotlinx.coroutines.CoroutineScope) {}
+}

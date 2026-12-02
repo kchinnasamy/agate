@@ -4,6 +4,8 @@ import android.content.IntentSender
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lazydevs.gravel.calendar.CalendarAccess
+import com.lazydevs.gravel.weather.WeatherAccess
+import com.lazydevs.gravel.weather.WeatherRepository
 import com.lazydevs.gravel.calls.CallAccess
 import com.lazydevs.gravel.companion.CompanionLink
 import com.lazydevs.gravel.core.WatchSummary
@@ -28,6 +30,8 @@ class HomeViewModel(
     private val voice: VoiceStatus,
     private val companion: CompanionLink,
     private val calls: CallAccess,
+    private val weather: WeatherAccess,
+    private val weatherRepository: WeatherRepository,
 ) : ViewModel() {
 
     /** System consent dialogs the UI must launch (Companion Device Manager). */
@@ -36,10 +40,11 @@ class HomeViewModel(
 
     private val notificationsGranted = MutableStateFlow(notifications.isAccessGranted)
     private val calendarGranted = MutableStateFlow(calendar.isGranted)
+    private val weatherGranted = MutableStateFlow(weather.isGranted)
     private val callsGranted = MutableStateFlow(calls.isGranted)
     private var startVoiceAfterLink = false
 
-    val state: StateFlow<HomeState> = combine(
+    private val base = combine(
         watches.watches, notificationsGranted, calendarGranted, voice.isActive, callsGranted,
     ) { list, notif, cal, dictation, phone ->
         HomeState(
@@ -49,6 +54,15 @@ class HomeViewModel(
             dictationActive = dictation,
             callsGranted = phone,
         )
+    }
+
+    val state: StateFlow<HomeState> = combine(base, weatherGranted, weatherRepository.state) { home, wx, weather ->
+        home.copy(
+            weatherGranted = wx,
+            weatherSummary = weather.currentTemp?.let { t ->
+                listOfNotNull("$t°${if (weather.fahrenheit) "F" else "C"}", weather.locationName).joinToString(" · ")
+            },
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeState())
 
     /** Grants are changed outside the app (Settings / system dialog); re-read on every resume. */
@@ -56,9 +70,17 @@ class HomeViewModel(
         notificationsGranted.value = notifications.isAccessGranted
         calendarGranted.value = calendar.isGranted
         callsGranted.value = calls.isGranted
+        weatherGranted.value = weather.isGranted
     }
 
     val calendarPermissions: List<String> get() = calendar.permissions
+    val weatherPermissions: List<String> get() = weather.permissions
+
+    fun onWeatherPermissionResult() {
+        val granted = weather.isGranted
+        weatherGranted.value = granted
+        if (granted) viewModelScope.launch { weatherRepository.refresh() }
+    }
     val voicePermission: String get() = voice.permission
     val callPermissions: List<String> get() = calls.permissions
 

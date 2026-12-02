@@ -33,3 +33,6 @@ data object WatchSettingsRoute : NavKey
 
 @Serializable
 data object FirmwareRoute : NavKey
+
+@Serializable
+data object WeatherRoute : NavKey

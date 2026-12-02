@@ -5,6 +5,8 @@ import com.lazydevs.gravel.core.WatchLink
 import com.lazydevs.gravel.core.WatchSummary
 import com.lazydevs.gravel.testing.FakeCalendarAccess
 import com.lazydevs.gravel.testing.FakeCallAccess
+import com.lazydevs.gravel.testing.FakeWeatherAccess
+import com.lazydevs.gravel.testing.FakeWeatherRepository
 import com.lazydevs.gravel.testing.FakeCompanionLink
 import com.lazydevs.gravel.testing.FakeNotificationsStatus
 import com.lazydevs.gravel.testing.FakeVoiceStatus
@@ -29,8 +31,10 @@ class HomeViewModelTest {
     private val voice = FakeVoiceStatus()
     private val companion = FakeCompanionLink()
     private val calls = FakeCallAccess()
+    private val weather = FakeWeatherAccess()
+    private val weatherRepo = FakeWeatherRepository()
 
-    private fun vm() = HomeViewModel(watches, notifications, calendar, voice, companion, calls)
+    private fun vm() = HomeViewModel(watches, notifications, calendar, voice, companion, calls, weather, weatherRepo)
 
     private fun paired(id: String, link: WatchLink) = WatchSummary(id, "Pebble $id", paired = true, link = link)
     private fun nearby(id: String) = WatchSummary(id, "Pebble $id", paired = false, link = WatchLink.Disconnected)
@@ -125,5 +129,17 @@ class HomeViewModelTest {
         companion.linked = true
         vm.onCallPermissionResult()
         assertEquals(1, shown.size, "already linked: no second dialog")
+    }
+
+    @Test
+    fun `weather summary and grant surface on home`() = runTest(main.dispatcher) {
+        weather.granted = true
+        val vm = vm()
+        vm.state.launchIn(backgroundScope)
+        weatherRepo.stateFlow.value = com.lazydevs.gravel.weather.WeatherState(locationName = "Berkeley", currentTemp = 12, fahrenheit = false, lastUpdated = 1L)
+        assertEquals(true, vm.state.value.weatherGranted)
+        assertEquals("12°C · Berkeley", vm.state.value.weatherSummary)
+        vm.onWeatherPermissionResult()
+        assertEquals(1, weatherRepo.refreshes)
     }
 }

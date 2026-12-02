@@ -7,6 +7,9 @@ data class HomeState(
     val calendarGranted: Boolean = false,
     val dictationActive: Boolean = false,
     val callsGranted: Boolean = false,
+    val weatherGranted: Boolean = false,
+    /** e.g. "21°C · Berkeley" once a forecast has been pushed. */
+    val weatherSummary: String? = null,
 )
 
 sealed interface WatchStatus {
