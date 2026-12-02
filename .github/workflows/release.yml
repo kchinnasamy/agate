@@ -43,7 +43,7 @@ jobs:
           name=$(grep -oE 'versionName = "[^"]+"' app/build.gradle.kts | cut -d'"' -f2)
           [ "$tag" = "$name" ] || { echo "tag v$tag != versionName $name"; exit 1; }
       - name: Unit tests
-        run: ./gradlew :app:testReleaseUnitTest :gravel-core:testAndroidHostTest --no-daemon
+        run: ./gradlew :app:testDebugUnitTest :gravel-core:testAndroidHostTest --no-daemon
       - name: Decode keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.GRAVEL_KEYSTORE_BASE64 }}
