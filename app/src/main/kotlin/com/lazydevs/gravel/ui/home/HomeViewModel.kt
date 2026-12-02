@@ -118,7 +118,7 @@ internal fun List<WatchSummary>.toStatus(): WatchStatus {
     val paired = filter { it.paired }
     val connected = paired.filter { it.link == WatchLink.Connected }
     return when {
-        connected.isNotEmpty() -> WatchStatus.Connected(connected.map { it.name })
+        connected.isNotEmpty() -> WatchStatus.Connected(connected.map { it.name }, connected.firstNotNullOfOrNull { it.battery })
         paired.any { it.link == WatchLink.Connecting } -> WatchStatus.Connecting
         paired.isNotEmpty() -> WatchStatus.Paired(paired.size)
         else -> WatchStatus.None

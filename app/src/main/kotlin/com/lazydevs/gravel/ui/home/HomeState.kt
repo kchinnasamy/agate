@@ -14,5 +14,5 @@ sealed interface WatchStatus {
     data object None : WatchStatus
     data class Paired(val count: Int) : WatchStatus
     data object Connecting : WatchStatus
-    data class Connected(val names: List<String>) : WatchStatus
+    data class Connected(val names: List<String>, val battery: Int? = null) : WatchStatus
 }

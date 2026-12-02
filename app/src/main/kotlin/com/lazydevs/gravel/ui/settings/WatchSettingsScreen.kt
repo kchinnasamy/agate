@@ -6,46 +6,71 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lazydevs.gravel.R
-import com.lazydevs.gravel.settings.ChoiceOption
+import com.lazydevs.gravel.settings.ColorPreset
 import com.lazydevs.gravel.settings.PrefRow
+import com.lazydevs.gravel.ui.components.ChoiceDialog
+import com.lazydevs.gravel.ui.components.ChoiceItem
+import com.lazydevs.gravel.ui.components.GravelTopBar
+import com.lazydevs.gravel.ui.components.Hint
+import com.lazydevs.gravel.ui.components.SectionHeader
+import com.lazydevs.gravel.ui.components.SettingRow
+import com.lazydevs.gravel.ui.components.SwitchRow
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Order and heading of the groups the watch preferences are shown in. */
+internal enum class PrefGroup(val title: Int) {
+    Display(R.string.ws_group_display),
+    Notifications(R.string.ws_group_notifications),
+    QuietTime(R.string.ws_group_quiet),
+    Timeline(R.string.ws_group_timeline),
+    Music(R.string.ws_group_music),
+    Vibration(R.string.ws_group_vibration),
+    Other(R.string.ws_group_other),
+}
+
+internal fun groupFor(id: String): PrefGroup = when {
+    id.startsWith("notif") -> PrefGroup.Notifications
+    id.startsWith("dnd") -> PrefGroup.QuietTime
+    id.startsWith("light") || id.startsWith("display") || id == "systemTextSize" -> PrefGroup.Display
+    id.startsWith("timeline") -> PrefGroup.Timeline
+    id.startsWith("music") -> PrefGroup.Music
+    id.contains("vibe", ignoreCase = true) -> PrefGroup.Vibration
+    else -> PrefGroup.Other
+}
+
+private const val VIBE_NOTIFICATIONS = "vibe:notifications"
+private const val VIBE_CALENDAR = "vibe:calendar"
+
 @Composable
 fun WatchSettingsScreen(
     state: WatchSettingsState,
@@ -57,77 +82,59 @@ fun WatchSettingsScreen(
     onNotificationVibe: (String?) -> Unit,
     onCalendarVibe: (String?) -> Unit,
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.watch_settings_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
-                    }
-                },
-            )
-        },
-    ) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding)) {
-            item { Text(stringResource(R.string.watch_settings_vibration), Modifier.padding(16.dp, 12.dp, 16.dp, 4.dp), style = MaterialTheme.typography.titleMedium) }
+    var dialogFor by rememberSaveable { mutableStateOf<String?>(null) }
+    val defaultLabel = stringResource(R.string.watch_settings_vibe_default)
+    val vibeItems = listOf(ChoiceItem<String?>(null, defaultLabel)) + state.vibes.patterns.map { ChoiceItem<String?>(it, it) }
+    when (val d = dialogFor) {
+        null -> Unit
+        VIBE_NOTIFICATIONS -> ChoiceDialog(stringResource(R.string.watch_settings_vibe_notifications), vibeItems, state.vibes.notification, onNotificationVibe) { dialogFor = null }
+        VIBE_CALENDAR -> ChoiceDialog(stringResource(R.string.watch_settings_vibe_calendar), vibeItems, state.vibes.calendar, onCalendarVibe) { dialogFor = null }
+        else -> when (val p = state.prefs.firstOrNull { it.id == d }) {
+            is PrefRow.Choice -> ChoiceDialog(p.name, p.options.map { ChoiceItem(it.code, it.label) }, p.selected, { onChoice(p.id, it) }) { dialogFor = null }
+            is PrefRow.Color -> ColorDialog(p.name, p.rgb, p.presets, { onColor(p.id, it) }) { dialogFor = null }
+            else -> dialogFor = null
+        }
+    }
+    val grouped = state.prefs.groupBy { groupFor(it.id) }
+    Scaffold(topBar = { GravelTopBar(stringResource(R.string.watch_settings_title), onBack) }) { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
+            item { SectionHeader(stringResource(R.string.watch_settings_vibration)) }
             item {
-                VibeChoice(stringResource(R.string.watch_settings_vibe_notifications), state.vibes.patterns, state.vibes.notification, onNotificationVibe)
+                SettingRow(
+                    headline = stringResource(R.string.watch_settings_vibe_notifications),
+                    supporting = state.vibes.notification ?: defaultLabel,
+                    onClick = { dialogFor = VIBE_NOTIFICATIONS },
+                )
             }
             item {
-                VibeChoice(stringResource(R.string.watch_settings_vibe_calendar), state.vibes.patterns, state.vibes.calendar, onCalendarVibe)
+                SettingRow(
+                    headline = stringResource(R.string.watch_settings_vibe_calendar),
+                    supporting = state.vibes.calendar ?: defaultLabel,
+                    onClick = { dialogFor = VIBE_CALENDAR },
+                )
             }
-            item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
-            item { Text(stringResource(R.string.watch_settings_watch), Modifier.padding(16.dp, 4.dp, 16.dp, 4.dp), style = MaterialTheme.typography.titleMedium) }
-            items(state.prefs.size, key = { state.prefs[it].id }) { i ->
-                when (val p = state.prefs[i]) {
-                    is PrefRow.Toggle -> LabelledRow(p.name) { Switch(checked = p.value, onCheckedChange = { onToggle(p.id, it) }) }
-                    is PrefRow.Choice -> LabelledRow(p.name) {
-                        ChoiceMenu(p.options, p.selected) { onChoice(p.id, it) }
+            PrefGroup.entries.forEach { group ->
+                val rows = grouped[group] ?: return@forEach
+                item(key = "group:$group") { SectionHeader(stringResource(group.title)) }
+                items(rows.size, key = { rows[it].id }) { i ->
+                    when (val p = rows[i]) {
+                        is PrefRow.Toggle -> SwitchRow(p.name, p.value, { onToggle(p.id, it) })
+                        is PrefRow.Choice -> SettingRow(
+                            headline = p.name,
+                            supporting = p.options.firstOrNull { it.code == p.selected }?.label,
+                            onClick = { dialogFor = p.id },
+                        )
+                        is PrefRow.Number -> NumberRow(p, onNumber)
+                        is PrefRow.Color -> SettingRow(
+                            headline = p.name,
+                            onClick = { dialogFor = p.id },
+                            trailing = { Swatch(p.rgb, selected = false, size = 28.dp) },
+                        )
                     }
-                    is PrefRow.Number -> NumberRow(p, onNumber)
-                    is PrefRow.Color -> LabelledRow(p.name) { ColorPicker(p.rgb) { onColor(p.id, it) } }
                 }
             }
             if (!state.loading && state.prefs.isEmpty()) {
-                item { Text(stringResource(R.string.watch_settings_empty), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun LabelledRow(label: String, trailing: @Composable () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Spacer(Modifier.width(12.dp))
-        trailing()
-    }
-}
-
-@Composable
-private fun ChoiceMenu(options: List<ChoiceOption>, selected: Int, onSelect: (Int) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        TextButton(onClick = { open = true }) { Text(options.firstOrNull { it.code == selected }?.label ?: "$selected") }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            options.forEach { o ->
-                DropdownMenuItem(text = { Text(o.label) }, onClick = { open = false; onSelect(o.code) })
-            }
-        }
-    }
-}
-
-@Composable
-private fun VibeChoice(label: String, patterns: List<String>, selected: String?, onSelect: (String?) -> Unit) {
-    val default = stringResource(R.string.watch_settings_vibe_default)
-    var open by remember { mutableStateOf(false) }
-    LabelledRow(label) {
-        Box {
-            TextButton(onClick = { open = true }) { Text(selected ?: default) }
-            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                DropdownMenuItem(text = { Text(default) }, onClick = { open = false; onSelect(null) })
-                patterns.forEach { name -> DropdownMenuItem(text = { Text(name) }, onClick = { open = false; onSelect(name) }) }
+                item { Hint(stringResource(R.string.watch_settings_empty)) }
             }
         }
     }
@@ -136,35 +143,51 @@ private fun VibeChoice(label: String, patterns: List<String>, selected: String?,
 @Composable
 private fun NumberRow(p: PrefRow.Number, onNumber: (String, Long) -> Unit) {
     var value by remember(p.id, p.value) { mutableFloatStateOf(p.value.toFloat()) }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(p.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            Text("${value.toLong()} ${p.unit}".trim(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+    Column {
+        SettingRow(headline = p.name, supporting = formatNumber(p, value.toLong()))
         Slider(
             value = value,
             onValueChange = { value = it },
             onValueChangeFinished = { onNumber(p.id, value.toLong()) },
             valueRange = p.min.toFloat()..p.max.toFloat(),
+            modifier = Modifier.padding(horizontal = 16.dp),
         )
     }
 }
 
-/** A small fixed palette; the watch LED only renders coarse colours anyway. */
-private val PALETTE = listOf(0xFFFFFFu, 0xFFE0B0u, 0xFF0000u, 0xFF8000u, 0xFFFF00u, 0x00FF00u, 0x00FFFFu, 0x0000FFu, 0xFF00FFu)
+/** Minutes-since-midnight prefs (sunrise/sunset) read better as a clock time. */
+internal fun formatNumber(p: PrefRow.Number, value: Long): String =
+    if (p.id.endsWith("Minute") && p.max == 1439) "%02d:%02d".format(value / 60, value % 60)
+    else "$value ${p.unit}".trim()
 
 @Composable
-private fun ColorPicker(current: UInt, onPick: (UInt) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        PALETTE.forEach { rgb ->
-            val selected = rgb == (current and 0xFFFFFFu)
-            Box(
-                Modifier
-                    .size(if (selected) 26.dp else 20.dp)
-                    .background(Color(0xFF000000L or rgb.toLong()), CircleShape)
-                    .border(if (selected) 2.dp else 1.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-                    .clickable { onPick(rgb) },
-            )
-        }
-    }
+private fun Swatch(rgb: UInt, selected: Boolean, size: androidx.compose.ui.unit.Dp, onClick: (() -> Unit)? = null) {
+    var m = Modifier
+        .size(size)
+        .background(Color(0xFF000000L or (rgb and 0xFFFFFFu).toLong()), CircleShape)
+        .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape)
+    if (onClick != null) m = m.clickable(onClick = onClick)
+    Box(m)
+}
+
+@Composable
+private fun ColorDialog(title: String, current: UInt, presets: List<ColorPreset>, onPick: (UInt) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                presets.forEach { preset ->
+                    val selected = preset.rgb == (current and 0xFFFFFFu)
+                    SettingRow(
+                        headline = preset.label,
+                        leading = { Swatch(preset.rgb, selected = selected, size = 28.dp) },
+                        trailing = if (selected) ({ Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }) else null,
+                        onClick = { onPick(preset.rgb); onDismiss() },
+                    )
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }

@@ -74,7 +74,10 @@ private fun WatchPreference<*>.toRow(): PrefRow? {
             (this as WatchPreference<WatchPrefEnum>).valueOrDefault().code.toInt(),
         )
         is NumberWatchPref -> PrefRow.Number(p.id, p.displayName, (this as WatchPreference<Long>).valueOrDefault(), p.min, p.max, p.unit)
-        is RgbColorWatchPref -> PrefRow.Color(p.id, p.displayName, (this as WatchPreference<UInt>).valueOrDefault())
+        is RgbColorWatchPref -> PrefRow.Color(
+            p.id, p.displayName, (this as WatchPreference<UInt>).valueOrDefault(),
+            p.presets.map { ColorPreset(it.rgb and 0xFFFFFFu, it.displayName) },
+        )
         else -> null
     }
 }

@@ -11,6 +11,8 @@ data class WatchSummary(
     val link: WatchLink,
     val firmware: String? = null,
     val failure: String? = null,
+    /** Battery percentage while connected, if the watch has reported it. */
+    val battery: Int? = null,
 )
 
 enum class WatchLink { Connected, Connecting, Disconnected }

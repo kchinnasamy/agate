@@ -6,12 +6,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.Watch
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -19,7 +19,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -28,8 +27,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lazydevs.gravel.R
 import com.lazydevs.gravel.firmware.FwStatus
+import com.lazydevs.gravel.ui.components.GravelTopBar
+import com.lazydevs.gravel.ui.components.Hint
+import com.lazydevs.gravel.ui.components.SettingRow
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FirmwareScreen(
     state: FirmwareUiState,
@@ -54,39 +55,45 @@ fun FirmwareScreen(
     val busy = fw.status is FwStatus.Starting || fw.status is FwStatus.InProgress || fw.status is FwStatus.WaitingForReboot
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.firmware_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
-                    }
-                },
-            )
-        },
+        topBar = { GravelTopBar(stringResource(R.string.firmware_title), onBack) },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (!fw.connected) {
-                Text(stringResource(R.string.firmware_no_watch), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } else {
-                Text(fw.watchName.orEmpty(), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    if (fw.inRecovery) stringResource(R.string.firmware_in_recovery, fw.version.orEmpty())
-                    else stringResource(R.string.firmware_current, fw.version.orEmpty()),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                when (val s = fw.status) {
-                    is FwStatus.Idle -> s.lastFailure?.let { Text(stringResource(R.string.firmware_last_failure, it), color = MaterialTheme.colorScheme.error) }
-                    FwStatus.Starting -> Text(stringResource(R.string.firmware_starting))
-                    is FwStatus.InProgress -> {
-                        Text(stringResource(R.string.firmware_installing, (s.progress * 100).toInt()))
-                        LinearProgressIndicator(progress = { s.progress }, modifier = Modifier.fillMaxWidth())
+                Hint(stringResource(R.string.firmware_no_watch))
+                return@Column
+            }
+            Card(Modifier.fillMaxWidth()) {
+                Column {
+                    SettingRow(
+                        headline = fw.watchName.orEmpty(),
+                        supporting = if (fw.inRecovery) stringResource(R.string.firmware_in_recovery, fw.version.orEmpty())
+                        else stringResource(R.string.firmware_current, fw.version.orEmpty()),
+                        icon = Icons.Outlined.Watch,
+                    )
+                    val statusText: Pair<String, Boolean>? = when (val s = fw.status) {
+                        is FwStatus.Idle -> s.lastFailure?.let { stringResource(R.string.firmware_last_failure, it) to true }
+                        FwStatus.Starting -> stringResource(R.string.firmware_starting) to false
+                        is FwStatus.InProgress -> stringResource(R.string.firmware_installing, (s.progress * 100).toInt()) to false
+                        FwStatus.WaitingForReboot -> stringResource(R.string.firmware_rebooting) to false
+                        is FwStatus.Failed -> stringResource(R.string.firmware_failed, s.error) to true
                     }
-                    FwStatus.WaitingForReboot -> Text(stringResource(R.string.firmware_rebooting))
-                    is FwStatus.Failed -> Text(stringResource(R.string.firmware_failed, s.error), color = MaterialTheme.colorScheme.error)
+                    statusText?.let { (text, isError) ->
+                        Text(
+                            text, Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    (fw.status as? FwStatus.InProgress)?.let { s ->
+                        LinearProgressIndicator(progress = { s.progress }, modifier = Modifier.fillMaxWidth().padding(16.dp))
+                    }
+                    if (statusText == null) androidx.compose.foundation.layout.Spacer(Modifier.padding(4.dp))
                 }
-                Text(stringResource(R.string.firmware_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Button(onClick = onPickFile, enabled = !busy) { Text(stringResource(R.string.action_choose_pbz)) }
+            }
+            Hint(stringResource(R.string.firmware_help), Modifier.padding(horizontal = 0.dp))
+            Button(onClick = onPickFile, enabled = !busy) {
+                Icon(Icons.Outlined.FolderOpen, contentDescription = null)
+                Text(stringResource(R.string.action_choose_pbz), Modifier.padding(start = 8.dp))
             }
         }
     }

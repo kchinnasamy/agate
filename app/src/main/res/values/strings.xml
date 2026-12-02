@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Gravel</string>
-    <string name="home_tagline">Keeps your Pebble connected. No account, no cloud.</string>
+    <string name="home_tagline">Your Pebble, connected. No account, no cloud.</string>
     <string name="home_section_phone_access">Phone access</string>
 
     <string name="watch_card_title">Watch</string>
@@ -10,7 +10,7 @@
         <item quantity="one">%d paired watch, not connected.</item>
         <item quantity="other">%d paired watches, none connected.</item>
     </plurals>
-    <string name="action_pair_watch">Pair a watch</string>
+    <string name="action_pair_watch">Pair your Pebble</string>
 
     <string name="home_apps_title">Watch apps</string>
     <string name="home_apps_description">Apps and watchfaces on the watch. Install a .pbw by opening it with Gravel.</string>
@@ -77,7 +77,7 @@
     <string name="watches_bluetooth_off">Bluetooth is off.</string>
     <string name="watches_state_connected">Connected · firmware %s</string>
     <string name="watches_state_connecting">Connecting…</string>
-    <string name="watches_state_disconnected">Not connected</string>
+    <string name="watches_state_disconnected">Not connected · tap to connect</string>
     <string name="watches_state_failed">Not connected · %s</string>
     <string name="watches_forget_title">Forget %s?</string>
     <string name="watches_forget_text">Gravel will stop connecting to this watch and remove it from the list. You can pair it again later.</string>
@@ -93,15 +93,15 @@
     <string name="watch_connected">Connected: %s</string>
 
     <string name="capability_notifications_title">Notifications</string>
-    <string name="capability_notifications_description">Show phone notifications on the watch and enable music control.</string>
+    <string name="capability_notifications_description">Mirror phone notifications and control music from your wrist.</string>
     <string name="capability_granted">Granted</string>
     <string name="capability_calendar_title">Calendar</string>
-    <string name="capability_calendar_description">Show upcoming events and reminders on the watch timeline.</string>
+    <string name="capability_calendar_description">See upcoming events on the watch timeline.</string>
 
     <string name="capability_calls_title">Phone calls</string>
-    <string name="capability_calls_description">Show who is calling on the watch, with answer and decline.</string>
+    <string name="capability_calls_description">See who is calling and answer or decline from the watch.</string>
     <string name="capability_dictation_title">Watch dictation</string>
-    <string name="capability_dictation_description">Let the watch dictate replies using the phone\'s voice recognizer.</string>
+    <string name="capability_dictation_description">Reply by voice using the phone\'s speech recognizer.</string>
     <string name="capability_dictation_active">Ready</string>
     <string name="action_enable">Enable</string>
 
@@ -153,4 +153,39 @@
     <string name="notification_connected">Connected: %s</string>
     <string name="notification_searching">Searching for your watch…</string>
     <string name="notification_dictation_off">Connected: %s. Dictation is off, open Gravel to turn it back on.</string>
+    <string name="action_more">More</string>
+    <string name="action_export">Export</string>
+    <string name="action_open_on_watch">Open on watch</string>
+    <string name="home_section_more">More</string>
+    <string name="home_version">Gravel %s · free software, AGPL-3.0</string>
+    <string name="home_watch_none_title">No watch yet</string>
+    <plurals name="home_watch_paired_title">
+        <item quantity="one">%d watch paired</item>
+        <item quantity="other">%d watches paired</item>
+    </plurals>
+    <string name="home_watch_connecting_title">Connecting…</string>
+    <string name="home_watch_connecting_sub">Looking for your watch</string>
+    <string name="home_watch_disconnected_sub">Not connected right now</string>
+    <string name="home_watch_connected_sub">Connected</string>
+    <string name="capability_notifications_granted_hint">Choose apps and channels</string>
+    <string name="capability_calendar_granted_hint">Choose calendars</string>
+    <string name="apps_install_title">Installing apps</string>
+    <string name="apps_sideloaded">sideloaded</string>
+    <string name="notification_apps_section_apps">Apps</string>
+    <string name="ws_group_display">Display &amp; backlight</string>
+    <string name="ws_group_notifications">Notifications</string>
+    <string name="ws_group_quiet">Quiet Time</string>
+    <string name="ws_group_timeline">Timeline</string>
+    <string name="ws_group_music">Music</string>
+    <string name="ws_group_vibration">Vibration</string>
+    <string name="ws_group_other">Other</string>
+    <string name="home_welcome_title">Welcome to Gravel</string>
+    <string name="home_welcome_body">Gravel keeps your Pebble connected to this phone and brings notifications, calendar, calls and dictation to your wrist.</string>
+    <string name="home_welcome_hint">On the watch, open Settings › Bluetooth so it can be found.</string>
+    <string name="home_battery">Battery %d%%</string>
+    <plurals name="home_access_progress">
+        <item quantity="one">%1$d of %2$d ready</item>
+        <item quantity="other">%1$d of %2$d ready</item>
+    </plurals>
+    <string name="home_access_all_set">All set</string>
 </resources>

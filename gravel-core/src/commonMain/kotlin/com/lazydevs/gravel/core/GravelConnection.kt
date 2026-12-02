@@ -170,4 +170,5 @@ internal fun PebbleDevice.toInfo(): WatchSummary = WatchSummary(
     },
     firmware = (this as? KnownPebbleDevice)?.runningFwVersion,
     failure = connectionFailureInfo?.let { "${it.reason} (${it.times}x)" },
+    battery = (this as? ConnectedPebbleDevice)?.batteryLevel,
 )
