@@ -23,7 +23,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+      # The runner image ships an Android SDK with licences accepted; AGP downloads
+      # the platform and build-tools it needs (android.builder.sdkDownload).
+      - name: Accept SDK licences
+        run: yes | "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager --licenses >/dev/null || true
       - name: Gradle cache
         uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
         with:
