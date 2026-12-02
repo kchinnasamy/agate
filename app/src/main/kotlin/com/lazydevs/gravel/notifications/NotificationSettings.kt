@@ -5,8 +5,19 @@ import kotlinx.coroutines.flow.Flow
 /** Global notification switches kept in libpebble3's config. */
 data class NotificationPrefs(val sendNotifications: Boolean = true, val respectDoNotDisturb: Boolean = false)
 
-/** One installed app as the list shows it. [enabled] means not muted. */
-data class AppRow(val packageName: String, val name: String, val enabled: Boolean, val notificationCount: Int)
+/**
+ * One installed app as the list shows it. [enabled] means not muted. [system] marks apps with no
+ * launcher icon that ship with the OS; they are hidden by default because they rarely notify.
+ */
+data class AppRow(
+    val packageName: String,
+    val name: String,
+    val enabled: Boolean,
+    val notificationCount: Int,
+    val system: Boolean = false,
+    /** Epoch millis of the app's last notification, 0 if it never notified. */
+    val lastNotified: Long = 0,
+)
 
 data class AppChannels(
     val packageName: String,

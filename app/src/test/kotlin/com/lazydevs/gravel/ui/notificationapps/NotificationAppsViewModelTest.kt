@@ -82,4 +82,33 @@ class NotificationAppsViewModelTest {
             settings.calls,
         )
     }
+
+    @Test
+    fun `system apps without notifications are hidden until asked for`() = runTest(main.dispatcher) {
+        val quietSystem = AppRow("com.android.accessibility", "Accessibility Menu", enabled = true, notificationCount = 0, system = true)
+        val noisySystem = AppRow("com.android.messaging", "Messages", enabled = true, notificationCount = 5, system = true)
+        val vm = NotificationAppsViewModel(settings)
+        vm.state.launchIn(backgroundScope)
+        settings.appsFlow.value = listOf(chat, quietSystem, noisySystem)
+        assertEquals(listOf(chat, noisySystem), vm.state.value.filteredApps)
+        assertEquals(1, vm.state.value.hiddenSystemCount)
+        vm.setShowSystem(true)
+        assertEquals(3, vm.state.value.filteredApps.size)
+        assertEquals(0, vm.state.value.hiddenSystemCount)
+    }
+
+    @Test
+    fun `sort by name, count or most recent`() = runTest(main.dispatcher) {
+        val a = AppRow("a", "alpha", enabled = true, notificationCount = 1, lastNotified = 300)
+        val b = AppRow("b", "Bravo", enabled = true, notificationCount = 9, lastNotified = 100)
+        val c = AppRow("c", "charlie", enabled = true, notificationCount = 4, lastNotified = 200)
+        val vm = NotificationAppsViewModel(settings)
+        vm.state.launchIn(backgroundScope)
+        settings.appsFlow.value = listOf(c, a, b)
+        assertEquals(listOf("alpha", "Bravo", "charlie"), vm.state.value.filteredApps.map { it.name })
+        vm.setSort(AppSort.Count)
+        assertEquals(listOf("Bravo", "charlie", "alpha"), vm.state.value.filteredApps.map { it.name })
+        vm.setSort(AppSort.Recent)
+        assertEquals(listOf("alpha", "charlie", "Bravo"), vm.state.value.filteredApps.map { it.name })
+    }
 }

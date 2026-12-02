@@ -13,19 +13,31 @@ import kotlinx.coroutines.flow.stateIn
 class NotificationAppsViewModel(private val settings: NotificationSettings) : ViewModel() {
 
     private val query = MutableStateFlow("")
+    private val showSystem = MutableStateFlow(false)
+    private val sort = MutableStateFlow(AppSort.Name)
 
-    val state: StateFlow<NotificationAppsState> = combine(settings.apps, settings.prefs, query) { apps, prefs, q ->
+    val state: StateFlow<NotificationAppsState> = combine(settings.apps, settings.prefs, query, showSystem, sort) { apps, prefs, q, sys, order ->
         NotificationAppsState(
             loading = false,
             sendNotifications = prefs.sendNotifications,
             respectDoNotDisturb = prefs.respectDoNotDisturb,
             query = q,
             apps = apps,
+            showSystem = sys,
+            sort = order,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NotificationAppsState())
 
     fun setQuery(text: String) {
         query.value = text
+    }
+
+    fun setShowSystem(show: Boolean) {
+        showSystem.value = show
+    }
+
+    fun setSort(order: AppSort) {
+        sort.value = order
     }
 
     fun setAppEnabled(packageName: String, enabled: Boolean) = settings.setAppEnabled(packageName, enabled)

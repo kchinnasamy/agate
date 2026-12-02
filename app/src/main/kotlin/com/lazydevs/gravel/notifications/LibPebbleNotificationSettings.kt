@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.map
 class LibPebbleNotificationSettings(
     private val notificationApps: NotificationApps,
     private val libPebble: LibPebble,
+    /** True for OS components without a launcher icon; injected so this stays free of Android. */
+    private val isSystemApp: (packageName: String) -> Boolean = { false },
 ) : NotificationSettings {
 
     override val prefs: Flow<NotificationPrefs> = libPebble.config.map {
@@ -22,7 +24,13 @@ class LibPebbleNotificationSettings(
     }
 
     override val apps: Flow<List<AppRow>> = notificationApps.notificationApps().map { list ->
-        list.map { AppRow(it.app.packageName, it.app.name, it.app.muteState != MuteState.Always, it.count) }
+        list.map {
+            AppRow(
+                it.app.packageName, it.app.name, it.app.muteState != MuteState.Always, it.count,
+                system = isSystemApp(it.app.packageName),
+                lastNotified = it.app.lastNotified.instant.toEpochMilliseconds().coerceAtLeast(0),
+            )
+        }
     }
 
     override fun channels(packageName: String): Flow<AppChannels?> = combine(

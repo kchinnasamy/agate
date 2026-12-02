@@ -232,4 +232,13 @@
     <string name="action_clear">Clear</string>
     <string name="store_browse_title">Browse the app store</string>
     <string name="store_browse_hint">Thousands of watchfaces and apps. You can also open a .pbw file with Gravel.</string>
+    <plurals name="notification_apps_show_system">
+        <item quantity="one">Show %d hidden system app</item>
+        <item quantity="other">Show %d hidden system apps</item>
+    </plurals>
+    <string name="notification_apps_showing_system">Showing system apps</string>
+    <string name="sort_by">Sort by</string>
+    <string name="sort_name">Name, A to Z</string>
+    <string name="sort_count">Most notifications</string>
+    <string name="sort_recent">Most recent</string>
 </resources>

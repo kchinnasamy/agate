@@ -481,6 +481,8 @@ private fun NotificationAppsEntry(graph: AppGraph, onBack: () -> Unit, onAppClic
         onRespectDoNotDisturbChange = viewModel::setRespectDoNotDisturb,
         onAppEnabledChange = viewModel::setAppEnabled,
         onAppClick = onAppClick,
+        onShowSystemChange = viewModel::setShowSystem,
+        onSortChange = viewModel::setSort,
     )
 }
 

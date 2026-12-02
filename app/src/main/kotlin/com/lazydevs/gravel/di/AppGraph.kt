@@ -30,6 +30,7 @@ import com.lazydevs.gravel.logging.LogExporter
 import com.lazydevs.gravel.core.voice.SystemSpeechTranscriber
 import com.lazydevs.gravel.notifications.AndroidNotificationsStatus
 import com.lazydevs.gravel.notifications.LibPebbleNotificationSettings
+import com.lazydevs.gravel.notifications.SystemAppClassifier
 import com.lazydevs.gravel.notifications.NotificationSettings
 import com.lazydevs.gravel.notifications.NotificationsStatus
 import com.lazydevs.gravel.voice.AndroidVoiceStatus
@@ -77,7 +78,7 @@ class AppGraph(context: Context) {
     private val calendar: Calendar get() = connection.lib
 
     /** Library-free repositories the view models depend on (and tests fake). */
-    val notificationSettings: NotificationSettings by lazy { LibPebbleNotificationSettings(notificationApps, libPebble) }
+    val notificationSettings: NotificationSettings by lazy { LibPebbleNotificationSettings(notificationApps, libPebble, SystemAppClassifier(appContext)) }
     val calendarRepository: CalendarRepository by lazy { LibPebbleCalendarRepository(calendar, libPebble) }
     val lockerRepository: LockerRepository by lazy { LibPebbleLockerRepository(libPebble, connection) }
     val pbwFiles: PbwFiles by lazy { PbwFiles(appContext) }

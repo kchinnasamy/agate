@@ -2,25 +2,39 @@ package com.lazydevs.gravel.ui.notificationapps
 
 import com.lazydevs.gravel.notifications.AppRow
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Sort
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.DoNotDisturbOn
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -43,8 +57,16 @@ fun NotificationAppsScreen(
     onRespectDoNotDisturbChange: (Boolean) -> Unit,
     onAppEnabledChange: (packageName: String, enabled: Boolean) -> Unit,
     onAppClick: (packageName: String) -> Unit,
+    onShowSystemChange: (Boolean) -> Unit = {},
+    onSortChange: (AppSort) -> Unit = {},
 ) {
-    Scaffold(topBar = { GravelTopBar(stringResource(R.string.notification_apps_title), onBack) }) { padding ->
+    Scaffold(
+        topBar = {
+            GravelTopBar(stringResource(R.string.notification_apps_title), onBack) {
+                SortMenu(state.sort, onSortChange)
+            }
+        },
+    ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
                 SwitchRow(
@@ -74,6 +96,22 @@ fun NotificationAppsScreen(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
+            if (state.hiddenSystemCount > 0 || state.showSystem) {
+                item {
+                    FilterChip(
+                        selected = state.showSystem,
+                        onClick = { onShowSystemChange(!state.showSystem) },
+                        label = {
+                            Text(
+                                if (state.showSystem) stringResource(R.string.notification_apps_showing_system)
+                                else pluralStringResource(R.plurals.notification_apps_show_system, state.hiddenSystemCount, state.hiddenSystemCount),
+                            )
+                        },
+                        leadingIcon = if (state.showSystem) ({ Icon(Icons.Filled.Check, contentDescription = null, Modifier.size(18.dp)) }) else null,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+            }
             if (state.loading) {
                 item {
                     Row(Modifier.fillMaxWidth().padding(24.dp), horizontalArrangement = Arrangement.Center) { CircularProgressIndicator() }
@@ -92,6 +130,36 @@ fun NotificationAppsScreen(
                     trailing = {
                         Switch(checked = app.enabled, onCheckedChange = { onAppEnabledChange(app.packageName, it) }, enabled = state.sendNotifications)
                     },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SortMenu(current: AppSort, onSortChange: (AppSort) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.AutoMirrored.Outlined.Sort, contentDescription = stringResource(R.string.sort_by))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            Text(stringResource(R.string.sort_by), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            AppSort.entries.forEach { s ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(
+                                when (s) {
+                                    AppSort.Name -> R.string.sort_name
+                                    AppSort.Count -> R.string.sort_count
+                                    AppSort.Recent -> R.string.sort_recent
+                                },
+                            ),
+                        )
+                    },
+                    leadingIcon = { RadioButton(selected = s == current, onClick = null) },
+                    onClick = { open = false; onSortChange(s) },
                 )
             }
         }
