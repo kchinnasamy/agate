@@ -32,7 +32,10 @@ import com.lazydevs.gravel.ui.calendar.CalendarScreen
 import com.lazydevs.gravel.ui.calendar.CalendarViewModel
 import com.lazydevs.gravel.ui.navigation.CalendarRoute
 import com.lazydevs.gravel.ui.navigation.HomeRoute
+import com.lazydevs.gravel.ui.navigation.NotificationAppDetailRoute
 import com.lazydevs.gravel.ui.navigation.NotificationAppsRoute
+import com.lazydevs.gravel.ui.notificationapps.AppDetailScreen
+import com.lazydevs.gravel.ui.notificationapps.AppDetailViewModel
 import com.lazydevs.gravel.ui.notificationapps.NotificationAppsScreen
 import com.lazydevs.gravel.ui.notificationapps.NotificationAppsViewModel
 import com.lazydevs.gravel.ui.theme.GravelTheme
@@ -84,7 +87,14 @@ private fun GravelNavHost(graph: AppGraph) {
                 )
             }
             entry<NotificationAppsRoute> {
-                NotificationAppsEntry(graph, onBack = { backStack.removeLastOrNull() })
+                NotificationAppsEntry(
+                    graph,
+                    onBack = { backStack.removeLastOrNull() },
+                    onAppClick = { backStack.add(NotificationAppDetailRoute(it)) },
+                )
+            }
+            entry<NotificationAppDetailRoute> { route ->
+                AppDetailEntry(graph, route.packageName, onBack = { backStack.removeLastOrNull() })
             }
             entry<CalendarRoute> {
                 CalendarEntry(graph, onBack = { backStack.removeLastOrNull() })
@@ -156,7 +166,7 @@ private fun CalendarEntry(graph: AppGraph, onBack: () -> Unit) {
 }
 
 @Composable
-private fun NotificationAppsEntry(graph: AppGraph, onBack: () -> Unit) {
+private fun NotificationAppsEntry(graph: AppGraph, onBack: () -> Unit, onAppClick: (String) -> Unit) {
     val viewModel: NotificationAppsViewModel = viewModel(
         factory = viewModelFactory { initializer { NotificationAppsViewModel(graph.notificationApps, graph.libPebble) } },
     )
@@ -168,5 +178,24 @@ private fun NotificationAppsEntry(graph: AppGraph, onBack: () -> Unit) {
         onSendNotificationsChange = viewModel::setSendNotifications,
         onRespectDoNotDisturbChange = viewModel::setRespectDoNotDisturb,
         onAppEnabledChange = viewModel::setAppEnabled,
+        onAppClick = onAppClick,
+    )
+}
+
+@Composable
+private fun AppDetailEntry(graph: AppGraph, packageName: String, onBack: () -> Unit) {
+    val viewModel: AppDetailViewModel = viewModel(
+        key = packageName,
+        factory = viewModelFactory { initializer { AppDetailViewModel(packageName, graph.notificationApps) } },
+    )
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    AppDetailScreen(
+        state = state,
+        onBack = onBack,
+        onEnabledChange = viewModel::setEnabled,
+        onChannelEnabledChange = viewModel::setChannelEnabled,
+        onAllowDuplicatesChange = viewModel::setAllowDuplicates,
+        onSendImagesChange = viewModel::setSendImages,
+        onOnlyNotifiedChange = viewModel::setOnlyNotified,
     )
 }

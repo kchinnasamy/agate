@@ -1,5 +1,6 @@
 package com.lazydevs.gravel.ui.notificationapps
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,6 +43,7 @@ fun NotificationAppsScreen(
     onSendNotificationsChange: (Boolean) -> Unit,
     onRespectDoNotDisturbChange: (Boolean) -> Unit,
     onAppEnabledChange: (packageName: String, enabled: Boolean) -> Unit,
+    onAppClick: (packageName: String) -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -109,6 +111,7 @@ fun NotificationAppsScreen(
                     app = app,
                     enabledOverall = state.sendNotifications,
                     onEnabledChange = { onAppEnabledChange(app.packageName, it) },
+                    onClick = { onAppClick(app.packageName) },
                 )
             }
         }
@@ -130,10 +133,11 @@ private fun SwitchRow(title: String, checked: Boolean, onCheckedChange: (Boolean
 }
 
 @Composable
-private fun AppRowItem(app: AppRow, enabledOverall: Boolean, onEnabledChange: (Boolean) -> Unit) {
+private fun AppRowItem(app: AppRow, enabledOverall: Boolean, onEnabledChange: (Boolean) -> Unit, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
+            .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -165,6 +169,6 @@ private fun NotificationAppsScreenPreview() = GravelTheme {
             ),
         ),
         onBack = {}, onQueryChange = {}, onSendNotificationsChange = {},
-        onRespectDoNotDisturbChange = {}, onAppEnabledChange = { _, _ -> },
+        onRespectDoNotDisturbChange = {}, onAppEnabledChange = { _, _ -> }, onAppClick = {},
     )
 }

@@ -12,3 +12,6 @@ data object NotificationAppsRoute : NavKey
 
 @Serializable
 data object CalendarRoute : NavKey
+
+@Serializable
+data class NotificationAppDetailRoute(val packageName: String) : NavKey
