@@ -21,6 +21,7 @@ class NotificationAppsViewModel(private val settings: NotificationSettings) : Vi
             loading = false,
             sendNotifications = prefs.sendNotifications,
             respectDoNotDisturb = prefs.respectDoNotDisturb,
+            skipProgress = prefs.skipProgress,
             query = q,
             apps = apps,
             showSystem = sys,
@@ -43,4 +44,5 @@ class NotificationAppsViewModel(private val settings: NotificationSettings) : Vi
     fun setAppEnabled(packageName: String, enabled: Boolean) = settings.setAppEnabled(packageName, enabled)
     fun setSendNotifications(send: Boolean) = settings.setSendNotifications(send)
     fun setRespectDoNotDisturb(respect: Boolean) = settings.setRespectDoNotDisturb(respect)
+    fun setSkipProgress(skip: Boolean) = settings.setSkipProgress(skip)
 }

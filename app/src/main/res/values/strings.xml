@@ -241,4 +241,6 @@
     <string name="sort_name">Name, A to Z</string>
     <string name="sort_count">Most notifications</string>
     <string name="sort_recent">Most recent</string>
+    <string name="notification_apps_skip_progress">Skip progress notifications</string>
+    <string name="notification_apps_skip_progress_hint">Downloads, uploads and other progress bars stay on the phone. The finished notification still arrives.</string>
 </resources>

@@ -17,6 +17,7 @@ import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.DoNotDisturbOn
+import androidx.compose.material.icons.outlined.Downloading
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -55,6 +56,7 @@ fun NotificationAppsScreen(
     onQueryChange: (String) -> Unit,
     onSendNotificationsChange: (Boolean) -> Unit,
     onRespectDoNotDisturbChange: (Boolean) -> Unit,
+    onSkipProgressChange: (Boolean) -> Unit = {},
     onAppEnabledChange: (packageName: String, enabled: Boolean) -> Unit,
     onAppClick: (packageName: String) -> Unit,
     onShowSystemChange: (Boolean) -> Unit = {},
@@ -82,6 +84,15 @@ fun NotificationAppsScreen(
                     icon = Icons.Outlined.DoNotDisturbOn,
                     checked = state.respectDoNotDisturb,
                     onCheckedChange = onRespectDoNotDisturbChange,
+                )
+            }
+            item {
+                SwitchRow(
+                    headline = stringResource(R.string.notification_apps_skip_progress),
+                    supporting = stringResource(R.string.notification_apps_skip_progress_hint),
+                    icon = Icons.Outlined.Downloading,
+                    checked = state.skipProgress,
+                    onCheckedChange = onSkipProgressChange,
                 )
             }
             item { SectionHeader(stringResource(R.string.notification_apps_section_apps)) }

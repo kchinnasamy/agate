@@ -82,6 +82,7 @@ class FakeNotificationSettings : NotificationSettings {
     override fun channels(packageName: String): Flow<AppChannels?> = channelsByPackage.map { it[packageName] }
     override fun setSendNotifications(send: Boolean) { calls += "send:$send" }
     override fun setRespectDoNotDisturb(respect: Boolean) { calls += "dnd:$respect" }
+    override fun setSkipProgress(skip: Boolean) { calls += "progress:$skip" }
     override fun setAppEnabled(packageName: String, enabled: Boolean) { calls += "app:$packageName:$enabled" }
     override fun setChannelEnabled(packageName: String, channelId: String, enabled: Boolean) { calls += "channel:$packageName:$channelId:$enabled" }
     override fun setAllowDuplicates(packageName: String, allow: Boolean) { calls += "dup:$packageName:$allow" }

@@ -20,6 +20,7 @@ class LibPebbleNotificationSettings(
         NotificationPrefs(
             sendNotifications = it.notificationConfig.sendNotifications,
             respectDoNotDisturb = it.notificationConfig.respectDoNotDisturb,
+            skipProgress = it.notificationConfig.skipProgressNotifications,
         )
     }
 
@@ -53,6 +54,7 @@ class LibPebbleNotificationSettings(
 
     override fun setSendNotifications(send: Boolean) = updateConfig { copy(sendNotifications = send) }
     override fun setRespectDoNotDisturb(respect: Boolean) = updateConfig { copy(respectDoNotDisturb = respect) }
+    override fun setSkipProgress(skip: Boolean) = updateConfig { copy(skipProgressNotifications = skip) }
 
     override fun setAppEnabled(packageName: String, enabled: Boolean) =
         notificationApps.updateNotificationAppMuteState(packageName, enabled.toMuteState())

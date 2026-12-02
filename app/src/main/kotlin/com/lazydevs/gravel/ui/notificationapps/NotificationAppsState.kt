@@ -8,6 +8,7 @@ data class NotificationAppsState(
     val loading: Boolean = true,
     val sendNotifications: Boolean = true,
     val respectDoNotDisturb: Boolean = false,
+    val skipProgress: Boolean = true,
     val query: String = "",
     val apps: List<AppRow> = emptyList(),
     val showSystem: Boolean = false,

@@ -111,4 +111,15 @@ class NotificationAppsViewModelTest {
         vm.setSort(AppSort.Recent)
         assertEquals(listOf("alpha", "charlie", "Bravo"), vm.state.value.filteredApps.map { it.name })
     }
+
+    @Test
+    fun `progress switch reflects prefs and writes back`() = runTest(main.dispatcher) {
+        val vm = NotificationAppsViewModel(settings)
+        vm.state.launchIn(backgroundScope)
+        assertTrue(vm.state.value.skipProgress)
+        settings.prefsFlow.value = NotificationPrefs(skipProgress = false)
+        assertFalse(vm.state.value.skipProgress)
+        vm.setSkipProgress(true)
+        assertEquals(listOf("progress:true"), settings.calls)
+    }
 }

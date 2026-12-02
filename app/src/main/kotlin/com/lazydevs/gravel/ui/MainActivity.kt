@@ -479,6 +479,7 @@ private fun NotificationAppsEntry(graph: AppGraph, onBack: () -> Unit, onAppClic
         onQueryChange = viewModel::setQuery,
         onSendNotificationsChange = viewModel::setSendNotifications,
         onRespectDoNotDisturbChange = viewModel::setRespectDoNotDisturb,
+        onSkipProgressChange = viewModel::setSkipProgress,
         onAppEnabledChange = viewModel::setAppEnabled,
         onAppClick = onAppClick,
         onShowSystemChange = viewModel::setShowSystem,

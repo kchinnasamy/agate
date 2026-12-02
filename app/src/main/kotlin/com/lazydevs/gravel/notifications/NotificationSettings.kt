@@ -3,7 +3,7 @@ package com.lazydevs.gravel.notifications
 import kotlinx.coroutines.flow.Flow
 
 /** Global notification switches kept in libpebble3's config. */
-data class NotificationPrefs(val sendNotifications: Boolean = true, val respectDoNotDisturb: Boolean = false)
+data class NotificationPrefs(val sendNotifications: Boolean = true, val respectDoNotDisturb: Boolean = false, val skipProgress: Boolean = true)
 
 /**
  * One installed app as the list shows it. [enabled] means not muted. [system] marks apps with no
@@ -42,6 +42,8 @@ interface NotificationSettings {
 
     fun setSendNotifications(send: Boolean)
     fun setRespectDoNotDisturb(respect: Boolean)
+    /** Keep download/upload progress bars off the watch. */
+    fun setSkipProgress(skip: Boolean)
     fun setAppEnabled(packageName: String, enabled: Boolean)
     fun setChannelEnabled(packageName: String, channelId: String, enabled: Boolean)
     fun setAllowDuplicates(packageName: String, allow: Boolean)
