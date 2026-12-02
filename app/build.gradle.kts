@@ -31,8 +31,8 @@ android {
 }
 
 dependencies {
-    // Substituted to the libpebble3 project in ../mobileapp via settings.gradle.kts.
-    implementation("io.rebble:libpebble3")
+    // The shared, app-agnostic connection layer. Exposes libpebble3 transitively (api).
+    implementation(project(":gravel-core"))
 
     implementation(libs.coroutines.android)
     // libpebble3 leaves the Ktor HTTP engine to the consumer.

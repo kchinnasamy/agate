@@ -1,5 +1,3 @@
-@file:OptIn(kotlin.uuid.ExperimentalUuidApi::class)
-
 package com.lazydevs.gravel
 
 import android.Manifest
@@ -29,7 +27,7 @@ class MainActivity : Activity() {
         status = TextView(this).apply { textSize = 16f }
         val rescan = Button(this).apply {
             text = "Rescan"
-            setOnClickListener { gravelLibApp().startBleScan() }
+            setOnClickListener { gravelConnection.startScan() }
         }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -62,7 +60,7 @@ class MainActivity : Activity() {
 
     private fun observeWatches() {
         ui.launch {
-            gravelLibApp().watches.collect { devices ->
+            gravelConnection.watches.collect { devices ->
                 status.text = when {
                     devices.any { it is ConnectedPebbleDevice } ->
                         "Connected: " + devices.filterIsInstance<ConnectedPebbleDevice>().joinToString { it.name }
@@ -73,8 +71,6 @@ class MainActivity : Activity() {
             }
         }
     }
-
-    private fun gravelLibApp() = (application as GravelApp).lib
 
     private fun requiredPermissions(): Array<String> = buildList {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

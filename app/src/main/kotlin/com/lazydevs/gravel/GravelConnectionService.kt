@@ -1,5 +1,3 @@
-@file:OptIn(kotlin.uuid.ExperimentalUuidApi::class)
-
 package com.lazydevs.gravel
 
 import android.app.NotificationChannel
@@ -14,13 +12,12 @@ import androidx.core.app.NotificationCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import io.rebble.libpebblecommon.connection.ConnectedPebbleDevice
-import io.rebble.libpebblecommon.connection.ConnectingPebbleDevice
 import kotlinx.coroutines.launch
 
 /**
- * The reason Gravel is a real app and not the Activity-only spike: a foreground service of type
- * connectedDevice keeps the process (and therefore libpebble3's BLE connection) alive while the
- * app is backgrounded. It owns the scan -> connect -> reconnect lifecycle.
+ * Keeps the process (and therefore the libpebble3 BLE connection) alive while the app is
+ * backgrounded, via a foreground service of type connectedDevice. The scan/connect logic lives
+ * in the shared :gravel-core layer; this just drives it and surfaces status in a notification.
  */
 class GravelConnectionService : LifecycleService() {
 
@@ -37,30 +34,20 @@ class GravelConnectionService : LifecycleService() {
 
         if (!started) {
             started = true
-            val lib = gravelLib
-            Log.i(TAG, "service: startBleScan()")
-            lib.startBleScan()
-
-            val attempted = mutableSetOf<Any>()
+            val conn = gravelConnection
+            conn.startScan()
+            conn.autoConnect()
             lifecycleScope.launch {
-                lib.watches.collect { devices ->
-                    var connected = 0
-                    for (d in devices) {
-                        val active = d is ConnectingPebbleDevice || d is ConnectedPebbleDevice
-                        if (d is ConnectedPebbleDevice) connected++
-                        if (!active && attempted.add(d.identifier)) {
-                            Log.i(TAG, "service: connect() '${d.name}' (${d.identifier})")
-                            d.connect()
-                        }
-                    }
-                    val names = devices.filterIsInstance<ConnectedPebbleDevice>().joinToString { it.name }
+                conn.watches.collect { devices ->
+                    val connected = devices.filterIsInstance<ConnectedPebbleDevice>()
                     updateNotification(
-                        if (connected > 0) "Connected: $names" else "Searching for your watch…"
+                        if (connected.isNotEmpty()) "Connected: ${connected.joinToString { it.name }}"
+                        else "Searching for your watch…"
                     )
                 }
             }
+            Log.i("Gravel", "service started")
         }
-        // Sticky: Android restarts the service (and thus re-establishes the connection) if killed.
         return START_STICKY
     }
 
