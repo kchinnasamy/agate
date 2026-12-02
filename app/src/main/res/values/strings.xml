@@ -215,4 +215,21 @@
     <string name="about_version">Gravel %s</string>
     <string name="about_license">Free software under the AGPL-3.0</string>
     <string name="about_source">Source code on GitHub</string>
+    <string name="store_title">App store</string>
+    <string name="action_get_apps">Get apps</string>
+    <string name="store_source">Store</string>
+    <string name="store_search_faces">Search watchfaces</string>
+    <string name="store_search_apps">Search apps</string>
+    <string name="store_error">Could not load the store. Check your connection and try again.</string>
+    <string name="store_empty">Nothing here yet.</string>
+    <string name="store_no_results">No matches.</string>
+    <string name="store_not_found">This app is no longer in the store.</string>
+    <string name="store_installing">Installing…</string>
+    <string name="store_installed">Installed</string>
+    <string name="store_incompatible">The store lists no build for your watch model.</string>
+    <string name="action_see_all">See all</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_clear">Clear</string>
+    <string name="store_browse_title">Browse the app store</string>
+    <string name="store_browse_hint">Thousands of watchfaces and apps. You can also open a .pbw file with Gravel.</string>
 </resources>

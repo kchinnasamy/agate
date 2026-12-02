@@ -51,6 +51,15 @@ import com.lazydevs.gravel.ui.navigation.DeveloperRoute
 import com.lazydevs.gravel.ui.navigation.FirmwareRoute
 import com.lazydevs.gravel.ui.navigation.WatchSettingsRoute
 import com.lazydevs.gravel.ui.navigation.WeatherRoute
+import com.lazydevs.gravel.ui.navigation.StoreRoute
+import com.lazydevs.gravel.ui.navigation.StoreCollectionRoute
+import com.lazydevs.gravel.ui.navigation.StoreAppRoute
+import com.lazydevs.gravel.ui.store.StoreAppScreen
+import com.lazydevs.gravel.ui.store.StoreAppViewModel
+import com.lazydevs.gravel.ui.store.StoreCollectionScreen
+import com.lazydevs.gravel.ui.store.StoreCollectionViewModel
+import com.lazydevs.gravel.ui.store.StoreScreen
+import com.lazydevs.gravel.ui.store.StoreViewModel
 import com.lazydevs.gravel.ui.weather.WeatherScreen
 import com.lazydevs.gravel.ui.weather.WeatherViewModel
 import com.lazydevs.gravel.ui.firmware.FirmwareScreen
@@ -142,7 +151,38 @@ private fun GravelNavHost(graph: AppGraph, pendingPbw: Uri?, onPbwConsumed: () -
                     onManageNotifications = { backStack.add(NotificationAppsRoute) },
                     onManageCalendar = { backStack.add(CalendarRoute) },
                     onOpenWeather = { backStack.add(WeatherRoute) },
+                    onOpenStore = { backStack.add(StoreRoute) },
                 )
+            }
+            entry<StoreRoute> {
+                val viewModel: StoreViewModel = viewModel(factory = viewModelFactory { initializer { StoreViewModel(graph.storeRepository) } })
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                StoreScreen(
+                    state = state,
+                    onBack = { backStack.removeLastOrNull() },
+                    onKind = viewModel::setKind,
+                    onQuery = viewModel::setQuery,
+                    onSource = viewModel::selectSource,
+                    onRetry = viewModel::retry,
+                    onOpenApp = { backStack.add(StoreAppRoute(it)) },
+                    onOpenCollection = { title, url -> backStack.add(StoreCollectionRoute(title, url)) },
+                )
+            }
+            entry<StoreCollectionRoute> { route ->
+                val viewModel: StoreCollectionViewModel = viewModel(
+                    key = route.url,
+                    factory = viewModelFactory { initializer { StoreCollectionViewModel(graph.storeRepository, route.url) } },
+                )
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                StoreCollectionScreen(route.title, state, onBack = { backStack.removeLastOrNull() }, onLoadMore = viewModel::loadMore, onOpenApp = { backStack.add(StoreAppRoute(it)) })
+            }
+            entry<StoreAppRoute> { route ->
+                val viewModel: StoreAppViewModel = viewModel(
+                    key = route.id,
+                    factory = viewModelFactory { initializer { StoreAppViewModel(graph.storeRepository, graph.lockerRepository, route.id) } },
+                )
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                StoreAppScreen(state, onBack = { backStack.removeLastOrNull() }, onInstall = viewModel::install, onMessageShown = viewModel::messageShown)
             }
             entry<NotificationAppsRoute> {
                 NotificationAppsEntry(
@@ -206,6 +246,7 @@ private fun HomeEntry(
     onManageNotifications: () -> Unit,
     onManageCalendar: () -> Unit,
     onOpenWeather: () -> Unit,
+    onOpenStore: () -> Unit,
 ) {
     val viewModel: HomeViewModel = viewModel(
         factory = viewModelFactory {
@@ -260,7 +301,7 @@ private fun HomeEntry(
             val appsState by appsViewModel.state.collectAsStateWithLifecycle()
             AppsContent(
                 state = appsState, onLaunch = appsViewModel::launch, onRemove = appsViewModel::remove,
-                onConfigure = onConfigure, onMessageShown = appsViewModel::messageShown,
+                onConfigure = onConfigure, onMessageShown = appsViewModel::messageShown, onOpenStore = onOpenStore,
             )
         },
         onGrantNotifications = viewModel::requestNotificationAccess,

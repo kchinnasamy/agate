@@ -163,3 +163,29 @@ class FakeWeatherRepository : com.lazydevs.gravel.weather.WeatherRepository {
     override suspend fun refresh(): Boolean { refreshes++; return refreshResult }
     override fun start(scope: kotlinx.coroutines.CoroutineScope) {}
 }
+
+
+class FakeStoreRepository : com.lazydevs.gravel.store.StoreRepository {
+    override val sources = com.lazydevs.gravel.store.StoreSource.ALL
+    val sourceFlow = MutableStateFlow(com.lazydevs.gravel.store.StoreSource.CORE)
+    override val source: Flow<com.lazydevs.gravel.store.StoreSource> = sourceFlow
+    var homes = mutableMapOf<com.lazydevs.gravel.apps.LockerAppKind, com.lazydevs.gravel.store.StoreHome>()
+    var searchHits = listOf<com.lazydevs.gravel.store.StoreApp>()
+    var searches = mutableListOf<String>()
+    var apps = mutableMapOf<String, com.lazydevs.gravel.store.StoreApp>()
+    var platform: String? = "gabbro"
+    var installResult: com.lazydevs.gravel.apps.InstallResult = com.lazydevs.gravel.apps.InstallResult.Installed
+    val installed = mutableListOf<String>()
+    override fun selectSource(id: String) { sourceFlow.value = sources.first { it.id == id } }
+    override suspend fun home(kind: com.lazydevs.gravel.apps.LockerAppKind) = homes[kind] ?: com.lazydevs.gravel.store.StoreHome(emptyList())
+    override suspend fun page(url: String) = com.lazydevs.gravel.store.StorePage(emptyList(), null)
+    override suspend fun search(query: String, kind: com.lazydevs.gravel.apps.LockerAppKind?): List<com.lazydevs.gravel.store.StoreApp> { searches += query; return searchHits }
+    override suspend fun app(id: String) = apps[id]
+    override suspend fun watchPlatform() = platform
+    override suspend fun install(app: com.lazydevs.gravel.store.StoreApp): com.lazydevs.gravel.apps.InstallResult { installed += app.id; return installResult }
+}
+
+fun storeApp(id: String, title: String = id, platforms: Set<String> = emptySet(), uuid: String = "uuid-$id") = com.lazydevs.gravel.store.StoreApp(
+    id = id, uuid = uuid, title = title, author = "dev", kind = com.lazydevs.gravel.apps.LockerAppKind.Watchface, iconUrl = null, listImageUrl = null,
+    screenshots = emptyList(), hearts = 1, description = "", category = "", pbwUrl = "https://x/$id.pbw", platforms = platforms,
+)

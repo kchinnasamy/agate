@@ -18,6 +18,8 @@ import com.lazydevs.gravel.firmware.FirmwareRepository
 import com.lazydevs.gravel.firmware.LibPebbleFirmwareRepository
 import com.lazydevs.gravel.settings.LibPebbleWatchSettingsRepository
 import com.lazydevs.gravel.settings.WatchSettingsRepository
+import com.lazydevs.gravel.store.AndroidStoreRepository
+import com.lazydevs.gravel.store.StoreRepository
 import com.lazydevs.gravel.weather.AndroidWeatherAccess
 import com.lazydevs.gravel.weather.AndroidWeatherRepository
 import com.lazydevs.gravel.weather.WeatherAccess
@@ -83,6 +85,7 @@ class AppGraph(context: Context) {
     val watchSettingsRepository: WatchSettingsRepository by lazy { LibPebbleWatchSettingsRepository(libPebble, libPebble, libPebble) }
     val firmwareRepository: FirmwareRepository by lazy { LibPebbleFirmwareRepository(connection) }
     val weatherAccess: WeatherAccess = AndroidWeatherAccess(appContext)
+    val storeRepository: StoreRepository by lazy { AndroidStoreRepository(appContext, connection, lockerRepository) }
     val weatherRepository: WeatherRepository by lazy { AndroidWeatherRepository(appContext, connection, weatherAccess) }
 
     val fileLogWriter: FileLogWriter = FileLogWriter(java.io.File(appContext.cacheDir, "logs"))

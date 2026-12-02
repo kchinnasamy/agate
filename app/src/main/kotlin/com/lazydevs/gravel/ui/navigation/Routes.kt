@@ -36,3 +36,12 @@ data object FirmwareRoute : NavKey
 
 @Serializable
 data object WeatherRoute : NavKey
+
+@Serializable
+data object StoreRoute : NavKey
+
+@Serializable
+data class StoreCollectionRoute(val title: String, val url: String) : NavKey
+
+@Serializable
+data class StoreAppRoute(val id: String) : NavKey

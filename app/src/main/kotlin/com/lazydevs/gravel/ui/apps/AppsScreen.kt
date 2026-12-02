@@ -13,6 +13,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
@@ -44,6 +45,7 @@ import com.lazydevs.gravel.apps.LockerAppRow
 import com.lazydevs.gravel.ui.components.GravelTopBar
 import com.lazydevs.gravel.ui.components.Hint
 import com.lazydevs.gravel.ui.components.LetterTile
+import com.lazydevs.gravel.ui.components.NavRow
 import com.lazydevs.gravel.ui.components.SectionHeader
 import com.lazydevs.gravel.ui.components.SettingRow
 import com.lazydevs.gravel.ui.theme.GravelTheme
@@ -71,6 +73,8 @@ fun AppsContent(
     onConfigure: (id: String, title: String) -> Unit,
     onMessageShown: () -> Unit,
     modifier: Modifier = Modifier,
+    /** When given, the list opens with a row that leads to the store. */
+    onOpenStore: (() -> Unit)? = null,
 ) {
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(state.message) {
@@ -104,11 +108,22 @@ fun AppsContent(
                 }
             }
             item {
-                SettingRow(
-                    headline = stringResource(R.string.apps_install_title),
-                    supporting = stringResource(R.string.apps_how_to_install),
-                    icon = Icons.Outlined.Info,
-                )
+                if (onOpenStore != null) {
+                    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        NavRow(
+                            headline = stringResource(R.string.store_browse_title),
+                            supporting = stringResource(R.string.store_browse_hint),
+                            icon = Icons.Outlined.Storefront,
+                            onClick = onOpenStore,
+                        )
+                    }
+                } else {
+                    SettingRow(
+                        headline = stringResource(R.string.apps_install_title),
+                        supporting = stringResource(R.string.apps_how_to_install),
+                        icon = Icons.Outlined.Info,
+                    )
+                }
             }
             section(facesTitle, state.watchfaces, onLaunch, onConfigure) { removeTarget = it }
             section(appsTitle, state.watchapps, onLaunch, onConfigure) { removeTarget = it }

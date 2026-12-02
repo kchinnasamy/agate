@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.CancellationSignal
 import android.util.Log
 import com.lazydevs.gravel.core.GravelConnection
+import com.lazydevs.gravel.net.Http
 import io.rebble.libpebblecommon.connection.ConnectedPebbleDevice
 import io.rebble.libpebblecommon.database.entity.EnumWatchPref
 import io.rebble.libpebblecommon.database.entity.TemperatureUnits
@@ -30,8 +31,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.Locale
 import kotlin.coroutines.resume
 import kotlin.time.Duration.Companion.hours
@@ -43,7 +42,7 @@ class AndroidWeatherRepository(
     private val connection: GravelConnection,
     private val access: WeatherAccess,
     /** Pluggable for tests; default is a plain HTTP GET. */
-    private val fetch: suspend (url: String) -> String = ::httpGet,
+    private val fetch: suspend (url: String) -> String = { Http.get(it) },
 ) : WeatherRepository {
 
     private val prefs = context.getSharedPreferences("weather", Context.MODE_PRIVATE)
@@ -179,19 +178,6 @@ class AndroidWeatherRepository(
 
         /** One stable key: Gravel only tracks the phone's current location. */
         private val CURRENT_LOCATION_KEY = Uuid.parse("6f5a2e1c-0c8e-4d6b-9a3f-1d2e3c4b5a60")
-
-        suspend fun httpGet(url: String): String = withContext(Dispatchers.IO) {
-            val conn = URL(url).openConnection() as HttpURLConnection
-            try {
-                conn.connectTimeout = 15_000
-                conn.readTimeout = 15_000
-                conn.setRequestProperty("User-Agent", "Gravel Pebble companion (+https://github.com/kchinnasamy/gravel)")
-                if (conn.responseCode !in 200..299) throw java.io.IOException("HTTP ${conn.responseCode}")
-                conn.inputStream.bufferedReader().readText()
-            } finally {
-                conn.disconnect()
-            }
-        }
 
         internal fun Forecast.toWatch(name: String, location: Location, nowMillis: Long) = WeatherLocationData.WeatherLocationDataPopulated(
             key = CURRENT_LOCATION_KEY,
