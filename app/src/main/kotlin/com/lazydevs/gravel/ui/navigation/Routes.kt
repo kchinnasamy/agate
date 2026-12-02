@@ -18,3 +18,6 @@ data class NotificationAppDetailRoute(val packageName: String) : NavKey
 
 @Serializable
 data object WatchesRoute : NavKey
+
+@Serializable
+data object AppsRoute : NavKey

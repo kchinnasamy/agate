@@ -12,6 +12,23 @@
     </plurals>
     <string name="action_pair_watch">Pair a watch</string>
 
+    <string name="home_apps_title">Watch apps</string>
+    <string name="home_apps_description">Apps and watchfaces on the watch. Install a .pbw by opening it with Gravel.</string>
+    <string name="apps_title">Watch apps</string>
+    <string name="apps_watchfaces">Watchfaces</string>
+    <string name="apps_watchapps">Apps</string>
+    <string name="apps_how_to_install">To install an app or watchface, open a .pbw file (from a browser download or a file manager) and choose Gravel.</string>
+    <string name="apps_empty">Nothing in the locker yet.</string>
+    <string name="apps_installing">Installing %s…</string>
+    <string name="apps_installed">Installed %s</string>
+    <string name="apps_install_failed">Install failed: %s</string>
+    <string name="apps_unreadable">Could not read that file. Only .pbw files can be installed.</string>
+    <string name="apps_removed">Removed %s</string>
+    <string name="apps_remove_failed">Could not remove %s</string>
+    <string name="apps_remove_title">Remove %s?</string>
+    <string name="apps_remove_text">The app is removed from the watch and from the locker.</string>
+    <string name="action_remove">Remove</string>
+    <string name="action_open">Open</string>
     <string name="watches_title">Watches</string>
     <string name="watches_paired">Paired</string>
     <string name="watches_none_paired">No watch paired yet. Scan below and tap Pair.</string>

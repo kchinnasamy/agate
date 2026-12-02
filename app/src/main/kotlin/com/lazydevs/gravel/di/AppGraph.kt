@@ -2,6 +2,9 @@ package com.lazydevs.gravel.di
 
 import android.content.Context
 import com.lazydevs.gravel.calendar.AndroidCalendarAccess
+import com.lazydevs.gravel.apps.LibPebbleLockerRepository
+import com.lazydevs.gravel.apps.LockerRepository
+import com.lazydevs.gravel.apps.PbwFiles
 import com.lazydevs.gravel.calendar.CalendarAccess
 import com.lazydevs.gravel.calendar.CalendarRepository
 import com.lazydevs.gravel.calendar.LibPebbleCalendarRepository
@@ -62,4 +65,6 @@ class AppGraph(context: Context) {
     /** Library-free repositories the view models depend on (and tests fake). */
     val notificationSettings: NotificationSettings by lazy { LibPebbleNotificationSettings(notificationApps, libPebble) }
     val calendarRepository: CalendarRepository by lazy { LibPebbleCalendarRepository(calendar, libPebble) }
+    val lockerRepository: LockerRepository by lazy { LibPebbleLockerRepository(libPebble, connection) }
+    val pbwFiles: PbwFiles by lazy { PbwFiles(appContext) }
 }

@@ -1,6 +1,8 @@
 package com.lazydevs.gravel.ui
 
 import android.Manifest
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -12,6 +14,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -23,6 +28,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.lazydevs.gravel.R
 import com.lazydevs.gravel.appGraph
 import com.lazydevs.gravel.connection.GravelConnectionService
 import com.lazydevs.gravel.di.AppGraph
@@ -30,6 +36,9 @@ import com.lazydevs.gravel.ui.home.HomeScreen
 import com.lazydevs.gravel.ui.home.HomeViewModel
 import com.lazydevs.gravel.ui.calendar.CalendarScreen
 import com.lazydevs.gravel.ui.calendar.CalendarViewModel
+import com.lazydevs.gravel.ui.apps.AppsScreen
+import com.lazydevs.gravel.ui.apps.AppsViewModel
+import com.lazydevs.gravel.ui.navigation.AppsRoute
 import com.lazydevs.gravel.ui.navigation.CalendarRoute
 import com.lazydevs.gravel.ui.navigation.HomeRoute
 import com.lazydevs.gravel.ui.navigation.NotificationAppDetailRoute
@@ -45,6 +54,9 @@ import com.lazydevs.gravel.ui.theme.GravelTheme
 
 class MainActivity : ComponentActivity() {
 
+    /** A .pbw handed to us via ACTION_VIEW, consumed by the Apps screen. */
+    private var pendingPbw by mutableStateOf<Uri?>(null)
+
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
             // Start the foreground service that owns the connection for the lifetime of the app.
@@ -54,9 +66,22 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { GravelTheme { GravelNavHost(appGraph) } }
+        pendingPbw = intent?.pbwUri()
+        setContent {
+            GravelTheme {
+                GravelNavHost(appGraph, pendingPbw = pendingPbw, onPbwConsumed = { pendingPbw = null })
+            }
+        }
         permissionLauncher.launch(requiredPermissions())
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.pbwUri()?.let { pendingPbw = it }
+    }
+
+    private fun Intent.pbwUri(): Uri? =
+        data?.takeIf { action == Intent.ACTION_VIEW && appGraph.pbwFiles.isPbw(it) }
 
     private fun requiredPermissions(): Array<String> = buildList {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -72,8 +97,12 @@ class MainActivity : ComponentActivity() {
 
 /** Navigation 3: a saveable back stack of route keys; each entry gets its own ViewModel store. */
 @Composable
-private fun GravelNavHost(graph: AppGraph) {
+private fun GravelNavHost(graph: AppGraph, pendingPbw: Uri?, onPbwConsumed: () -> Unit) {
     val backStack = rememberNavBackStack(HomeRoute)
+    // A shared .pbw opens the Apps screen, which performs the install.
+    LaunchedEffect(pendingPbw) {
+        if (pendingPbw != null && backStack.lastOrNull() != AppsRoute) backStack.add(AppsRoute)
+    }
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
@@ -86,6 +115,7 @@ private fun GravelNavHost(graph: AppGraph) {
                 HomeEntry(
                     graph,
                     onManageWatches = { backStack.add(WatchesRoute) },
+                    onManageApps = { backStack.add(AppsRoute) },
                     onManageNotifications = { backStack.add(NotificationAppsRoute) },
                     onManageCalendar = { backStack.add(CalendarRoute) },
                 )
@@ -106,6 +136,9 @@ private fun GravelNavHost(graph: AppGraph) {
             entry<WatchesRoute> {
                 WatchesEntry(graph, onBack = { backStack.removeLastOrNull() })
             }
+            entry<AppsRoute> {
+                AppsEntry(graph, pendingPbw, onPbwConsumed, onBack = { backStack.removeLastOrNull() })
+            }
         },
     )
 }
@@ -114,6 +147,7 @@ private fun GravelNavHost(graph: AppGraph) {
 private fun HomeEntry(
     graph: AppGraph,
     onManageWatches: () -> Unit,
+    onManageApps: () -> Unit,
     onManageNotifications: () -> Unit,
     onManageCalendar: () -> Unit,
 ) {
@@ -153,6 +187,7 @@ private fun HomeEntry(
     HomeScreen(
         state = state,
         onManageWatches = onManageWatches,
+        onManageApps = onManageApps,
         onGrantNotifications = viewModel::requestNotificationAccess,
         onManageNotifications = onManageNotifications,
         onSendTestNotification = viewModel::sendTestNotification,
@@ -160,6 +195,42 @@ private fun HomeEntry(
         onManageCalendar = onManageCalendar,
         onEnableDictation = { voicePermissionLauncher.launch(viewModel.voicePermission) },
         onGrantCalls = { callPermissionLauncher.launch(viewModel.callPermissions.toTypedArray()) },
+    )
+}
+
+@Composable
+private fun AppsEntry(graph: AppGraph, pendingPbw: Uri?, onPbwConsumed: () -> Unit, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val viewModel: AppsViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer {
+                AppsViewModel(
+                    graph.lockerRepository,
+                    AppsViewModel.Strings(
+                        installed = { context.getString(R.string.apps_installed, it) },
+                        installFailed = { context.getString(R.string.apps_install_failed, it) },
+                        removed = { context.getString(R.string.apps_removed, it) },
+                        removeFailed = { context.getString(R.string.apps_remove_failed, it) },
+                        unreadable = { context.getString(R.string.apps_unreadable) },
+                    ),
+                )
+            }
+        },
+    )
+    LaunchedEffect(pendingPbw) {
+        val uri = pendingPbw ?: return@LaunchedEffect
+        // Hand the work to the view model before clearing the trigger: clearing recomposes and
+        // cancels this effect, which must not take the install down with it.
+        viewModel.installFrom { graph.pbwFiles.copyToCache(uri) }
+        onPbwConsumed()
+    }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    AppsScreen(
+        state = state,
+        onBack = onBack,
+        onLaunch = viewModel::launch,
+        onRemove = viewModel::remove,
+        onMessageShown = viewModel::messageShown,
     )
 }
 

@@ -100,3 +100,14 @@ class FakeCalendarRepository : CalendarRepository {
 
 /** An IntentSender instance for tests: the Android stub has no usable constructor, so skip it. */
 fun fakeIntentSender(): IntentSender = org.objenesis.ObjenesisStd().newInstance(IntentSender::class.java)
+
+class FakeLockerRepository : com.lazydevs.gravel.apps.LockerRepository {
+    val appsFlow = MutableStateFlow<List<com.lazydevs.gravel.apps.LockerAppRow>>(emptyList())
+    var installResult: com.lazydevs.gravel.apps.InstallResult = com.lazydevs.gravel.apps.InstallResult.Installed
+    var removeResult = true
+    val calls = mutableListOf<String>()
+    override val apps: Flow<List<com.lazydevs.gravel.apps.LockerAppRow>> = appsFlow
+    override suspend fun install(pbw: java.io.File): com.lazydevs.gravel.apps.InstallResult { calls += "install:${pbw.name}"; return installResult }
+    override suspend fun launch(id: String) { calls += "launch:$id" }
+    override suspend fun remove(id: String): Boolean { calls += "remove:$id"; return removeResult }
+}

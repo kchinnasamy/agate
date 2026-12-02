@@ -33,6 +33,7 @@ import com.lazydevs.gravel.ui.theme.GravelTheme
 fun HomeScreen(
     state: HomeState,
     onManageWatches: () -> Unit,
+    onManageApps: () -> Unit,
     onGrantNotifications: () -> Unit,
     onManageNotifications: () -> Unit,
     onSendTestNotification: () -> Unit,
@@ -55,6 +56,16 @@ fun HomeScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             WatchCard(state.watch, onManageWatches)
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.home_apps_title), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.home_apps_description), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    OutlinedButton(onClick = onManageApps) { Text(stringResource(R.string.action_manage)) }
+                }
+            }
             Text(stringResource(R.string.home_section_phone_access), style = MaterialTheme.typography.titleMedium)
             CapabilityRow(
                 title = stringResource(R.string.capability_notifications_title),
@@ -158,7 +169,7 @@ private fun CapabilityRow(
 private fun HomeScreenPreviewConnected() = GravelTheme {
     HomeScreen(
         state = HomeState(WatchStatus.Connected(listOf("Pebble 7DA1")), notificationsGranted = true),
-        onManageWatches = {}, onGrantNotifications = {}, onManageNotifications = {}, onSendTestNotification = {},
+        onManageWatches = {}, onManageApps = {}, onGrantNotifications = {}, onManageNotifications = {}, onSendTestNotification = {},
         onGrantCalendar = {}, onManageCalendar = {}, onEnableDictation = {}, onGrantCalls = {},
     )
 }
@@ -167,7 +178,7 @@ private fun HomeScreenPreviewConnected() = GravelTheme {
 @Composable
 private fun HomeScreenPreviewSearching() = GravelTheme {
     HomeScreen(
-        state = HomeState(), onManageWatches = {}, onGrantNotifications = {}, onManageNotifications = {},
+        state = HomeState(), onManageWatches = {}, onManageApps = {}, onGrantNotifications = {}, onManageNotifications = {},
         onSendTestNotification = {}, onGrantCalendar = {}, onManageCalendar = {}, onEnableDictation = {},
         onGrantCalls = {},
     )
