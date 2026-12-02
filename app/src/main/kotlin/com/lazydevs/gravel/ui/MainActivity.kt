@@ -51,6 +51,7 @@ class MainActivity : ComponentActivity() {
                     state = state,
                     onRescan = viewModel::rescan,
                     onGrantNotifications = viewModel::requestNotificationAccess,
+                    onSendTestNotification = viewModel::sendTestNotification,
                 )
             }
         }

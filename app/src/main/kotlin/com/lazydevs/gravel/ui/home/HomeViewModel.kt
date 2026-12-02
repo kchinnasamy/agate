@@ -33,6 +33,8 @@ class HomeViewModel(
     fun rescan() = connection.startScan()
 
     fun requestNotificationAccess() = notifications.requestAccess()
+
+    fun sendTestNotification() = notifications.sendTestNotification()
 }
 
 internal fun List<PebbleDevice>.toStatus(): WatchStatus {

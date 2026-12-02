@@ -1,5 +1,6 @@
 package com.lazydevs.gravel.notifications
 
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.companion.CompanionDeviceManager
 import android.content.ComponentName
@@ -7,6 +8,8 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import androidx.core.app.NotificationCompat
+import com.lazydevs.gravel.R
 import io.rebble.libpebblecommon.notification.LibPebbleNotificationListener
 
 class AndroidNotificationsStatus(private val context: Context) : NotificationsStatus {
@@ -40,5 +43,28 @@ class AndroidNotificationsStatus(private val context: Context) : NotificationsSt
             Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
         }
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    override fun sendTestNotification() {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(
+            NotificationChannel(
+                TEST_CHANNEL_ID,
+                context.getString(R.string.notification_channel_test),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ),
+        )
+        val notification = NotificationCompat.Builder(context, TEST_CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+            .setContentTitle(context.getString(R.string.test_notification_title))
+            .setContentText(context.getString(R.string.test_notification_body))
+            .setAutoCancel(true)
+            .build()
+        nm.notify(TEST_NOTIFICATION_ID, notification)
+    }
+
+    private companion object {
+        const val TEST_CHANNEL_ID = "gravel_test"
+        const val TEST_NOTIFICATION_ID = 2
     }
 }

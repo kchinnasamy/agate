@@ -10,4 +10,11 @@ interface NotificationsStatus {
 
     /** Opens the system flow for granting access. Returns to the caller asynchronously. */
     fun requestAccess()
+
+    /**
+     * Posts an ordinary notification from this app so the user can confirm the whole path:
+     * system -> libpebble3 listener -> watch. Gravel is a normal user app, so libpebble3 does not
+     * mute it by default the way it mutes system packages.
+     */
+    fun sendTestNotification()
 }

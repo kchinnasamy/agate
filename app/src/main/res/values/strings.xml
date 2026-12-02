@@ -18,6 +18,10 @@
     <string name="capability_notifications_description">Show phone notifications on the watch and enable music control.</string>
     <string name="capability_granted">Granted</string>
     <string name="action_grant">Grant</string>
+    <string name="action_send_test">Send test</string>
+    <string name="notification_channel_test">Test notifications</string>
+    <string name="test_notification_title">Gravel test</string>
+    <string name="test_notification_body">If you can read this on your watch, notifications work.</string>
 
     <string name="notification_channel_connection">Watch connection</string>
     <string name="notification_channel_connection_description">Keeps your Pebble connected in the background</string>

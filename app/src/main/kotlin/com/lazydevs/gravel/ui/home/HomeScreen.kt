@@ -34,6 +34,7 @@ fun HomeScreen(
     state: HomeState,
     onRescan: () -> Unit,
     onGrantNotifications: () -> Unit,
+    onSendTestNotification: () -> Unit,
 ) {
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) }) { padding ->
         Column(
@@ -55,6 +56,7 @@ fun HomeScreen(
                 description = stringResource(R.string.capability_notifications_description),
                 granted = state.notificationsGranted,
                 onGrant = onGrantNotifications,
+                grantedAction = stringResource(R.string.action_send_test) to onSendTestNotification,
             )
         }
     }
@@ -80,7 +82,14 @@ private fun WatchCard(status: WatchStatus, onRescan: () -> Unit) {
 }
 
 @Composable
-private fun CapabilityRow(title: String, description: String, granted: Boolean, onGrant: () -> Unit) {
+private fun CapabilityRow(
+    title: String,
+    description: String,
+    granted: Boolean,
+    onGrant: () -> Unit,
+    /** Optional secondary action offered once the capability is granted (label to handler). */
+    grantedAction: Pair<String, () -> Unit>? = null,
+) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -91,9 +100,11 @@ private fun CapabilityRow(title: String, description: String, granted: Boolean, 
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            Spacer(Modifier.width(12.dp))
             if (!granted) {
-                Spacer(Modifier.width(12.dp))
                 Button(onClick = onGrant) { Text(stringResource(R.string.action_grant)) }
+            } else if (grantedAction != null) {
+                OutlinedButton(onClick = grantedAction.second) { Text(grantedAction.first) }
             }
         }
     }
@@ -104,12 +115,12 @@ private fun CapabilityRow(title: String, description: String, granted: Boolean, 
 private fun HomeScreenPreviewConnected() = GravelTheme {
     HomeScreen(
         state = HomeState(WatchStatus.Connected(listOf("Pebble 7DA1")), notificationsGranted = true),
-        onRescan = {}, onGrantNotifications = {},
+        onRescan = {}, onGrantNotifications = {}, onSendTestNotification = {},
     )
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun HomeScreenPreviewSearching() = GravelTheme {
-    HomeScreen(state = HomeState(), onRescan = {}, onGrantNotifications = {})
+    HomeScreen(state = HomeState(), onRescan = {}, onGrantNotifications = {}, onSendTestNotification = {})
 }
