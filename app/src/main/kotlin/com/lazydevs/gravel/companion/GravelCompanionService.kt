@@ -16,11 +16,13 @@ import com.lazydevs.gravel.connection.GravelConnectionService
 @RequiresApi(Build.VERSION_CODES.S)
 class GravelCompanionService : CompanionDeviceService() {
 
+    @Deprecated("Deprecated in Java")
     override fun onDeviceAppeared(associationInfo: AssociationInfo) {
         Log.i(TAG, "watch appeared: ${associationInfo.displayName}")
         restore()
     }
 
+    @Deprecated("Deprecated in Java")
     override fun onDeviceDisappeared(associationInfo: AssociationInfo) {
         Log.i(TAG, "watch disappeared: ${associationInfo.displayName}")
     }

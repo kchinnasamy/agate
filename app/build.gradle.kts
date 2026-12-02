@@ -86,3 +86,9 @@ dependencies {
     testImplementation(libs.coroutines.test)
     testImplementation(libs.objenesis) // instantiates Android stub classes (IntentSender) for fakes
 }
+
+kotlin {
+    compilerOptions {
+        optIn.add("kotlinx.coroutines.ExperimentalCoroutinesApi")
+    }
+}
