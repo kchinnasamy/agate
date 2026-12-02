@@ -20,11 +20,12 @@
         android:name=".GravelApp"
         android:allowBackup="false"
         android:icon="@android:drawable/stat_sys_data_bluetooth"
-        android:label="Gravel"
+        android:label="@string/app_name"
+        android:theme="@style/Theme.Gravel"
         android:supportsRtl="true">
 
         <activity
-            android:name=".MainActivity"
+            android:name=".ui.MainActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -33,7 +34,7 @@
         </activity>
 
         <service
-            android:name=".GravelConnectionService"
+            android:name=".connection.GravelConnectionService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
 

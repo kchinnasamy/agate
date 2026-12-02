@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Gravel</string>
+    <string name="home_tagline">Keeps your Pebble connected. No account, no cloud.</string>
+    <string name="home_section_phone_access">Phone access</string>
+
+    <string name="watch_card_title">Watch</string>
+    <string name="watch_searching">Searching for your watch…</string>
+    <plurals name="watch_found">
+        <item quantity="one">Found %d watch, connecting…</item>
+        <item quantity="other">Found %d watches, connecting…</item>
+    </plurals>
+    <string name="watch_connecting">Connecting…</string>
+    <string name="watch_connected">Connected: %s</string>
+    <string name="action_rescan">Rescan</string>
+
+    <string name="capability_notifications_title">Notifications</string>
+    <string name="capability_notifications_description">Show phone notifications on the watch and enable music control.</string>
+    <string name="capability_granted">Granted</string>
+    <string name="action_grant">Grant</string>
+
+    <string name="notification_channel_connection">Watch connection</string>
+    <string name="notification_channel_connection_description">Keeps your Pebble connected in the background</string>
+    <string name="notification_starting">Starting…</string>
+    <string name="notification_connected">Connected: %s</string>
+    <string name="notification_searching">Searching for your watch…</string>
+</resources>

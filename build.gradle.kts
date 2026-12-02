@@ -4,4 +4,5 @@ plugins {
     // Kotlin Multiplatform (KGP 2.4.21) on the classpath: used by :gravel-core, and it also
     // supplies the Kotlin that AGP's built-in Kotlin uses for :app (matches libpebble3).
     alias(libs.plugins.kotlin.multiplatform) apply false
+    alias(libs.plugins.compose.compiler) apply false
 }

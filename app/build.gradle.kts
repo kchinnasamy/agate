@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.android.application) // AGP 9 provides built-in Kotlin
+    alias(libs.plugins.compose.compiler)
 }
 
 android {
@@ -16,6 +17,10 @@ android {
             //noinspection ChromeOsAbiSupport
             abiFilters += setOf("arm64-v8a")
         }
+    }
+
+    buildFeatures {
+        compose = true
     }
 
     buildTypes {
@@ -41,4 +46,13 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.service)
     implementation(libs.androidx.activity)
+
+    // UI: Jetpack Compose + Material 3 (Android app module only; :gravel-core stays UI-free).
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.material3)
+    implementation(libs.compose.ui.tooling.preview)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
 }

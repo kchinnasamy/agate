@@ -1,0 +1,115 @@
+package com.lazydevs.gravel.ui.home
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.lazydevs.gravel.R
+import com.lazydevs.gravel.ui.theme.GravelTheme
+
+/** Stateless screen: renders [HomeState], reports intents via callbacks. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HomeScreen(
+    state: HomeState,
+    onRescan: () -> Unit,
+    onGrantNotifications: () -> Unit,
+) {
+    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) }) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                stringResource(R.string.home_tagline),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            WatchCard(state.watch, onRescan)
+            Text(stringResource(R.string.home_section_phone_access), style = MaterialTheme.typography.titleMedium)
+            CapabilityRow(
+                title = stringResource(R.string.capability_notifications_title),
+                description = stringResource(R.string.capability_notifications_description),
+                granted = state.notificationsGranted,
+                onGrant = onGrantNotifications,
+            )
+        }
+    }
+}
+
+@Composable
+private fun WatchCard(status: WatchStatus, onRescan: () -> Unit) {
+    val text = when (status) {
+        WatchStatus.Searching -> stringResource(R.string.watch_searching)
+        is WatchStatus.Found -> pluralStringResource(R.plurals.watch_found, status.count, status.count)
+        WatchStatus.Connecting -> stringResource(R.string.watch_connecting)
+        is WatchStatus.Connected -> stringResource(R.string.watch_connected, status.names.joinToString())
+    }
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text(stringResource(R.string.watch_card_title), style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(4.dp))
+            Text(text, style = MaterialTheme.typography.bodyLarge)
+            Spacer(Modifier.height(12.dp))
+            OutlinedButton(onClick = onRescan) { Text(stringResource(R.string.action_rescan)) }
+        }
+    }
+}
+
+@Composable
+private fun CapabilityRow(title: String, description: String, granted: Boolean, onGrant: () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    if (granted) stringResource(R.string.capability_granted) else description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (!granted) {
+                Spacer(Modifier.width(12.dp))
+                Button(onClick = onGrant) { Text(stringResource(R.string.action_grant)) }
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun HomeScreenPreviewConnected() = GravelTheme {
+    HomeScreen(
+        state = HomeState(WatchStatus.Connected(listOf("Pebble 7DA1")), notificationsGranted = true),
+        onRescan = {}, onGrantNotifications = {},
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun HomeScreenPreviewSearching() = GravelTheme {
+    HomeScreen(state = HomeState(), onRescan = {}, onGrantNotifications = {})
+}

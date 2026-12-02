@@ -1,4 +1,4 @@
-package com.lazydevs.gravel
+package com.lazydevs.gravel.connection
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -11,6 +11,9 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
+import com.lazydevs.gravel.R
+import com.lazydevs.gravel.appGraph
+import com.lazydevs.gravel.ui.MainActivity
 import io.rebble.libpebblecommon.connection.ConnectedPebbleDevice
 import kotlinx.coroutines.launch
 
@@ -30,19 +33,22 @@ class GravelConnectionService : LifecycleService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
-        startForegroundNotification("Starting…")
+        startForegroundNotification(getString(R.string.notification_starting))
 
         if (!started) {
             started = true
-            val conn = gravelConnection
+            val conn = appGraph.connection
             conn.startScan()
             conn.autoConnect()
             lifecycleScope.launch {
                 conn.watches.collect { devices ->
                     val connected = devices.filterIsInstance<ConnectedPebbleDevice>()
                     updateNotification(
-                        if (connected.isNotEmpty()) "Connected: ${connected.joinToString { it.name }}"
-                        else "Searching for your watch…"
+                        if (connected.isNotEmpty()) {
+                            getString(R.string.notification_connected, connected.joinToString { it.displayName() })
+                        } else {
+                            getString(R.string.notification_searching)
+                        }
                     )
                 }
             }
@@ -72,7 +78,7 @@ class GravelConnectionService : LifecycleService() {
             PendingIntent.FLAG_IMMUTABLE,
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Gravel")
+            .setContentTitle(getString(R.string.app_name))
             .setContentText(text)
             .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
             .setOngoing(true)
@@ -83,8 +89,8 @@ class GravelConnectionService : LifecycleService() {
     private fun createChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
-                CHANNEL_ID, "Watch connection", NotificationManager.IMPORTANCE_LOW,
-            ).apply { description = "Keeps your Pebble connected in the background" }
+                CHANNEL_ID, getString(R.string.notification_channel_connection), NotificationManager.IMPORTANCE_LOW,
+            ).apply { description = getString(R.string.notification_channel_connection_description) }
             (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
                 .createNotificationChannel(channel)
         }
