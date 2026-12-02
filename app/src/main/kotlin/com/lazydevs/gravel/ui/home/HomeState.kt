@@ -4,6 +4,7 @@ package com.lazydevs.gravel.ui.home
 data class HomeState(
     val watch: WatchStatus = WatchStatus.Searching,
     val notificationsGranted: Boolean = false,
+    val calendarGranted: Boolean = false,
 )
 
 sealed interface WatchStatus {

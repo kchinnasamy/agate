@@ -4,6 +4,7 @@ import android.Manifest
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -25,6 +26,9 @@ import com.lazydevs.gravel.connection.GravelConnectionService
 import com.lazydevs.gravel.di.AppGraph
 import com.lazydevs.gravel.ui.home.HomeScreen
 import com.lazydevs.gravel.ui.home.HomeViewModel
+import com.lazydevs.gravel.ui.calendar.CalendarScreen
+import com.lazydevs.gravel.ui.calendar.CalendarViewModel
+import com.lazydevs.gravel.ui.navigation.CalendarRoute
 import com.lazydevs.gravel.ui.navigation.HomeRoute
 import com.lazydevs.gravel.ui.navigation.NotificationAppsRoute
 import com.lazydevs.gravel.ui.notificationapps.NotificationAppsScreen
@@ -71,21 +75,33 @@ private fun GravelNavHost(graph: AppGraph) {
         ),
         entryProvider = entryProvider {
             entry<HomeRoute> {
-                HomeEntry(graph, onManageNotifications = { backStack.add(NotificationAppsRoute) })
+                HomeEntry(
+                    graph,
+                    onManageNotifications = { backStack.add(NotificationAppsRoute) },
+                    onManageCalendar = { backStack.add(CalendarRoute) },
+                )
             }
             entry<NotificationAppsRoute> {
                 NotificationAppsEntry(graph, onBack = { backStack.removeLastOrNull() })
+            }
+            entry<CalendarRoute> {
+                CalendarEntry(graph, onBack = { backStack.removeLastOrNull() })
             }
         },
     )
 }
 
 @Composable
-private fun HomeEntry(graph: AppGraph, onManageNotifications: () -> Unit) {
+private fun HomeEntry(graph: AppGraph, onManageNotifications: () -> Unit, onManageCalendar: () -> Unit) {
     val viewModel: HomeViewModel = viewModel(
-        factory = viewModelFactory { initializer { HomeViewModel(graph.connection, graph.notificationsStatus) } },
+        factory = viewModelFactory {
+            initializer { HomeViewModel(graph.connection, graph.notificationsStatus, graph.calendarAccess) }
+        },
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val calendarPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { viewModel.onCalendarPermissionResult() }
 
     // Grants change in Settings / system dialogs; re-read each time we come back.
     LifecycleResumeEffect(Unit) {
@@ -99,6 +115,22 @@ private fun HomeEntry(graph: AppGraph, onManageNotifications: () -> Unit) {
         onGrantNotifications = viewModel::requestNotificationAccess,
         onManageNotifications = onManageNotifications,
         onSendTestNotification = viewModel::sendTestNotification,
+        onGrantCalendar = { calendarPermissionLauncher.launch(viewModel.calendarPermissions.toTypedArray()) },
+        onManageCalendar = onManageCalendar,
+    )
+}
+
+@Composable
+private fun CalendarEntry(graph: AppGraph, onBack: () -> Unit) {
+    val viewModel: CalendarViewModel = viewModel(
+        factory = viewModelFactory { initializer { CalendarViewModel(graph.calendar, graph.libPebble) } },
+    )
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    CalendarScreen(
+        state = state,
+        onBack = onBack,
+        onRemindersChange = viewModel::setReminders,
+        onCalendarEnabledChange = viewModel::setCalendarEnabled,
     )
 }
 

@@ -9,3 +9,6 @@ data object HomeRoute : NavKey
 
 @Serializable
 data object NotificationAppsRoute : NavKey
+
+@Serializable
+data object CalendarRoute : NavKey

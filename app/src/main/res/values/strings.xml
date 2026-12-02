@@ -17,6 +17,13 @@
     <string name="capability_notifications_title">Notifications</string>
     <string name="capability_notifications_description">Show phone notifications on the watch and enable music control.</string>
     <string name="capability_granted">Granted</string>
+    <string name="capability_calendar_title">Calendar</string>
+    <string name="capability_calendar_description">Show upcoming events and reminders on the watch timeline.</string>
+
+    <string name="calendar_title">Calendar</string>
+    <string name="calendar_reminders">Show event reminders on the watch</string>
+    <string name="calendar_section_sync">Calendars to sync</string>
+    <string name="calendar_empty">No calendars found on this phone.</string>
     <string name="action_grant">Grant</string>
     <string name="action_send_test">Send test</string>
     <string name="action_manage">Manage</string>
