@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application) // AGP 9 provides built-in Kotlin
     alias(libs.plugins.compose.compiler)
@@ -8,6 +10,24 @@ plugins {
 // key so the shrunk build can be installed over a debug install for testing. Real releases are
 // signed by F-Droid / the release pipeline, never with a key in this repo.
 val localRelease = providers.gradleProperty("gravel.localRelease").orNull == "true"
+
+// Release signing. In order of precedence:
+//   1. Environment variables (CI decodes the base64 keystore secret into a temp file).
+//   2. keystore.properties in the project root (gitignored, for local release builds).
+//   3. None: with -Pgravel.localRelease=true the release build falls back to the debug key for
+//      smoke tests; otherwise it is left unsigned (what F-Droid wants, it signs itself).
+val releaseSigning: Map<String, String>? = run {
+    val env = listOf("GRAVEL_KEYSTORE_FILE", "GRAVEL_KEYSTORE_PASSWORD", "GRAVEL_KEY_ALIAS", "GRAVEL_KEY_PASSWORD").map(System::getenv)
+    if (env.all { it != null }) {
+        mapOf("storeFile" to env[0]!!, "storePassword" to env[1]!!, "keyAlias" to env[2]!!, "keyPassword" to env[3]!!)
+    } else {
+        val local = rootProject.file("keystore.properties")
+        if (local.exists()) {
+            val props = Properties().apply { local.inputStream().use { load(it) } }
+            listOf("storeFile", "storePassword", "keyAlias", "keyPassword").associateWith { props.getProperty(it) ?: error("keystore.properties: missing $it") }
+        } else null
+    }
+}
 
 android {
     namespace = "com.lazydevs.gravel"
@@ -29,12 +49,27 @@ android {
         compose = true
     }
 
+    signingConfigs {
+        releaseSigning?.let { cfg ->
+            create("release") {
+                storeFile = file(cfg.getValue("storeFile"))
+                storePassword = cfg.getValue("storePassword")
+                keyAlias = cfg.getValue("keyAlias")
+                keyPassword = cfg.getValue("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         getByName("release") {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            if (localRelease) signingConfig = signingConfigs.getByName("debug")
+            signingConfig = when {
+                releaseSigning != null -> signingConfigs.getByName("release")
+                localRelease -> signingConfigs.getByName("debug")
+                else -> null
+            }
         }
     }
 
