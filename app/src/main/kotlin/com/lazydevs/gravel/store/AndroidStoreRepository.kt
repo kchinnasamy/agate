@@ -47,6 +47,15 @@ class AndroidStoreRepository(
     override suspend fun app(id: String): StoreApp? =
         StoreApi.parseAppById(Http.get(StoreApi.appUrl(selected.value, id, hardware())))
 
+    override suspend fun appByUuid(uuid: String): StoreApp? {
+        val hardware = hardware()
+        for (source in listOf(selected.value) + sources.filter { it != selected.value }) {
+            val found = runCatching { StoreApi.parseAppById(Http.get(StoreApi.appByUuidUrl(source, uuid, hardware))) }.getOrNull()
+            if (found != null) return found
+        }
+        return null
+    }
+
     override suspend fun install(app: StoreApp): InstallResult {
         val full = if (app.pbwUrl != null) app else (app(app.id) ?: return InstallResult.Failed("not found in store"))
         val url = full.pbwUrl ?: return InstallResult.Failed("no download available")

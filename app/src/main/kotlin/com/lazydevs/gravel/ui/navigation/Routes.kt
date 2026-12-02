@@ -45,3 +45,27 @@ data class StoreCollectionRoute(val title: String, val url: String) : NavKey
 
 @Serializable
 data class StoreAppRoute(val id: String) : NavKey
+
+@Serializable
+data object HealthRoute : NavKey
+
+@Serializable
+data object QuickRepliesRoute : NavKey
+
+@Serializable
+data object ContactsRoute : NavKey
+
+@Serializable
+data object VibePatternsRoute : NavKey
+
+@Serializable
+data object NotificationOptionsRoute : NavKey
+
+@Serializable
+data object CallsRoute : NavKey
+
+@Serializable
+data object AppOptionsRoute : NavKey
+
+@Serializable
+data object LanguageRoute : NavKey

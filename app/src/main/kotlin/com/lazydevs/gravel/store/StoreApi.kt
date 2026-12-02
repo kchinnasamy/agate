@@ -24,6 +24,9 @@ object StoreApi {
 
     fun appUrl(source: StoreSource, id: String, hardware: String?): String = "${source.feedUrl}/v1/apps/id/$id" + query(hardware)
 
+    /** Lookup by the app's UUID (the id a watch knows); only the Core feed answers it today. */
+    fun appByUuidUrl(source: StoreSource, uuid: String, hardware: String?): String = "${source.feedUrl}/v1/apps/uuid/$uuid" + query(hardware)
+
     private fun query(hardware: String?) = "?platform=android&filter_hardware=true" + (hardware?.let { "&hardware=$it" } ?: "")
 
     /** Collection links come back relative to the API host ("/api/v1/apps/collection/..."). */
@@ -96,6 +99,7 @@ object StoreApi {
             description = o.str("description").orEmpty(),
             category = o.str("category").orEmpty(),
             pbwUrl = o["latest_release"]?.let { it as? JsonObject }?.str("pbw_file"),
+            version = o["latest_release"]?.let { it as? JsonObject }?.str("version"),
             platforms = compat.filter { (k, v) ->
                 k !in setOf("ios", "android") && (v as? JsonObject)?.get("supported")?.jsonPrimitive?.booleanOrNull == true
             }.keys,

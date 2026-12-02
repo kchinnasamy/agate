@@ -87,6 +87,21 @@ class FakeNotificationSettings : NotificationSettings {
     override fun setChannelEnabled(packageName: String, channelId: String, enabled: Boolean) { calls += "channel:$packageName:$channelId:$enabled" }
     override fun setAllowDuplicates(packageName: String, allow: Boolean) { calls += "dup:$packageName:$allow" }
     override fun setSendImages(packageName: String, send: Boolean) { calls += "img:$packageName:$send" }
+    override fun setQuickReplies(replies: List<String>) { calls += "replies:${replies.joinToString("|")}"; prefsFlow.value = prefsFlow.value.copy(quickReplies = replies) }
+    override fun setMuteSoundsWhenConnected(mute: Boolean) { calls += "mutesounds:$mute"; prefsFlow.value = prefsFlow.value.copy(muteSoundsWhenConnected = mute) }
+    override fun setSendImages(send: Boolean) { calls += "images:$send"; prefsFlow.value = prefsFlow.value.copy(sendImages = send) }
+    override fun setAndroidVibePatterns(use: Boolean) { calls += "androidvibes:$use"; prefsFlow.value = prefsFlow.value.copy(androidVibePatterns = use) }
+    override fun setNewAppsEnabled(enabled: Boolean) { calls += "newapps:$enabled"; prefsFlow.value = prefsFlow.value.copy(newAppsEnabled = enabled) }
+    val rulesFlow = MutableStateFlow<Map<String, List<com.lazydevs.gravel.notifications.MuteRule>>>(emptyMap())
+    override fun rules(packageName: String): Flow<List<com.lazydevs.gravel.notifications.MuteRule>> = rulesFlow.map { it[packageName].orEmpty() }
+    override fun addRule(packageName: String, rule: com.lazydevs.gravel.notifications.MuteRule) {
+        calls += "rule+:$packageName:${rule.pattern}"
+        rulesFlow.value = rulesFlow.value + (packageName to rulesFlow.value[packageName].orEmpty() + rule.copy(id = rulesFlow.value.values.sumOf { it.size } + 1L))
+    }
+    override fun deleteRule(packageName: String, rule: com.lazydevs.gravel.notifications.MuteRule) {
+        calls += "rule-:$packageName:${rule.id}"
+        rulesFlow.value = rulesFlow.value + (packageName to rulesFlow.value[packageName].orEmpty().filter { it.id != rule.id })
+    }
 }
 
 class FakeCalendarRepository : CalendarRepository {
@@ -95,8 +110,13 @@ class FakeCalendarRepository : CalendarRepository {
     val calls = mutableListOf<String>()
     override val calendars: Flow<List<CalendarRow>> = calendarsFlow
     override val reminders: StateFlow<Boolean> = remindersFlow
+    val optionsFlow = MutableStateFlow(com.lazydevs.gravel.calendar.CalendarOptions())
+    override val options: Flow<com.lazydevs.gravel.calendar.CalendarOptions> = optionsFlow
     override fun setCalendarEnabled(id: Int, enabled: Boolean) { calls += "cal:$id:$enabled" }
     override fun setReminders(enabled: Boolean) { calls += "reminders:$enabled" }
+    override fun setPins(enabled: Boolean) { calls += "pins:$enabled"; optionsFlow.value = optionsFlow.value.copy(pins = enabled) }
+    override fun setShowDeclined(show: Boolean) { calls += "declined:$show"; optionsFlow.value = optionsFlow.value.copy(showDeclined = show) }
+    override fun setPinColors(enabled: Boolean) { calls += "colors:$enabled"; optionsFlow.value = optionsFlow.value.copy(pinColors = enabled) }
 }
 
 /** An IntentSender instance for tests: the Android stub has no usable constructor, so skip it. */
@@ -108,7 +128,13 @@ class FakeLockerRepository : com.lazydevs.gravel.apps.LockerRepository {
     var removeResult = true
     val calls = mutableListOf<String>()
     override val apps: Flow<List<com.lazydevs.gravel.apps.LockerAppRow>> = appsFlow
-    override suspend fun install(pbw: java.io.File): com.lazydevs.gravel.apps.InstallResult { calls += "install:${pbw.name}"; return installResult }
+    override suspend fun install(pbw: java.io.File, granted: Map<String, Boolean>): com.lazydevs.gravel.apps.InstallResult {
+        calls += "install:${pbw.name}" + if (granted.isEmpty()) "" else ":" + granted.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value}" }
+        return installResult
+    }
+    var reviewResult = listOf<com.lazydevs.gravel.apps.PermissionAsk>()
+    override suspend fun review(pbw: java.io.File): List<com.lazydevs.gravel.apps.PermissionAsk> = reviewResult
+    override suspend fun setOrder(id: String, order: Int) { calls += "order:$id:$order" }
     override suspend fun launch(id: String) { calls += "launch:$id" }
     override suspend fun remove(id: String): Boolean { calls += "remove:$id"; return removeResult }
     var configPage: com.lazydevs.gravel.apps.ConfigPage = com.lazydevs.gravel.apps.ConfigPage.Url("https://example.com/config")
@@ -140,6 +166,33 @@ class FakeWatchSettingsRepository : com.lazydevs.gravel.settings.WatchSettingsRe
     override fun setColor(id: String, rgb: UInt) { calls += "color:$id:${rgb.toString(16)}" }
     override fun setNotificationVibe(pattern: String?) { calls += "nvibe:$pattern" }
     override fun setCalendarVibe(pattern: String?) { calls += "cvibe:$pattern" }
+    override fun addVibePattern(name: String, timings: List<Long>) {
+        calls += "vibe+:$name:${timings.joinToString(",")}"
+        val v = vibesFlow.value
+        vibesFlow.value = v.copy(patterns = v.patterns + name, details = v.details + com.lazydevs.gravel.settings.VibePatternRow(name, timings, false))
+    }
+    override fun deleteVibePattern(name: String) {
+        calls += "vibe-:$name"
+        val v = vibesFlow.value
+        vibesFlow.value = v.copy(patterns = v.patterns - name, details = v.details.filter { it.name != name })
+    }
+}
+
+class FakeContactsRepository(var granted: Boolean = true) : com.lazydevs.gravel.contacts.ContactsRepository {
+    var all = listOf<com.lazydevs.gravel.contacts.ContactRow>()
+    val patternsFlow = MutableStateFlow(listOf("Double", "Triple"))
+    val calls = mutableListOf<String>()
+    var loads = 0
+    override val isGranted: Boolean get() = granted
+    override val vibePatterns: Flow<List<String>> = patternsFlow
+    override suspend fun contacts(query: String, onlyNotified: Boolean): List<com.lazydevs.gravel.contacts.ContactRow> {
+        loads++
+        return all.filter { query.isBlank() || it.name.contains(query, ignoreCase = true) }.filter { !onlyNotified || it.notificationCount > 0 }
+    }
+    override fun update(id: String, mute: com.lazydevs.gravel.contacts.ContactMute, vibePattern: String?) {
+        calls += "contact:$id:$mute:$vibePattern"
+        all = all.map { if (it.id == id) it.copy(mute = mute, vibePattern = vibePattern) else it }
+    }
 }
 
 class FakeFirmwareRepository : com.lazydevs.gravel.firmware.FirmwareRepository {
@@ -147,6 +200,10 @@ class FakeFirmwareRepository : com.lazydevs.gravel.firmware.FirmwareRepository {
     val installed = mutableListOf<String>()
     override val state: Flow<com.lazydevs.gravel.firmware.FirmwareState> = stateFlow
     override suspend fun install(pbz: java.io.File) { installed += pbz.name }
+    var checks = 0
+    var onlineInstalls = 0
+    override suspend fun checkForUpdate() { checks++ }
+    override suspend fun installUpdate() { onlineInstalls++ }
 }
 
 
@@ -182,11 +239,26 @@ class FakeStoreRepository : com.lazydevs.gravel.store.StoreRepository {
     override suspend fun page(url: String) = com.lazydevs.gravel.store.StorePage(emptyList(), null)
     override suspend fun search(query: String, kind: com.lazydevs.gravel.apps.LockerAppKind?): List<com.lazydevs.gravel.store.StoreApp> { searches += query; return searchHits }
     override suspend fun app(id: String) = apps[id]
+    var byUuid = mutableMapOf<String, com.lazydevs.gravel.store.StoreApp>()
+    override suspend fun appByUuid(uuid: String) = byUuid[uuid]
     override suspend fun watchPlatform() = platform
     override suspend fun install(app: com.lazydevs.gravel.store.StoreApp): com.lazydevs.gravel.apps.InstallResult { installed += app.id; return installResult }
 }
 
-fun storeApp(id: String, title: String = id, platforms: Set<String> = emptySet(), uuid: String = "uuid-$id") = com.lazydevs.gravel.store.StoreApp(
+fun storeApp(id: String, title: String = id, platforms: Set<String> = emptySet(), uuid: String = "uuid-$id", version: String? = null) = com.lazydevs.gravel.store.StoreApp(
     id = id, uuid = uuid, title = title, author = "dev", kind = com.lazydevs.gravel.apps.LockerAppKind.Watchface, iconUrl = null, listImageUrl = null,
-    screenshots = emptyList(), hearts = 1, description = "", category = "", pbwUrl = "https://x/$id.pbw", platforms = platforms,
+    screenshots = emptyList(), hearts = 1, description = "", category = "", pbwUrl = "https://x/$id.pbw", platforms = platforms, version = version,
 )
+
+class FakeHealthRepository : com.lazydevs.gravel.health.HealthRepository {
+    val profileFlow = MutableStateFlow<com.lazydevs.gravel.health.HealthProfile?>(com.lazydevs.gravel.health.HealthProfile())
+    val summaryFlow = MutableStateFlow(com.lazydevs.gravel.health.HealthSummary())
+    val connectedFlow = MutableStateFlow(false)
+    var syncs = 0
+    override val profile: Flow<com.lazydevs.gravel.health.HealthProfile?> = profileFlow
+    override val summary: Flow<com.lazydevs.gravel.health.HealthSummary> = summaryFlow
+    override val connected: Flow<Boolean> = connectedFlow
+    override suspend fun updateProfile(profile: com.lazydevs.gravel.health.HealthProfile) { profileFlow.value = profile }
+    override suspend fun sync() { syncs++ }
+    override fun start(scope: kotlinx.coroutines.CoroutineScope) {}
+}

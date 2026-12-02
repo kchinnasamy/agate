@@ -12,6 +12,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
+import android.widget.Toast
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -49,6 +54,30 @@ import com.lazydevs.gravel.ui.developer.DeveloperViewModel
 import com.lazydevs.gravel.ui.navigation.ConfigRoute
 import com.lazydevs.gravel.ui.navigation.DeveloperRoute
 import com.lazydevs.gravel.ui.navigation.FirmwareRoute
+import com.lazydevs.gravel.ui.navigation.HealthRoute
+import com.lazydevs.gravel.ui.navigation.QuickRepliesRoute
+import com.lazydevs.gravel.ui.navigation.ContactsRoute
+import com.lazydevs.gravel.ui.navigation.VibePatternsRoute
+import com.lazydevs.gravel.ui.navigation.NotificationOptionsRoute
+import com.lazydevs.gravel.ui.navigation.CallsRoute
+import com.lazydevs.gravel.ui.navigation.AppOptionsRoute
+import com.lazydevs.gravel.ui.navigation.LanguageRoute
+import com.lazydevs.gravel.ui.language.LanguageScreen
+import com.lazydevs.gravel.ui.language.LanguageViewModel
+import com.lazydevs.gravel.ui.apps.AppBackupViewModel
+import com.lazydevs.gravel.ui.notificationapps.NotificationOptionsScreen
+import com.lazydevs.gravel.ui.notificationapps.NotificationOptionsViewModel
+import com.lazydevs.gravel.ui.calls.CallsScreen
+import com.lazydevs.gravel.ui.calls.AppOptionsScreen
+import com.lazydevs.gravel.ui.calls.PhoneSettingsViewModel
+import com.lazydevs.gravel.ui.notificationapps.QuickRepliesScreen
+import com.lazydevs.gravel.ui.notificationapps.QuickRepliesViewModel
+import com.lazydevs.gravel.ui.contacts.ContactsScreen
+import com.lazydevs.gravel.ui.contacts.ContactsViewModel
+import com.lazydevs.gravel.ui.settings.VibePatternsScreen
+import com.lazydevs.gravel.ui.settings.VibePatternsViewModel
+import com.lazydevs.gravel.ui.health.HealthScreen
+import com.lazydevs.gravel.ui.health.HealthViewModel
 import com.lazydevs.gravel.ui.navigation.WatchSettingsRoute
 import com.lazydevs.gravel.ui.navigation.WeatherRoute
 import com.lazydevs.gravel.ui.navigation.StoreRoute
@@ -146,6 +175,9 @@ private fun GravelNavHost(graph: AppGraph, pendingPbw: Uri?, onPbwConsumed: () -
                     onManageWatches = { backStack.add(WatchesRoute) },
                     onOpenSettings = { backStack.add(WatchSettingsRoute) },
                     onOpenFirmware = { backStack.add(FirmwareRoute) },
+                    onOpenHealth = { backStack.add(HealthRoute) },
+                    onOpenCalls = { backStack.add(CallsRoute) },
+                    onOpenAppOptions = { backStack.add(AppOptionsRoute) },
                     onConfigure = { id, title -> backStack.add(ConfigRoute(id, title)) },
                     onOpenDeveloper = { backStack.add(DeveloperRoute) },
                     onManageNotifications = { backStack.add(NotificationAppsRoute) },
@@ -189,6 +221,8 @@ private fun GravelNavHost(graph: AppGraph, pendingPbw: Uri?, onPbwConsumed: () -
                     graph,
                     onBack = { backStack.removeLastOrNull() },
                     onAppClick = { backStack.add(NotificationAppDetailRoute(it)) },
+                    onOpenOptions = { backStack.add(NotificationOptionsRoute) },
+                    onOpenContacts = { backStack.add(ContactsRoute) },
                 )
             }
             entry<NotificationAppDetailRoute> { route ->
@@ -219,7 +253,60 @@ private fun GravelNavHost(graph: AppGraph, pendingPbw: Uri?, onPbwConsumed: () -
                 DeveloperEntry(graph, onBack = { backStack.removeLastOrNull() })
             }
             entry<WatchSettingsRoute> {
-                WatchSettingsEntry(graph, onBack = { backStack.removeLastOrNull() })
+                WatchSettingsEntry(
+                    graph, onBack = { backStack.removeLastOrNull() },
+                    onOpenVibePatterns = { backStack.add(VibePatternsRoute) }, onOpenLanguage = { backStack.add(LanguageRoute) },
+                )
+            }
+            entry<VibePatternsRoute> {
+                val viewModel: VibePatternsViewModel = viewModel(
+                    factory = viewModelFactory { initializer { VibePatternsViewModel(graph.watchSettingsRepository) } },
+                )
+                val patterns by viewModel.patterns.collectAsStateWithLifecycle()
+                val context = LocalContext.current
+                VibePatternsScreen(
+                    patterns, onBack = { backStack.removeLastOrNull() }, onAdd = viewModel::add, onDelete = viewModel::delete,
+                    onPreview = { timings -> previewVibration(context, timings) },
+                )
+            }
+            entry<NotificationOptionsRoute> {
+                val viewModel: NotificationOptionsViewModel = viewModel(
+                    factory = viewModelFactory { initializer { NotificationOptionsViewModel(graph.notificationSettings) } },
+                )
+                val prefs by viewModel.prefs.collectAsStateWithLifecycle()
+                NotificationOptionsScreen(
+                    prefs, onBack = { backStack.removeLastOrNull() },
+                    onMuteSounds = viewModel::setMuteSounds, onSendImages = viewModel::setSendImages,
+                    onAndroidVibePatterns = viewModel::setAndroidVibePatterns, onNewAppsEnabled = viewModel::setNewAppsEnabled,
+                    onOpenQuickReplies = { backStack.add(QuickRepliesRoute) },
+                )
+            }
+            entry<CallsRoute> {
+                val viewModel: PhoneSettingsViewModel = viewModel(
+                    factory = viewModelFactory { initializer { PhoneSettingsViewModel(graph.phoneSettings) } },
+                )
+                val prefs by viewModel.prefs.collectAsStateWithLifecycle()
+                CallsScreen(prefs, onBack = { backStack.removeLastOrNull() }, onEdit = viewModel::edit, onOpenContacts = { backStack.add(ContactsRoute) })
+            }
+            entry<AppOptionsRoute> {
+                AppOptionsEntry(graph, onBack = { backStack.removeLastOrNull() })
+            }
+            entry<LanguageRoute> {
+                LanguageEntry(graph, onBack = { backStack.removeLastOrNull() })
+            }
+            entry<QuickRepliesRoute> {
+                val viewModel: QuickRepliesViewModel = viewModel(
+                    factory = viewModelFactory { initializer { QuickRepliesViewModel(graph.notificationSettings) } },
+                )
+                val replies by viewModel.replies.collectAsStateWithLifecycle()
+                QuickRepliesScreen(replies, onBack = { backStack.removeLastOrNull() }, onAdd = viewModel::add, onReplace = viewModel::replace, onRemove = viewModel::remove)
+            }
+            entry<ContactsRoute> {
+                val viewModel: ContactsViewModel = viewModel(
+                    factory = viewModelFactory { initializer { ContactsViewModel(graph.contactsRepository) } },
+                )
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                ContactsScreen(state, onBack = { backStack.removeLastOrNull() }, onQueryChange = viewModel::setQuery, onOnlyNotifiedChange = viewModel::setOnlyNotified, onUpdate = viewModel::update)
             }
             entry<WeatherRoute> {
                 val viewModel: WeatherViewModel = viewModel(
@@ -227,6 +314,13 @@ private fun GravelNavHost(graph: AppGraph, pendingPbw: Uri?, onPbwConsumed: () -
                 )
                 val state by viewModel.state.collectAsStateWithLifecycle()
                 WeatherScreen(state, onBack = { backStack.removeLastOrNull() }, onEnabledChange = viewModel::setEnabled, onRefresh = viewModel::refresh)
+            }
+            entry<HealthRoute> {
+                val viewModel: HealthViewModel = viewModel(
+                    factory = viewModelFactory { initializer { HealthViewModel(graph.healthRepository) } },
+                )
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                HealthScreen(state, onBack = { backStack.removeLastOrNull() }, onSync = viewModel::sync, onEdit = viewModel::edit)
             }
             entry<FirmwareRoute> {
                 FirmwareEntry(graph, pendingPbw, onPbwConsumed, onBack = { backStack.removeLastOrNull() })
@@ -241,6 +335,9 @@ private fun HomeEntry(
     onManageWatches: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenFirmware: () -> Unit,
+    onOpenHealth: () -> Unit,
+    onOpenCalls: () -> Unit,
+    onOpenAppOptions: () -> Unit,
     onConfigure: (String, String) -> Unit,
     onOpenDeveloper: () -> Unit,
     onManageNotifications: () -> Unit,
@@ -294,6 +391,7 @@ private fun HomeEntry(
         onManageWatches = onManageWatches,
         onOpenSettings = onOpenSettings,
         onOpenFirmware = onOpenFirmware,
+        onOpenHealth = onOpenHealth,
         onOpenDeveloper = onOpenDeveloper,
         onOpenSource = { uriHandler.openUri(SOURCE_URL) },
         appsTab = {
@@ -302,6 +400,9 @@ private fun HomeEntry(
             AppsContent(
                 state = appsState, onLaunch = appsViewModel::launch, onRemove = appsViewModel::remove,
                 onConfigure = onConfigure, onMessageShown = appsViewModel::messageShown, onOpenStore = onOpenStore,
+                onOpenOptions = onOpenAppOptions, onMove = appsViewModel::move,
+                onConfirmReview = appsViewModel::confirmReview, onCancelReview = appsViewModel::cancelReview,
+                onCheckUpdates = appsViewModel::checkForUpdates, onUpdate = appsViewModel::update,
             )
         },
         onGrantNotifications = viewModel::requestNotificationAccess,
@@ -313,6 +414,7 @@ private fun HomeEntry(
         onGrantCalls = { callPermissionLauncher.launch(viewModel.callPermissions.toTypedArray()) },
         onGrantWeather = { weatherPermissionLauncher.launch(viewModel.weatherPermissions.toTypedArray()) },
         onOpenWeather = onOpenWeather,
+        onOpenCalls = onOpenCalls,
     )
 }
 
@@ -323,8 +425,9 @@ private fun rememberAppsViewModel(graph: AppGraph): AppsViewModel {
         factory = viewModelFactory {
             initializer {
                 AppsViewModel(
-                    graph.lockerRepository,
-                    AppsViewModel.Strings(
+                    repository = graph.lockerRepository,
+                    store = graph.storeRepository,
+                    strings = AppsViewModel.Strings(
                         installed = { context.getString(R.string.apps_installed, it) },
                         installFailed = { context.getString(R.string.apps_install_failed, it) },
                         removed = { context.getString(R.string.apps_removed, it) },
@@ -413,7 +516,7 @@ private fun WatchesEntry(graph: AppGraph, onBack: () -> Unit, onSettings: () -> 
 }
 
 @Composable
-private fun WatchSettingsEntry(graph: AppGraph, onBack: () -> Unit) {
+private fun WatchSettingsEntry(graph: AppGraph, onBack: () -> Unit, onOpenVibePatterns: () -> Unit, onOpenLanguage: () -> Unit) {
     val viewModel: WatchSettingsViewModel = viewModel(
         factory = viewModelFactory { initializer { WatchSettingsViewModel(graph.watchSettingsRepository) } },
     )
@@ -422,6 +525,8 @@ private fun WatchSettingsEntry(graph: AppGraph, onBack: () -> Unit) {
         state = state, onBack = onBack,
         onToggle = viewModel::setToggle, onChoice = viewModel::setChoice, onNumber = viewModel::setNumber,
         onColor = viewModel::setColor, onNotificationVibe = viewModel::setNotificationVibe, onCalendarVibe = viewModel::setCalendarVibe,
+        onOpenVibePatterns = onOpenVibePatterns,
+        onOpenLanguage = onOpenLanguage,
     )
 }
 
@@ -450,6 +555,8 @@ private fun FirmwareEntry(graph: AppGraph, pendingPbz: Uri?, onPbzConsumed: () -
         onConfirm = viewModel::confirmInstall,
         onCancel = viewModel::cancel,
         onMessageShown = viewModel::messageShown,
+        onCheckForUpdate = viewModel::checkForUpdate,
+        onInstallUpdate = viewModel::requestUpdate,
     )
 }
 
@@ -464,11 +571,17 @@ private fun CalendarEntry(graph: AppGraph, onBack: () -> Unit) {
         onBack = onBack,
         onRemindersChange = viewModel::setReminders,
         onCalendarEnabledChange = viewModel::setCalendarEnabled,
+        onPinsChange = viewModel::setPins,
+        onShowDeclinedChange = viewModel::setShowDeclined,
+        onPinColorsChange = viewModel::setPinColors,
     )
 }
 
 @Composable
-private fun NotificationAppsEntry(graph: AppGraph, onBack: () -> Unit, onAppClick: (String) -> Unit) {
+private fun NotificationAppsEntry(
+    graph: AppGraph, onBack: () -> Unit, onAppClick: (String) -> Unit,
+    onOpenOptions: () -> Unit, onOpenContacts: () -> Unit,
+) {
     val viewModel: NotificationAppsViewModel = viewModel(
         factory = viewModelFactory { initializer { NotificationAppsViewModel(graph.notificationSettings) } },
     )
@@ -484,6 +597,8 @@ private fun NotificationAppsEntry(graph: AppGraph, onBack: () -> Unit, onAppClic
         onAppClick = onAppClick,
         onShowSystemChange = viewModel::setShowSystem,
         onSortChange = viewModel::setSort,
+        onOpenOptions = onOpenOptions,
+        onOpenContacts = onOpenContacts,
     )
 }
 
@@ -502,5 +617,78 @@ private fun AppDetailEntry(graph: AppGraph, packageName: String, onBack: () -> U
         onAllowDuplicatesChange = viewModel::setAllowDuplicates,
         onSendImagesChange = viewModel::setSendImages,
         onOnlyNotifiedChange = viewModel::setOnlyNotified,
+        onAddRule = viewModel::addRule,
+        onDeleteRule = viewModel::deleteRule,
+    )
+}
+
+/** Plays a watch vibration pattern on the phone so the user can judge it before saving. */
+private fun previewVibration(context: android.content.Context, timings: List<Long>) {
+    val vibrator = context.getSystemService(android.os.Vibrator::class.java) ?: return
+    // Waveform timings start with an "off" slot; the pattern itself starts with "on".
+    val waveform = LongArray(timings.size + 1).also { timings.forEachIndexed { i, t -> it[i + 1] = t } }
+    vibrator.vibrate(android.os.VibrationEffect.createWaveform(waveform, -1))
+}
+
+@Composable
+private fun AppOptionsEntry(graph: AppGraph, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val viewModel: PhoneSettingsViewModel = viewModel(
+        factory = viewModelFactory { initializer { PhoneSettingsViewModel(graph.phoneSettings) } },
+    )
+    val backup: AppBackupViewModel = viewModel(
+        factory = viewModelFactory { initializer { AppBackupViewModel(graph.lockerRepository, graph.storeRepository) } },
+    )
+    val prefs by viewModel.prefs.collectAsStateWithLifecycle()
+    val restore by backup.restore.collectAsStateWithLifecycle()
+    val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        scope.launch {
+            val json = backup.exportJson()
+            val ok = withContext(Dispatchers.IO) {
+                runCatching { context.contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray()) } != null }.getOrDefault(false)
+            }
+            Toast.makeText(context, if (ok) R.string.backup_exported else R.string.backup_export_failed, Toast.LENGTH_SHORT).show()
+        }
+    }
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        scope.launch {
+            val json = withContext(Dispatchers.IO) {
+                runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
+            }
+            backup.restore(json ?: "")
+        }
+    }
+    val fileName = context.getString(R.string.backup_file_name)
+    AppOptionsScreen(
+        prefs, onBack = onBack, onEdit = viewModel::edit, restore = restore,
+        onExport = { exporter.launch(fileName) },
+        onRestore = { importer.launch(arrayOf("application/json", "text/plain", "*/*")) },
+    )
+}
+
+@Composable
+private fun LanguageEntry(graph: AppGraph, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val viewModel: LanguageViewModel = viewModel(
+        factory = viewModelFactory { initializer { LanguageViewModel(graph.languageRepository) } },
+    )
+    LaunchedEffect(viewModel) { viewModel.observe() }
+    val unreadable = context.getString(R.string.firmware_unreadable)
+    val notPbl = context.getString(R.string.language_not_pbl)
+    val failed = context.getString(R.string.language_change_failed)
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        scope.launch { viewModel.install(graph.pbwFiles.copyToCache(uri), unreadable, notPbl) }
+    }
+    val ui by viewModel.state.collectAsStateWithLifecycle()
+    LanguageScreen(
+        ui, onBack = onBack,
+        onActivate = { viewModel.activate(it, failed) },
+        onRemove = { viewModel.remove(it, failed) },
+        onPickFile = { picker.launch(arrayOf("*/*")) },
     )
 }

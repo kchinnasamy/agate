@@ -22,6 +22,26 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.lazydevs.gravel.notifications.MuteRule
+import com.lazydevs.gravel.notifications.RuleField
+import com.lazydevs.gravel.ui.components.SettingRow
 import com.lazydevs.gravel.R
 import com.lazydevs.gravel.ui.components.GravelTopBar
 import com.lazydevs.gravel.ui.components.Hint
@@ -38,7 +58,11 @@ fun AppDetailScreen(
     onAllowDuplicatesChange: (Boolean) -> Unit,
     onSendImagesChange: (Boolean) -> Unit,
     onOnlyNotifiedChange: (Boolean) -> Unit,
+    onAddRule: (MuteRule) -> Unit = {},
+    onDeleteRule: (MuteRule) -> Unit = {},
 ) {
+    var addingRule by remember { mutableStateOf(false) }
+    if (addingRule) RuleDialog(onConfirm = onAddRule, onDismiss = { addingRule = false })
     Scaffold(topBar = { GravelTopBar(state.name.ifBlank { state.packageName }, onBack) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
@@ -91,8 +115,72 @@ fun AppDetailScreen(
                     item { Hint(stringResource(R.string.app_detail_no_notified_channels)) }
                 }
             }
+            item { SectionHeader(stringResource(R.string.app_detail_rules)) }
+            items(state.rules.size, key = { "rule:${state.rules[it].id}" }) { i ->
+                val rule = state.rules[i]
+                SettingRow(
+                    headline = rule.pattern,
+                    supporting = listOfNotNull(
+                        stringResource(when (rule.field) { RuleField.Both -> R.string.rule_field_both; RuleField.Title -> R.string.rule_field_title; RuleField.Body -> R.string.rule_field_body }),
+                        if (rule.regex) stringResource(R.string.rule_regex) else null,
+                        if (rule.caseSensitive) stringResource(R.string.rule_case_sensitive) else null,
+                    ).joinToString(" · "),
+                    enabled = state.enabled,
+                    trailing = {
+                        IconButton(onClick = { onDeleteRule(rule) }) { Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.action_remove)) }
+                    },
+                )
+            }
+            item {
+                Hint(stringResource(R.string.app_detail_rules_hint))
+                TextButton(onClick = { addingRule = true }, Modifier.padding(horizontal = 8.dp)) {
+                    Icon(Icons.Outlined.Add, contentDescription = null)
+                    Text(stringResource(R.string.app_detail_add_rule), Modifier.padding(start = 8.dp))
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun RuleDialog(onConfirm: (MuteRule) -> Unit, onDismiss: () -> Unit) {
+    var pattern by remember { mutableStateOf("") }
+    var field by remember { mutableStateOf(RuleField.Both) }
+    var regex by remember { mutableStateOf(false) }
+    var caseSensitive by remember { mutableStateOf(false) }
+    val regexOk = !regex || runCatching { Regex(pattern) }.isSuccess
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.app_detail_add_rule)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = pattern, onValueChange = { pattern = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(if (regex) R.string.rule_pattern_regex else R.string.rule_pattern_text)) },
+                    isError = pattern.isNotEmpty() && !regexOk,
+                )
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    RuleField.entries.forEachIndexed { i, f ->
+                        SegmentedButton(
+                            selected = field == f, onClick = { field = f },
+                            shape = SegmentedButtonDefaults.itemShape(i, RuleField.entries.size),
+                        ) {
+                            Text(stringResource(when (f) { RuleField.Both -> R.string.rule_field_both; RuleField.Title -> R.string.rule_field_title; RuleField.Body -> R.string.rule_field_body }))
+                        }
+                    }
+                }
+                SwitchRow(stringResource(R.string.rule_regex), regex, { regex = it })
+                SwitchRow(stringResource(R.string.rule_case_sensitive), caseSensitive, { caseSensitive = it })
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(MuteRule(pattern = pattern.trim(), field = field, regex = regex, caseSensitive = caseSensitive)); onDismiss() },
+                enabled = pattern.isNotBlank() && regexOk,
+            ) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }
 
 @Preview(showBackground = true)

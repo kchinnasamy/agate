@@ -41,6 +41,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Contacts
+import com.lazydevs.gravel.ui.components.NavRow
 import com.lazydevs.gravel.R
 import com.lazydevs.gravel.ui.components.GravelTopBar
 import com.lazydevs.gravel.ui.components.Hint
@@ -61,6 +64,8 @@ fun NotificationAppsScreen(
     onAppClick: (packageName: String) -> Unit,
     onShowSystemChange: (Boolean) -> Unit = {},
     onSortChange: (AppSort) -> Unit = {},
+    onOpenOptions: () -> Unit = {},
+    onOpenContacts: () -> Unit = {},
 ) {
     Scaffold(
         topBar = {
@@ -94,6 +99,14 @@ fun NotificationAppsScreen(
                     checked = state.skipProgress,
                     onCheckedChange = onSkipProgressChange,
                 )
+            }
+            item {
+                NavRow(stringResource(R.string.notification_options_title), onOpenOptions, icon = Icons.Outlined.Tune,
+                    supporting = stringResource(R.string.notification_options_summary))
+            }
+            item {
+                NavRow(stringResource(R.string.contacts_title), onOpenContacts, icon = Icons.Outlined.Contacts,
+                    supporting = stringResource(R.string.contacts_summary))
             }
             item { SectionHeader(stringResource(R.string.notification_apps_section_apps)) }
             item {

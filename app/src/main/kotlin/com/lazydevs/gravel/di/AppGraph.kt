@@ -11,12 +11,21 @@ import com.lazydevs.gravel.calendar.LibPebbleCalendarRepository
 import com.lazydevs.gravel.calls.AndroidCallAccess
 import com.lazydevs.gravel.calls.CallAccess
 import com.lazydevs.gravel.companion.AndroidCompanionLink
+import com.lazydevs.gravel.contacts.ContactsRepository
+import com.lazydevs.gravel.contacts.LibPebbleContactsRepository
 import com.lazydevs.gravel.companion.CompanionLink
 import com.lazydevs.gravel.core.GravelConnection
 import com.lazydevs.gravel.developer.DeveloperRepository
 import com.lazydevs.gravel.firmware.FirmwareRepository
+import com.lazydevs.gravel.firmware.GitHubFirmwareSource
 import com.lazydevs.gravel.firmware.LibPebbleFirmwareRepository
+import com.lazydevs.gravel.health.HealthRepository
+import com.lazydevs.gravel.language.LanguageRepository
+import com.lazydevs.gravel.language.LibPebbleLanguageRepository
+import com.lazydevs.gravel.health.LibPebbleHealthRepository
+import com.lazydevs.gravel.settings.LibPebblePhoneSettings
 import com.lazydevs.gravel.settings.LibPebbleWatchSettingsRepository
+import com.lazydevs.gravel.settings.PhoneSettings
 import com.lazydevs.gravel.settings.WatchSettingsRepository
 import com.lazydevs.gravel.store.AndroidStoreRepository
 import com.lazydevs.gravel.store.StoreRepository
@@ -66,7 +75,7 @@ class AppGraph(context: Context) {
         onSetupNeeded = { VoiceSetupNotifier(appContext).showNoDefaultRecognizer() },
     )
 
-    val connection: GravelConnection = GravelConnection(appContext, transcriber)
+    val connection: GravelConnection = GravelConnection(appContext, transcriber, GitHubFirmwareSource())
     val companionLink: CompanionLink = AndroidCompanionLink(appContext, connection)
     val notificationsStatus: NotificationsStatus = AndroidNotificationsStatus(appContext)
     val callAccess: CallAccess = AndroidCallAccess(appContext)
@@ -85,9 +94,13 @@ class AppGraph(context: Context) {
     val developerRepository: DeveloperRepository by lazy { LibPebbleDeveloperRepository(appContext, connection) }
     val watchSettingsRepository: WatchSettingsRepository by lazy { LibPebbleWatchSettingsRepository(libPebble, libPebble, libPebble) }
     val firmwareRepository: FirmwareRepository by lazy { LibPebbleFirmwareRepository(connection) }
+    val phoneSettings: PhoneSettings by lazy { LibPebblePhoneSettings(libPebble) }
+    val languageRepository: LanguageRepository by lazy { LibPebbleLanguageRepository(connection) }
     val weatherAccess: WeatherAccess = AndroidWeatherAccess(appContext)
     val storeRepository: StoreRepository by lazy { AndroidStoreRepository(appContext, connection, lockerRepository) }
     val weatherRepository: WeatherRepository by lazy { AndroidWeatherRepository(appContext, connection, weatherAccess) }
+    val healthRepository: HealthRepository by lazy { LibPebbleHealthRepository(libPebble, libPebble, connection) }
+    val contactsRepository: ContactsRepository by lazy { LibPebbleContactsRepository(libPebble, libPebble, granted = { callAccess.isGranted }) }
 
     val fileLogWriter: FileLogWriter = FileLogWriter(java.io.File(appContext.cacheDir, "logs"))
     val logExporter: LogExporter by lazy { LogExporter(appContext, fileLogWriter) }

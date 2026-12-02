@@ -1,6 +1,7 @@
 package com.lazydevs.gravel.ui.notificationapps
 
 import com.lazydevs.gravel.notifications.ChannelGroupRow
+import com.lazydevs.gravel.notifications.MuteRule
 
 data class AppDetailState(
     val loading: Boolean = true,
@@ -12,6 +13,7 @@ data class AppDetailState(
     /** Show only channels that have produced a notification (the ones the user has actually seen). */
     val onlyNotified: Boolean = false,
     val groups: List<ChannelGroupRow> = emptyList(),
+    val rules: List<MuteRule> = emptyList(),
 ) {
     val visibleGroups: List<ChannelGroupRow>
         get() = if (!onlyNotified) groups else groups

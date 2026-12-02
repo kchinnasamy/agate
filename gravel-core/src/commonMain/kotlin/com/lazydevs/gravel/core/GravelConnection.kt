@@ -38,14 +38,23 @@ import kotlin.uuid.Uuid
 
 internal fun log(msg: String) = println("Gravel: $msg")
 
+/**
+ * Where firmware updates come from. Gravel has no backend of its own; a consumer may plug in a
+ * public source (Gravel's Android app reads the PebbleOS GitHub releases). Without one, the
+ * watch is simply never offered an update.
+ */
+fun interface FirmwareUpdateSource {
+    suspend fun check(watch: WatchInfo, force: Boolean): FirmwareUpdateCheckResult
+}
+
 /** Gravel is account-free and has no cloud backend; these stubs satisfy libpebble3's
  *  injected service interfaces without reaching any server. All in commonMain — the
  *  libpebble3 interfaces are themselves common. */
-private class NoBackendWebServices : WebServices {
+private class NoBackendWebServices(private val firmware: FirmwareUpdateSource?) : WebServices {
     override suspend fun fetchLocker(): LockerModelWrapper? = null
     override suspend fun removeFromLocker(id: Uuid): Boolean = false
     override suspend fun checkForFirmwareUpdate(watch: WatchInfo, force: Boolean): FirmwareUpdateCheckResult =
-        FirmwareUpdateCheckResult.FoundNoUpdate
+        firmware?.check(watch, force) ?: FirmwareUpdateCheckResult.FoundNoUpdate
     override fun uploadMemfaultChunk(chunk: ByteArray, watchInfo: WatchInfo) {}
     override fun uploadAnalyticsHeartbeat(payload: ByteArray, watchInfo: WatchInfo) {}
 }
@@ -81,10 +90,11 @@ class GravelConnection(val lib: LibPebble) : WatchRepository {
     constructor(
         appContext: AppContext,
         transcription: TranscriptionProvider = GravelTranscriber(),
+        firmwareUpdates: FirmwareUpdateSource? = null,
     ) : this(
         LibPebble3.create(
             defaultConfig = LibPebbleConfig(),
-            webServices = NoBackendWebServices(),
+            webServices = NoBackendWebServices(firmwareUpdates),
             appContext = appContext,
             tokenProvider = NoBackendTokenProvider(),
             proxyTokenProvider = MutableStateFlow(null),

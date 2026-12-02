@@ -25,6 +25,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.size
+import com.lazydevs.gravel.firmware.UpdateCheck
 import com.lazydevs.gravel.R
 import com.lazydevs.gravel.firmware.FwStatus
 import com.lazydevs.gravel.ui.components.GravelTopBar
@@ -39,6 +44,8 @@ fun FirmwareScreen(
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
     onMessageShown: () -> Unit,
+    onCheckForUpdate: () -> Unit = {},
+    onInstallUpdate: () -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(state.message) { state.message?.let { snackbar.showSnackbar(it); onMessageShown() } }
@@ -53,6 +60,16 @@ fun FirmwareScreen(
     }
     val fw = state.firmware
     val busy = fw.status is FwStatus.Starting || fw.status is FwStatus.InProgress || fw.status is FwStatus.WaitingForReboot
+    if (state.pendingUpdate) {
+        val version = (fw.update as? UpdateCheck.Available)?.version.orEmpty()
+        AlertDialog(
+            onDismissRequest = onCancel,
+            title = { Text(stringResource(R.string.firmware_confirm_title, version)) },
+            text = { Text(stringResource(R.string.firmware_confirm_text, fw.watchName.orEmpty())) },
+            confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.action_install)) } },
+            dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = { GravelTopBar(stringResource(R.string.firmware_title), onBack) },
@@ -90,10 +107,48 @@ fun FirmwareScreen(
                     if (statusText == null) androidx.compose.foundation.layout.Spacer(Modifier.padding(4.dp))
                 }
             }
+            UpdateCard(fw.update, busy = busy, inRecovery = fw.inRecovery, onCheck = onCheckForUpdate, onInstall = onInstallUpdate)
             Hint(stringResource(R.string.firmware_help), Modifier.padding(horizontal = 0.dp))
             Button(onClick = onPickFile, enabled = !busy) {
                 Icon(Icons.Outlined.FolderOpen, contentDescription = null)
                 Text(stringResource(R.string.action_choose_pbz), Modifier.padding(start = 8.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpdateCard(update: UpdateCheck, busy: Boolean, inRecovery: Boolean, onCheck: () -> Unit, onInstall: () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column {
+            val checking = update is UpdateCheck.Checking || update is UpdateCheck.Unknown
+            SettingRow(
+                headline = when (update) {
+                    is UpdateCheck.Available -> stringResource(R.string.firmware_update_available, update.version)
+                    UpdateCheck.UpToDate -> stringResource(R.string.firmware_up_to_date)
+                    is UpdateCheck.Failed -> stringResource(R.string.firmware_check_failed)
+                    UpdateCheck.Checking, UpdateCheck.Unknown -> stringResource(R.string.firmware_checking)
+                },
+                supporting = when (update) {
+                    is UpdateCheck.Failed -> update.error
+                    else -> stringResource(R.string.firmware_update_source)
+                },
+                icon = Icons.Outlined.SystemUpdate,
+                trailing = { if (checking) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) },
+            )
+            if (update is UpdateCheck.Available && update.notes.isNotBlank()) {
+                Text(
+                    update.notes.trim(), Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 12,
+                )
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onCheck, enabled = !checking && !busy) { Text(stringResource(R.string.action_check_updates)) }
+                if (update is UpdateCheck.Available) {
+                    Button(onClick = onInstall, enabled = !busy && !inRecovery, modifier = Modifier.padding(start = 8.dp)) {
+                        Text(stringResource(R.string.action_install))
+                    }
+                }
             }
         }
     }

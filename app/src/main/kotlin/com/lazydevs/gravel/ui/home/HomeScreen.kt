@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.Battery5Bar
 import androidx.compose.material.icons.outlined.Battery6Bar
 import androidx.compose.material.icons.outlined.BatteryFull
 import androidx.compose.material.icons.outlined.Bluetooth
+import androidx.compose.material.icons.outlined.MonitorHeart
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -51,7 +52,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -78,6 +78,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.lazydevs.gravel.R
 import com.lazydevs.gravel.ui.components.GravelTopBar
+import com.lazydevs.gravel.ui.components.InsetDivider
 import com.lazydevs.gravel.ui.components.NavRow
 import com.lazydevs.gravel.ui.components.ScreenPadding
 import com.lazydevs.gravel.ui.components.SectionHeader
@@ -100,6 +101,7 @@ fun HomeScreen(
     onManageWatches: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenFirmware: () -> Unit,
+    onOpenHealth: () -> Unit,
     onOpenDeveloper: () -> Unit,
     onOpenSource: () -> Unit,
     onGrantNotifications: () -> Unit,
@@ -111,6 +113,7 @@ fun HomeScreen(
     onGrantCalls: () -> Unit,
     onGrantWeather: () -> Unit,
     onOpenWeather: () -> Unit,
+    onOpenCalls: () -> Unit,
     appsTab: @Composable () -> Unit,
     version: String = "",
 ) {
@@ -134,11 +137,11 @@ fun HomeScreen(
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (tab) {
-                HomeTab.Watch -> WatchTab(state, onManageWatches, onOpenSettings, onOpenFirmware, onPair = onManageWatches)
+                HomeTab.Watch -> WatchTab(state, onManageWatches, onOpenSettings, onOpenFirmware, onOpenHealth, onPair = onManageWatches)
                 HomeTab.Apps -> appsTab()
                 HomeTab.Phone -> PhoneTab(
                     state, onGrantNotifications, onManageNotifications, onSendTestNotification,
-                    onGrantCalendar, onManageCalendar, onEnableDictation, onGrantCalls, onGrantWeather, onOpenWeather,
+                    onGrantCalendar, onManageCalendar, onEnableDictation, onGrantCalls, onGrantWeather, onOpenWeather, onOpenCalls,
                 )
                 HomeTab.More -> MoreTab(version, onOpenDeveloper, onOpenSource)
             }
@@ -147,7 +150,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun WatchTab(state: HomeState, onManage: () -> Unit, onSettings: () -> Unit, onFirmware: () -> Unit, onPair: () -> Unit) {
+private fun WatchTab(state: HomeState, onManage: () -> Unit, onSettings: () -> Unit, onFirmware: () -> Unit, onHealth: () -> Unit, onPair: () -> Unit) {
     val connected = state.watch is WatchStatus.Connected
     LazyColumn(Modifier.fillMaxSize(), contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { WatchHero(state.watch, onPair) }
@@ -163,6 +166,9 @@ private fun WatchTab(state: HomeState, onManage: () -> Unit, onSettings: () -> U
                         InsetDivider()
                         NavRow(stringResource(R.string.action_firmware), onFirmware, icon = Icons.Outlined.SystemUpdate,
                             supporting = stringResource(R.string.home_firmware_hint), enabled = connected)
+                        InsetDivider()
+                        NavRow(stringResource(R.string.home_health), onHealth, icon = Icons.Outlined.MonitorHeart,
+                            supporting = stringResource(R.string.home_health_hint))
                     }
                 }
             }
@@ -182,6 +188,7 @@ private fun PhoneTab(
     onGrantCalls: () -> Unit,
     onGrantWeather: () -> Unit,
     onOpenWeather: () -> Unit,
+    onOpenCalls: () -> Unit,
 ) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = ScreenPadding) {
         item {
@@ -221,8 +228,9 @@ private fun PhoneTab(
                         title = stringResource(R.string.capability_calls_title),
                         granted = state.callsGranted,
                         offText = stringResource(R.string.capability_calls_description),
-                        onText = stringResource(R.string.capability_granted),
+                        onText = stringResource(R.string.capability_calls_granted_hint),
                         onGrant = onGrantCalls,
+                        onOpen = onOpenCalls,
                     )
                     InsetDivider()
                     CapabilityRow(
@@ -281,8 +289,6 @@ private fun MoreTab(version: String, onOpenDeveloper: () -> Unit, onOpenSource: 
     }
 }
 
-@Composable
-private fun InsetDivider() = HorizontalDivider(Modifier.padding(start = 56.dp))
 
 @Composable
 private fun WatchHero(status: WatchStatus, onPair: () -> Unit) {
@@ -471,9 +477,9 @@ private fun CapabilityRow(
 private fun HomeScreenPreviewConnected() = GravelTheme {
     HomeScreen(
         state = HomeState(WatchStatus.Connected(listOf("Pebble 7DA1"), battery = 72), notificationsGranted = true),
-        onManageWatches = {}, onOpenSettings = {}, onOpenFirmware = {}, onOpenDeveloper = {}, onOpenSource = {},
+        onManageWatches = {}, onOpenSettings = {}, onOpenFirmware = {}, onOpenHealth = {}, onOpenDeveloper = {}, onOpenSource = {},
         onGrantNotifications = {}, onManageNotifications = {}, onSendTestNotification = {}, onGrantCalendar = {}, onManageCalendar = {},
-        onEnableDictation = {}, onGrantCalls = {}, onGrantWeather = {}, onOpenWeather = {}, appsTab = {}, version = "0.1.0",
+        onEnableDictation = {}, onGrantCalls = {}, onGrantWeather = {}, onOpenWeather = {}, onOpenCalls = {}, appsTab = {}, version = "0.1.0",
     )
 }
 
@@ -482,8 +488,8 @@ private fun HomeScreenPreviewConnected() = GravelTheme {
 private fun HomeScreenPreviewWelcome() = GravelTheme {
     HomeScreen(
         state = HomeState(),
-        onManageWatches = {}, onOpenSettings = {}, onOpenFirmware = {}, onOpenDeveloper = {}, onOpenSource = {},
+        onManageWatches = {}, onOpenSettings = {}, onOpenFirmware = {}, onOpenHealth = {}, onOpenDeveloper = {}, onOpenSource = {},
         onGrantNotifications = {}, onManageNotifications = {}, onSendTestNotification = {}, onGrantCalendar = {}, onManageCalendar = {},
-        onEnableDictation = {}, onGrantCalls = {}, onGrantWeather = {}, onOpenWeather = {}, appsTab = {},
+        onEnableDictation = {}, onGrantCalls = {}, onGrantWeather = {}, onOpenWeather = {}, onOpenCalls = {}, appsTab = {},
     )
 }

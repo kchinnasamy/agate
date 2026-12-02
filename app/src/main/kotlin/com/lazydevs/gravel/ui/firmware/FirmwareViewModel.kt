@@ -16,17 +16,27 @@ data class FirmwareUiState(
     val firmware: FirmwareState = FirmwareState(),
     /** A .pbz the user picked, awaiting confirmation. */
     val pending: File? = null,
+    /** The online update is awaiting confirmation. */
+    val pendingUpdate: Boolean = false,
     val message: String? = null,
 )
 
 class FirmwareViewModel(private val repository: FirmwareRepository) : ViewModel() {
 
     private val pending = MutableStateFlow<File?>(null)
+    private val pendingUpdate = MutableStateFlow(false)
     private val message = MutableStateFlow<String?>(null)
 
-    val state: StateFlow<FirmwareUiState> = combine(repository.state, pending, message) { fw, p, m ->
-        FirmwareUiState(firmware = fw, pending = p, message = m)
+    val state: StateFlow<FirmwareUiState> = combine(repository.state, pending, pendingUpdate, message) { fw, p, u, m ->
+        FirmwareUiState(firmware = fw, pending = p, pendingUpdate = u, message = m)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FirmwareUiState())
+
+    fun checkForUpdate() {
+        viewModelScope.launch { repository.checkForUpdate() }
+    }
+
+    /** The user tapped Install on the online update; ask for confirmation first. */
+    fun requestUpdate() { pendingUpdate.value = true }
 
     /** Offer a picked file for confirmation; anything that is not a .pbz is refused with a message. */
     fun offer(file: File?, unreadable: String, notPbz: String) {
@@ -42,10 +52,15 @@ class FirmwareViewModel(private val repository: FirmwareRepository) : ViewModel(
         viewModelScope.launch { offer(source(), unreadable, notPbz) }
     }
 
-    fun cancel() { pending.value = null }
+    fun cancel() { pending.value = null; pendingUpdate.value = false }
 
-    /** The user confirmed the warning dialog. */
+    /** The user confirmed the warning dialog, for either a picked file or the online update. */
     fun confirmInstall() {
+        if (pendingUpdate.value) {
+            pendingUpdate.value = false
+            viewModelScope.launch { repository.installUpdate() }
+            return
+        }
         val file = pending.value ?: return
         pending.value = null
         viewModelScope.launch { repository.install(file) }

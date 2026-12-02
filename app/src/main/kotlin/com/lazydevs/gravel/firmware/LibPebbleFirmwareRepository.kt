@@ -3,6 +3,8 @@ package com.lazydevs.gravel.firmware
 import com.lazydevs.gravel.core.GravelConnection
 import io.rebble.libpebblecommon.connection.CommonConnectedDevice
 import io.rebble.libpebblecommon.connection.ConnectedPebbleDeviceInRecovery
+import io.rebble.libpebblecommon.connection.FirmwareUpdateCheckResult
+import io.rebble.libpebblecommon.connection.FirmwareUpdateCheckState
 import io.rebble.libpebblecommon.connection.endpointmanager.FirmwareUpdateTrigger
 import io.rebble.libpebblecommon.connection.endpointmanager.FirmwareUpdater.FirmwareUpdateStatus
 import kotlinx.coroutines.flow.Flow
@@ -22,6 +24,7 @@ class LibPebbleFirmwareRepository(private val connection: GravelConnection) : Fi
             watchName = watch.displayName(),
             version = watch.watchInfo.runningFwVersion.stringVersion,
             inRecovery = watch is ConnectedPebbleDeviceInRecovery,
+            update = watch.firmwareUpdateAvailable.toCheck(),
         )
         when (val s = watch.firmwareUpdateState) {
             is FirmwareUpdateStatus.InProgress -> s.progress.map { base.copy(status = FwStatus.InProgress(it)) }
@@ -30,9 +33,21 @@ class LibPebbleFirmwareRepository(private val connection: GravelConnection) : Fi
     }
 
     override suspend fun install(pbz: File) {
-        val watch = connection.devices.first().filterIsInstance<CommonConnectedDevice>().firstOrNull() ?: return
-        watch.sideloadFirmware(Path(pbz.absolutePath), FirmwareUpdateTrigger.Sideload)
+        connectedWatch()?.sideloadFirmware(Path(pbz.absolutePath), FirmwareUpdateTrigger.Sideload)
     }
+
+    override suspend fun checkForUpdate() {
+        connectedWatch()?.checkforFirmwareUpdate(force = true)
+    }
+
+    override suspend fun installUpdate() {
+        val watch = connectedWatch() ?: return
+        val found = watch.firmwareUpdateAvailable.result as? FirmwareUpdateCheckResult.FoundUpdate ?: return
+        watch.updateFirmware(found, FirmwareUpdateTrigger.Ui)
+    }
+
+    private suspend fun connectedWatch(): CommonConnectedDevice? =
+        connection.devices.first().filterIsInstance<CommonConnectedDevice>().firstOrNull()
 }
 
 private fun FirmwareUpdateStatus.toStatus(): FwStatus = when (this) {
@@ -41,4 +56,14 @@ private fun FirmwareUpdateStatus.toStatus(): FwStatus = when (this) {
     is FirmwareUpdateStatus.WaitingToStart -> FwStatus.Starting
     is FirmwareUpdateStatus.InProgress -> FwStatus.InProgress(progress.value)
     is FirmwareUpdateStatus.WaitingForReboot -> FwStatus.WaitingForReboot
+}
+
+private fun FirmwareUpdateCheckState.toCheck(): UpdateCheck = when {
+    checkingForUpdates -> UpdateCheck.Checking
+    else -> when (val r = result) {
+        null -> UpdateCheck.Unknown
+        is FirmwareUpdateCheckResult.FoundNoUpdate -> UpdateCheck.UpToDate
+        is FirmwareUpdateCheckResult.FoundUpdate -> UpdateCheck.Available(r.version.stringVersion, r.notes)
+        is FirmwareUpdateCheckResult.UpdateCheckFailed -> UpdateCheck.Failed(r.error)
+    }
 }

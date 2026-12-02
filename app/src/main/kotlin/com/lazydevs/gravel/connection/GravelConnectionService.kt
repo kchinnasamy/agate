@@ -44,6 +44,7 @@ class GravelConnectionService : LifecycleService() {
             // libpebble3 reconnects paired watches by itself; scanning/pairing is a user action.
             graph.companionLink.observePresence()
             graph.weatherRepository.start(lifecycleScope)
+            graph.healthRepository.start(lifecycleScope)
             lifecycleScope.launch {
                 combine(conn.watches, graph.voiceStatus.isActive) { watches, voiceActive ->
                     connectionNotificationText(watches, dictationWanted = graph.voiceStatus.isWanted, dictationActive = voiceActive)

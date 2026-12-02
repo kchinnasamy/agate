@@ -7,7 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-enum class PebbleFileKind(val extension: String) { Pbw(".pbw"), Pbz(".pbz") }
+enum class PebbleFileKind(val extension: String) { Pbw(".pbw"), Pbz(".pbz"), Pbl(".pbl") }
 
 /** Copies a .pbw/.pbz shared with us (content URI) into our cache so libpebble3 can read it by path. */
 class PbwFiles(private val context: Context) {

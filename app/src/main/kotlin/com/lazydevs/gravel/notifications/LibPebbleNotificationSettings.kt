@@ -3,6 +3,10 @@ package com.lazydevs.gravel.notifications
 import io.rebble.libpebblecommon.NotificationConfig
 import io.rebble.libpebblecommon.connection.LibPebble
 import io.rebble.libpebblecommon.connection.NotificationApps
+import io.rebble.libpebblecommon.database.entity.MatchField
+import io.rebble.libpebblecommon.database.entity.MatchType
+import io.rebble.libpebblecommon.database.entity.NotificationRuleEntity
+import io.rebble.libpebblecommon.database.entity.TargetType
 import io.rebble.libpebblecommon.database.entity.MuteState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -21,6 +25,11 @@ class LibPebbleNotificationSettings(
             sendNotifications = it.notificationConfig.sendNotifications,
             respectDoNotDisturb = it.notificationConfig.respectDoNotDisturb,
             skipProgress = it.notificationConfig.skipProgressNotifications,
+            quickReplies = it.notificationConfig.cannedResponses,
+            muteSoundsWhenConnected = it.notificationConfig.mutePhoneNotificationSoundsWhenConnected,
+            sendImages = it.notificationConfig.sendNotificationImages,
+            androidVibePatterns = it.notificationConfig.useAndroidVibePatterns,
+            newAppsEnabled = it.notificationConfig.defaultAppsToEnabled,
         )
     }
 
@@ -67,6 +76,35 @@ class LibPebbleNotificationSettings(
 
     override fun setSendImages(packageName: String, send: Boolean) =
         notificationApps.updateNotificationAppSendImages(packageName, send)
+
+    override fun setMuteSoundsWhenConnected(mute: Boolean) = updateConfig { copy(mutePhoneNotificationSoundsWhenConnected = mute) }
+    override fun setSendImages(send: Boolean) = updateConfig { copy(sendNotificationImages = send) }
+    override fun setAndroidVibePatterns(use: Boolean) = updateConfig { copy(useAndroidVibePatterns = use) }
+    override fun setNewAppsEnabled(enabled: Boolean) = updateConfig { copy(defaultAppsToEnabled = enabled) }
+
+    override fun setQuickReplies(replies: List<String>) =
+        updateConfig { copy(cannedResponses = replies.map { it.trim() }.filter { it.isNotEmpty() }) }
+
+    override fun rules(packageName: String): Flow<List<MuteRule>> =
+        notificationApps.notificationRulesForApp(packageName).map { list ->
+            list.map { MuteRule(it.id, it.pattern, it.matchField.toField(), it.matchType == MatchType.Regex, it.caseSensitive) }
+        }
+
+    override fun addRule(packageName: String, rule: MuteRule) = notificationApps.upsertNotificationRule(rule.toEntity(packageName))
+
+    override fun deleteRule(packageName: String, rule: MuteRule) = notificationApps.deleteNotificationRule(rule.toEntity(packageName))
+
+    private fun MuteRule.toEntity(packageName: String) = NotificationRuleEntity(
+        id = id,
+        targetType = TargetType.App,
+        target = packageName,
+        matchType = if (regex) MatchType.Regex else MatchType.Text,
+        matchField = when (field) { RuleField.Both -> MatchField.Both; RuleField.Title -> MatchField.Title; RuleField.Body -> MatchField.Body },
+        pattern = pattern,
+        caseSensitive = caseSensitive,
+    )
+
+    private fun MatchField.toField() = when (this) { MatchField.Both -> RuleField.Both; MatchField.Title -> RuleField.Title; MatchField.Body -> RuleField.Body }
 
     private fun Boolean.toMuteState() = if (this) MuteState.Never else MuteState.Always
 

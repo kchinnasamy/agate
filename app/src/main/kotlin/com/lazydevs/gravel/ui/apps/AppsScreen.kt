@@ -39,6 +39,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.material.icons.outlined.ArrowDownward
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.lazydevs.gravel.ui.components.InsetDivider
+import com.lazydevs.gravel.ui.components.SwitchRow
+import androidx.compose.material.icons.outlined.Update
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.res.pluralStringResource
 import com.lazydevs.gravel.R
 import com.lazydevs.gravel.apps.LockerAppKind
 import com.lazydevs.gravel.apps.LockerAppRow
@@ -75,8 +87,15 @@ fun AppsContent(
     modifier: Modifier = Modifier,
     /** When given, the list opens with a row that leads to the store. */
     onOpenStore: (() -> Unit)? = null,
+    onOpenOptions: (() -> Unit)? = null,
+    onMove: (id: String, delta: Int) -> Unit = { _, _ -> },
+    onConfirmReview: (Map<String, Boolean>) -> Unit = {},
+    onCancelReview: () -> Unit = {},
+    onCheckUpdates: (() -> Unit)? = null,
+    onUpdate: (id: String) -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
+    state.review?.let { pending -> PermissionReviewDialog(pending, onConfirm = onConfirmReview, onDismiss = onCancelReview) }
     LaunchedEffect(state.message) {
         state.message?.let { snackbar.showSnackbar(it); onMessageShown() }
     }
@@ -110,12 +129,40 @@ fun AppsContent(
             item {
                 if (onOpenStore != null) {
                     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        NavRow(
-                            headline = stringResource(R.string.store_browse_title),
-                            supporting = stringResource(R.string.store_browse_hint),
-                            icon = Icons.Outlined.Storefront,
-                            onClick = onOpenStore,
-                        )
+                        Column {
+                            NavRow(
+                                headline = stringResource(R.string.store_browse_title),
+                                supporting = stringResource(R.string.store_browse_hint),
+                                icon = Icons.Outlined.Storefront,
+                                onClick = onOpenStore,
+                            )
+                            if (onCheckUpdates != null) {
+                                InsetDivider()
+                                val upd = state.updates
+                                SettingRow(
+                                    headline = stringResource(R.string.apps_check_updates),
+                                    supporting = when {
+                                        upd.checking -> stringResource(R.string.apps_checking_updates)
+                                        !upd.checked -> stringResource(R.string.apps_check_updates_hint)
+                                        upd.available.isEmpty() -> stringResource(R.string.apps_up_to_date)
+                                        else -> pluralStringResource(R.plurals.apps_updates_available, upd.available.size, upd.available.size)
+                                    },
+                                    icon = Icons.Outlined.Update,
+                                    enabled = !upd.checking,
+                                    onClick = onCheckUpdates,
+                                    trailing = { if (upd.checking) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) },
+                                )
+                            }
+                            if (onOpenOptions != null) {
+                                InsetDivider()
+                                NavRow(
+                                    headline = stringResource(R.string.app_options_title),
+                                    supporting = stringResource(R.string.app_options_summary),
+                                    icon = Icons.Outlined.Tune,
+                                    onClick = onOpenOptions,
+                                )
+                            }
+                        }
                     }
                 } else {
                     SettingRow(
@@ -125,8 +172,8 @@ fun AppsContent(
                     )
                 }
             }
-            section(facesTitle, state.watchfaces, onLaunch, onConfigure) { removeTarget = it }
-            section(appsTitle, state.watchapps, onLaunch, onConfigure) { removeTarget = it }
+            section(facesTitle, state.watchfaces, state.updates.available, onLaunch, onConfigure, onMove, onUpdate) { removeTarget = it }
+            section(appsTitle, state.watchapps, state.updates.available, onLaunch, onConfigure, onMove, onUpdate) { removeTarget = it }
             if (!state.loading && state.apps.isEmpty()) {
                 item { Hint(stringResource(R.string.apps_empty)) }
             }
@@ -138,8 +185,11 @@ fun AppsContent(
 private fun LazyListScope.section(
     title: String,
     rows: List<LockerAppRow>,
+    updates: Map<String, com.lazydevs.gravel.store.StoreApp>,
     onLaunch: (String) -> Unit,
     onConfigure: (String, String) -> Unit,
+    onMove: (String, Int) -> Unit,
+    onUpdate: (String) -> Unit,
     onAskRemove: (String) -> Unit,
 ) {
     if (rows.isEmpty()) return
@@ -147,12 +197,14 @@ private fun LazyListScope.section(
     items(rows.size, key = { rows[it].id }) { i ->
         val app = rows[i]
         var menu by remember { mutableStateOf(false) }
+        val update = updates[app.id]
         SettingRow(
             headline = app.title,
             supporting = listOfNotNull(
                 app.developer.takeIf { it.isNotBlank() },
                 app.version,
                 if (app.sideloaded) stringResource(R.string.apps_sideloaded) else null,
+                update?.version?.let { stringResource(R.string.apps_update_to, it) },
             ).joinToString(" · ").ifEmpty { null },
             leading = { LetterTile(app.title) },
             onClick = { onLaunch(app.id) },
@@ -172,6 +224,27 @@ private fun LazyListScope.section(
                                 text = { Text(stringResource(R.string.action_settings)) },
                                 leadingIcon = { Icon(Icons.Outlined.Settings, contentDescription = null) },
                                 onClick = { menu = false; onConfigure(app.id, app.title) },
+                            )
+                        }
+                        if (update != null) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.action_update)) },
+                                leadingIcon = { Icon(Icons.Outlined.Update, contentDescription = null) },
+                                onClick = { menu = false; onUpdate(app.id) },
+                            )
+                        }
+                        if (i > 0) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.action_move_up)) },
+                                leadingIcon = { Icon(Icons.Outlined.ArrowUpward, contentDescription = null) },
+                                onClick = { menu = false; onMove(app.id, -1) },
+                            )
+                        }
+                        if (i < rows.lastIndex) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.action_move_down)) },
+                                leadingIcon = { Icon(Icons.Outlined.ArrowDownward, contentDescription = null) },
+                                onClick = { menu = false; onMove(app.id, 1) },
                             )
                         }
                         if (!app.system) {
@@ -201,4 +274,49 @@ private fun AppsScreenPreview() = GravelTheme {
         ),
         onBack = {}, onLaunch = {}, onRemove = { _, _ -> }, onConfigure = { _, _ -> }, onMessageShown = {},
     )
+}
+
+/** Asks about the permissions a sideloaded app declares; pre-granted ones start on. */
+@Composable
+private fun PermissionReviewDialog(pending: PendingInstall, onConfirm: (Map<String, Boolean>) -> Unit, onDismiss: () -> Unit) {
+    val answers = remember(pending) { mutableStateMapOf<String, Boolean>().apply { pending.asks.forEach { put(it.key, it.preGranted || it.required) } } }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.apps_permissions_title, pending.file.name)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.apps_permissions_text), style = MaterialTheme.typography.bodyMedium)
+                pending.asks.forEach { ask ->
+                    SwitchRow(
+                        headline = permissionLabel(ask.key),
+                        supporting = listOfNotNull(ask.reason, if (ask.required) stringResource(R.string.apps_permission_required) else null).joinToString(" · ").ifEmpty { null },
+                        checked = answers[ask.key] == true,
+                        onCheckedChange = { answers[ask.key] = it },
+                    )
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onConfirm(answers.toMap()) }) { Text(stringResource(R.string.action_install)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+@Composable
+private fun permissionLabel(key: String): String = when (key) {
+    "Internet", "GlobalInternet" -> stringResource(R.string.perm_internet)
+    "LocalNetwork" -> stringResource(R.string.perm_local_network)
+    "Location" -> stringResource(R.string.perm_location)
+    "WatchMicrophone" -> stringResource(R.string.perm_microphone)
+    "Health" -> stringResource(R.string.perm_health)
+    "Notifications", "ShowNotifications" -> stringResource(R.string.perm_notifications)
+    "Calendar" -> stringResource(R.string.perm_calendar)
+    "Contacts" -> stringResource(R.string.perm_contacts)
+    "Timeline" -> stringResource(R.string.perm_timeline)
+    "ReadWatchSettings", "WriteWatchSettings" -> stringResource(R.string.perm_watch_settings)
+    "ReadMusic", "ControlMusic" -> stringResource(R.string.perm_music)
+    "ReadApps", "LaunchApps" -> stringResource(R.string.perm_apps)
+    "FindMyPhone" -> stringResource(R.string.perm_find_phone)
+    "ReadFiles", "WriteFiles" -> stringResource(R.string.perm_files)
+    "LegacyPebbleKit", "PebbleKit2" -> stringResource(R.string.perm_companion)
+    else -> key
 }

@@ -81,7 +81,9 @@ class AndroidWeatherRepository(
 
     override suspend fun refresh(): Boolean = refreshLock.withLock {
         if (!access.isGranted) return fail(WeatherError.NoPermission)
-        _state.update { it.copy(refreshing = true, error = null) }
+        val networkOff = context.getSystemService(LocationManager::class.java)
+            ?.let { lm -> runCatching { !lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) }.getOrDefault(false) } ?: false
+        _state.update { it.copy(refreshing = true, error = null, networkLocationOff = networkOff) }
         val location = currentLocation() ?: return fail(WeatherError.NoLocation)
         val fahrenheit = useFahrenheit()
         val forecast = try {

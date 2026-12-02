@@ -14,6 +14,8 @@ data class WeatherState(
     val lastUpdated: Long? = null,
     val refreshing: Boolean = false,
     val error: WeatherError? = null,
+    /** The phone's network location provider is off; fixes may fail indoors. */
+    val networkLocationOff: Boolean = false,
 )
 
 enum class WeatherError { NoPermission, NoLocation, Network, Provider }

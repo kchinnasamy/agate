@@ -15,7 +15,12 @@ data class LockerAppRow(
     val system: Boolean,
     /** Has a settings page (static, or served by its PebbleKit JS via showConfiguration). */
     val configurable: Boolean = false,
+    /** Position among apps of the same kind on the watch. */
+    val order: Int = 0,
 )
+
+/** One permission a sideloaded app asks for; [required] when the developer marked it so. */
+data class PermissionAsk(val key: String, val reason: String?, val required: Boolean, val preGranted: Boolean)
 
 sealed interface ConfigPage {
     data class Url(val url: String) : ConfigPage
@@ -31,9 +36,15 @@ sealed interface InstallResult {
 interface LockerRepository {
     val apps: Flow<List<LockerAppRow>>
 
-    suspend fun install(pbw: File): InstallResult
+    suspend fun install(pbw: File, granted: Map<String, Boolean> = emptyMap()): InstallResult
+
+    /** Permissions to confirm before installing; empty when the app asks for none. */
+    suspend fun review(pbw: File): List<PermissionAsk>
     suspend fun launch(id: String)
     suspend fun remove(id: String): Boolean
+
+    /** Moves the app to [order] among apps of its kind; neighbours shift to make room. */
+    suspend fun setOrder(id: String, order: Int)
 
     /** Opens the app on the watch if needed and asks it for its settings page. */
     suspend fun configurationPage(id: String): ConfigPage

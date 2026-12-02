@@ -26,12 +26,20 @@ class LibPebbleLockerRepository(
         locker.getLocker(AppType.Watchapp, null, Int.MAX_VALUE),
     ) { faces, apps -> (faces + apps).map { it.toRow() } }
 
-    override suspend fun install(pbw: File): InstallResult = try {
-        if (locker.sideloadApp(Path(pbw.absolutePath))) InstallResult.Installed
+    override suspend fun install(pbw: File, granted: Map<String, Boolean>): InstallResult = try {
+        if (locker.sideloadApp(Path(pbw.absolutePath), granted = granted)) InstallResult.Installed
         else InstallResult.Failed("libpebble3 rejected the file")
     } catch (e: Exception) {
         InstallResult.Failed(e.message ?: e.javaClass.simpleName)
     }
+
+    override suspend fun review(pbw: File): List<PermissionAsk> {
+        val review = runCatching { locker.reviewSideload(Path(pbw.absolutePath)) }.getOrNull() ?: return emptyList()
+        return review.toReview.map { PermissionAsk(it, review.reasonFor(it), review.isRequired(it), preGranted = false) } +
+            review.automatic.map { PermissionAsk(it, review.reasonFor(it), review.isRequired(it), preGranted = true) }
+    }
+
+    override suspend fun setOrder(id: String, order: Int) = locker.setAppOrder(Uuid.parse(id), order)
 
     override suspend fun launch(id: String) {
         connection.devices.first().filterIsInstance<ConnectedPebbleDevice>().firstOrNull()?.launchApp(Uuid.parse(id))
@@ -81,4 +89,5 @@ private fun LockerWrapper.toRow() = LockerAppRow(
     sideloaded = (this as? LockerWrapper.NormalApp)?.sideloaded == true,
     system = this is LockerWrapper.SystemApp,
     configurable = (this as? LockerWrapper.NormalApp)?.configurable == true,
+    order = properties.order,
 )

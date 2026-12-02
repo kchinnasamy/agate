@@ -1,10 +1,12 @@
 package com.lazydevs.gravel.ui.calendar
 
+import com.lazydevs.gravel.calendar.CalendarOptions
 import com.lazydevs.gravel.calendar.CalendarRow
 
 data class CalendarState(
     val loading: Boolean = true,
     val reminders: Boolean = true,
+    val options: CalendarOptions = CalendarOptions(),
     val accounts: List<CalendarAccount> = emptyList(),
 )
 

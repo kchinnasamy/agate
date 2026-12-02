@@ -12,16 +12,26 @@ microPebble and the Core Devices app play, built as a minimal FOSS alternative.
 
 ## What it does
 
-- Connects to a bonded Pebble over BLE (via [libpebble3](https://github.com/pebble-dev/libpebblecommon)).
-- Keeps the connection alive in the background through a foreground service.
-- Exposes the PebbleKit2 server so any PebbleKit2 client app works.
-- Can sideload watchapps over its own connection.
-- Routes watch dictation to a transcription provider.
+Everything a Pebble companion normally needs, with no account and no cloud of its own:
+
+- **Connection**: pairs over BLE, stays connected from a foreground service, reconnects after
+  reboots, and exposes the PebbleKit2 server so other Pebble apps ride the same link.
+- **Notifications**: per-app and per-channel control, quick replies, per-app mute rules
+  (text or regex), contact mute/priority, progress-bar filtering, Do Not Disturb.
+- **Calls, calendar, music, weather**: call alerts and answer/decline, timeline events with
+  reminders, music control, and a keyless Open-Meteo forecast for the watch's Weather app.
+- **Health**: steps, sleep and heart rate synced from the watch, with the profile the watch
+  uses for its estimates.
+- **Apps**: browse and install from the public Core Devices and Rebble store feeds, sideload
+  `.pbw` files, reorder, check for updates, export and restore the app list.
+- **Watch**: all synced watch settings, custom vibration patterns, language packs, and firmware
+  updates straight from the PebbleOS releases on GitHub (or a `.pbz` you provide).
+- **Dictation** through whichever speech recognizer the phone uses by default.
 
 ## Status
 
-Early. The connection, background service, app sideload, and dictation plumbing are proven
-(feasibility-validated on hardware); the UI and release packaging are in progress.
+Feature-complete for daily use; device-tested on a Pixel with a Core Time 2. Signed release
+builds come from the GitHub Actions workflow on version tags.
 
 ## Building (development)
 

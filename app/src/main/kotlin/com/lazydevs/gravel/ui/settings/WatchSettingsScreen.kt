@@ -44,6 +44,7 @@ import com.lazydevs.gravel.ui.components.ChoiceItem
 import com.lazydevs.gravel.ui.components.GravelTopBar
 import com.lazydevs.gravel.ui.components.Hint
 import com.lazydevs.gravel.ui.components.SectionHeader
+import com.lazydevs.gravel.ui.components.NavRow
 import com.lazydevs.gravel.ui.components.SettingRow
 import com.lazydevs.gravel.ui.components.SwitchRow
 
@@ -81,6 +82,8 @@ fun WatchSettingsScreen(
     onColor: (String, UInt) -> Unit,
     onNotificationVibe: (String?) -> Unit,
     onCalendarVibe: (String?) -> Unit,
+    onOpenVibePatterns: () -> Unit = {},
+    onOpenLanguage: () -> Unit = {},
 ) {
     var dialogFor by rememberSaveable { mutableStateOf<String?>(null) }
     val defaultLabel = stringResource(R.string.watch_settings_vibe_default)
@@ -113,6 +116,14 @@ fun WatchSettingsScreen(
                     onClick = { dialogFor = VIBE_CALENDAR },
                 )
             }
+            item {
+                NavRow(
+                    stringResource(R.string.vibe_patterns_title), onOpenVibePatterns,
+                    supporting = stringResource(R.string.vibe_patterns_summary, state.vibes.details.size, state.vibes.details.count { !it.bundled }),
+                )
+            }
+            item { SectionHeader(stringResource(R.string.language_title)) }
+            item { NavRow(stringResource(R.string.language_packs), onOpenLanguage, supporting = stringResource(R.string.language_summary)) }
             PrefGroup.entries.forEach { group ->
                 val rows = grouped[group] ?: return@forEach
                 item(key = "group:$group") { SectionHeader(stringResource(group.title)) }

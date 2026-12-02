@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.EventBusy
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -38,15 +41,47 @@ fun CalendarScreen(
     onBack: () -> Unit,
     onRemindersChange: (Boolean) -> Unit,
     onCalendarEnabledChange: (id: Int, enabled: Boolean) -> Unit,
+    onPinsChange: (Boolean) -> Unit = {},
+    onShowDeclinedChange: (Boolean) -> Unit = {},
+    onPinColorsChange: (Boolean) -> Unit = {},
 ) {
     Scaffold(topBar = { GravelTopBar(stringResource(R.string.calendar_title), onBack) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
                 SwitchRow(
+                    headline = stringResource(R.string.calendar_pins),
+                    supporting = stringResource(R.string.calendar_pins_hint),
+                    icon = Icons.Outlined.Event,
+                    checked = state.options.pins,
+                    onCheckedChange = onPinsChange,
+                )
+            }
+            item {
+                SwitchRow(
                     headline = stringResource(R.string.calendar_reminders),
                     icon = Icons.Outlined.NotificationsActive,
                     checked = state.reminders,
+                    enabled = state.options.pins,
                     onCheckedChange = onRemindersChange,
+                )
+            }
+            item {
+                SwitchRow(
+                    headline = stringResource(R.string.calendar_declined),
+                    icon = Icons.Outlined.EventBusy,
+                    checked = state.options.showDeclined,
+                    enabled = state.options.pins,
+                    onCheckedChange = onShowDeclinedChange,
+                )
+            }
+            item {
+                SwitchRow(
+                    headline = stringResource(R.string.calendar_colors),
+                    supporting = stringResource(R.string.calendar_colors_hint),
+                    icon = Icons.Outlined.Palette,
+                    checked = state.options.pinColors,
+                    enabled = state.options.pins,
+                    onCheckedChange = onPinColorsChange,
                 )
             }
             when {

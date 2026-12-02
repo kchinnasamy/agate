@@ -9,7 +9,12 @@ import io.rebble.libpebblecommon.voice.TranscriptionProvider
  * [TranscriptionProvider] (e.g. SystemSpeechTranscriber) to enable watch dictation; without one,
  * dictation sessions are accepted but discarded.
  */
-fun GravelConnection(context: Context, transcription: TranscriptionProvider? = null): GravelConnection {
+fun GravelConnection(
+    context: Context,
+    transcription: TranscriptionProvider? = null,
+    firmwareUpdates: FirmwareUpdateSource? = null,
+): GravelConnection {
     val appContext = AppContext(context.applicationContext)
-    return if (transcription == null) GravelConnection(appContext) else GravelConnection(appContext, transcription)
+    return if (transcription == null) GravelConnection(appContext, firmwareUpdates = firmwareUpdates)
+    else GravelConnection(appContext, transcription, firmwareUpdates)
 }

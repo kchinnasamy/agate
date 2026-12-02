@@ -74,6 +74,9 @@ fun WeatherScreen(state: WeatherState, onBack: () -> Unit, onEnabledChange: (Boo
                     color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium,
                 )
             }
+            if (state.networkLocationOff) {
+                Hint(stringResource(R.string.weather_network_location_off), Modifier.padding(horizontal = 0.dp))
+            }
             Card(Modifier.fillMaxWidth()) {
                 SwitchRow(
                     headline = stringResource(R.string.weather_send),

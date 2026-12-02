@@ -39,6 +39,8 @@ data class StoreApp(
     val category: String,
     /** Direct .pbw download; only present on full records, not search hits. */
     val pbwUrl: String?,
+    /** Version of the latest release, when the feed includes it. */
+    val version: String? = null,
     /** Watch platform codenames the store says it supports. Empty means unknown. */
     val platforms: Set<String>,
 )

@@ -30,6 +30,7 @@ class LibPebbleWatchSettingsRepository(
             patterns = patterns.map { it.name },
             notification = config.notificationConfig.overrideDefaultVibePattern,
             calendar = config.watchConfig.overrideCalendarVibePattern,
+            details = patterns.map { VibePatternRow(it.name, it.pattern, it.bundled) },
         )
     }
 
@@ -60,6 +61,10 @@ class LibPebbleWatchSettingsRepository(
         val c = libPebble.config.value
         libPebble.updateConfig(c.copy(watchConfig = c.watchConfig.copy(overrideCalendarVibePattern = pattern)))
     }
+
+    override fun addVibePattern(name: String, timings: List<Long>) = vibrations.addCustomVibePattern(name, timings)
+
+    override fun deleteVibePattern(name: String) = vibrations.deleteCustomPattern(name)
 }
 
 @Suppress("UNCHECKED_CAST")

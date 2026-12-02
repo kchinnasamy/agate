@@ -18,8 +18,31 @@ data class ChoiceOption(val code: Int, val label: String)
 /** A named 24-bit RGB colour (0xRRGGBB). */
 data class ColorPreset(val rgb: UInt, val label: String)
 
+/** One vibration pattern: alternating vibrate/pause durations in milliseconds. */
+data class VibePatternRow(val name: String, val timings: List<Long>, val bundled: Boolean)
+
 /** Vibration pattern overrides kept in libpebble3's config; null means the watch default. */
-data class VibeOverrides(val patterns: List<String>, val notification: String?, val calendar: String?)
+data class VibeOverrides(
+    val patterns: List<String>,
+    val notification: String?,
+    val calendar: String?,
+    val details: List<VibePatternRow> = emptyList(),
+)
+
+/** Parses and formats the "200, 75, 200" notation the pattern editor uses. */
+object VibeTimings {
+    const val MAX_STEPS = 20
+    const val MAX_STEP_MS = 10_000L
+
+    fun parse(text: String): List<Long>? {
+        val parts = text.split(',', ' ', ';', '·').map { it.trim() }.filter { it.isNotEmpty() }
+        if (parts.isEmpty() || parts.size > MAX_STEPS) return null
+        val values = parts.map { it.toLongOrNull() ?: return null }
+        return if (values.all { it in 1..MAX_STEP_MS }) values else null
+    }
+
+    fun format(timings: List<Long>): String = timings.joinToString(", ")
+}
 
 /** Settings synced to the watch, free of library types. */
 interface WatchSettingsRepository {
@@ -32,4 +55,6 @@ interface WatchSettingsRepository {
     fun setColor(id: String, rgb: UInt)
     fun setNotificationVibe(pattern: String?)
     fun setCalendarVibe(pattern: String?)
+    fun addVibePattern(name: String, timings: List<Long>)
+    fun deleteVibePattern(name: String)
 }

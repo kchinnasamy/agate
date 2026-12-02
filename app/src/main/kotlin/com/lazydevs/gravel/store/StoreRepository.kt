@@ -14,6 +14,8 @@ interface StoreRepository {
     suspend fun page(url: String): StorePage
     suspend fun search(query: String, kind: LockerAppKind?): List<StoreApp>
     suspend fun app(id: String): StoreApp?
+    /** The store's entry for an installed app, tried across sources; null when no feed knows it. */
+    suspend fun appByUuid(uuid: String): StoreApp?
     /** Platform codename of the paired watch (e.g. "gabbro"), or null when none is known. */
     suspend fun watchPlatform(): String?
     /** Downloads the app's .pbw and hands it to the locker. */
