@@ -25,6 +25,35 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.outlined.AddLocationAlt
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.MyLocation
+import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.res.pluralStringResource
+import com.lazydevs.gravel.ui.components.ChoiceDialog
+import com.lazydevs.gravel.ui.components.ChoiceItem
+import com.lazydevs.gravel.ui.components.InsetDivider
+import com.lazydevs.gravel.ui.components.SectionHeader
+import com.lazydevs.gravel.ui.components.SettingRow
+import com.lazydevs.gravel.weather.WEATHER_REFRESH_CHOICES
+import com.lazydevs.gravel.weather.WeatherPlace
+import java.util.Locale
 import com.lazydevs.gravel.R
 import com.lazydevs.gravel.ui.components.GravelTopBar
 import com.lazydevs.gravel.ui.components.Hint
@@ -42,9 +71,28 @@ fun WeatherScreen(
     onRefresh: () -> Unit,
     backgroundGranted: Boolean = true,
     onAllowBackground: () -> Unit = {},
+    search: PlaceSearch = PlaceSearch(),
+    onUseCurrentLocation: (Boolean) -> Unit = {},
+    onRefreshMinutes: (Int) -> Unit = {},
+    onRemovePlace: (String) -> Unit = {},
+    onSearchPlaces: (String) -> Unit = {},
+    onAddPlace: (WeatherPlace) -> Unit = {},
+    onClearSearch: () -> Unit = {},
 ) {
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var intervalDialog by rememberSaveable { mutableStateOf(false) }
+    if (adding) {
+        AddPlaceDialog(search, onSearchPlaces, onAdd = { onAddPlace(it); adding = false }) { onClearSearch(); adding = false }
+    }
+    if (intervalDialog) {
+        ChoiceDialog(
+            stringResource(R.string.weather_refresh_interval),
+            WEATHER_REFRESH_CHOICES.map { ChoiceItem(it, intervalLabel(it)) },
+            state.refreshMinutes, onRefreshMinutes,
+        ) { intervalDialog = false }
+    }
     Scaffold(topBar = { GravelTopBar(stringResource(R.string.weather_title), onBack) }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                 Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.WbSunny, contentDescription = null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary)
@@ -96,6 +144,44 @@ fun WeatherScreen(
                     onCheckedChange = onEnabledChange,
                 )
             }
+            SectionHeader(stringResource(R.string.weather_locations), Modifier.padding(start = 0.dp))
+            Card(Modifier.fillMaxWidth()) {
+                Column {
+                    SwitchRow(
+                        headline = stringResource(R.string.weather_current_location),
+                        supporting = stringResource(R.string.weather_current_location_hint),
+                        icon = Icons.Outlined.MyLocation,
+                        checked = state.useCurrentLocation, onCheckedChange = onUseCurrentLocation,
+                    )
+                    state.places.forEach { place ->
+                        InsetDivider()
+                        SettingRow(
+                            headline = place.name,
+                            supporting = String.format(Locale.ROOT, "%.3f, %.3f", place.latitude, place.longitude),
+                            icon = Icons.Outlined.Place,
+                            trailing = {
+                                IconButton(onClick = { onRemovePlace(place.id) }) {
+                                    Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.action_remove))
+                                }
+                            },
+                        )
+                    }
+                    InsetDivider()
+                    SettingRow(
+                        headline = stringResource(R.string.weather_add_place),
+                        supporting = stringResource(R.string.weather_add_place_hint),
+                        icon = Icons.Outlined.AddLocationAlt,
+                        onClick = { adding = true },
+                    )
+                    InsetDivider()
+                    SettingRow(
+                        headline = stringResource(R.string.weather_refresh_interval),
+                        supporting = intervalLabel(state.refreshMinutes),
+                        icon = Icons.Outlined.Schedule,
+                        onClick = { intervalDialog = true },
+                    )
+                }
+            }
             FilledTonalButton(onClick = onRefresh, enabled = state.enabled && !state.refreshing) {
                 Icon(Icons.Outlined.Refresh, contentDescription = null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
@@ -104,4 +190,47 @@ fun WeatherScreen(
             Hint(stringResource(R.string.weather_attribution), Modifier.padding(horizontal = 0.dp))
         }
     }
+}
+
+@Composable
+private fun intervalLabel(minutes: Int): String = when {
+    minutes >= 60 && minutes % 60 == 0 -> pluralStringResource(R.plurals.weather_every_hours, minutes / 60, minutes / 60)
+    else -> stringResource(R.string.weather_every_minutes, minutes)
+}
+
+/** Search the geocoder, or type "lat, lon"; tapping a hit saves it. */
+@Composable
+private fun AddPlaceDialog(search: PlaceSearch, onSearch: (String) -> Unit, onAdd: (WeatherPlace) -> Unit, onDismiss: () -> Unit) {
+    var query by rememberSaveable { mutableStateOf(search.query) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.weather_add_place)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = query, onValueChange = { query = it },
+                    label = { Text(stringResource(R.string.weather_search_hint)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { onSearch(query) }),
+                    trailingIcon = {
+                        IconButton(onClick = { onSearch(query) }) { Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.action_search)) }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (search.searching) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
+                search.coordinates?.let { c ->
+                    SettingRow(headline = stringResource(R.string.weather_add_coordinates, c.name), icon = Icons.Outlined.Place, onClick = { onAdd(c) })
+                }
+                search.results.forEach { place ->
+                    SettingRow(headline = place.name, icon = Icons.Outlined.Place, onClick = { onAdd(place) })
+                }
+                if (search.searched && search.results.isEmpty() && search.coordinates == null && !search.searching) {
+                    Text(stringResource(R.string.weather_no_results), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }

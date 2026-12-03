@@ -235,6 +235,13 @@ class FakeWeatherRepository : com.lazydevs.gravel.weather.WeatherRepository {
     override fun setEnabled(enabled: Boolean) { stateFlow.value = stateFlow.value.copy(enabled = enabled) }
     override suspend fun refresh(): Boolean { refreshes++; return refreshResult }
     override fun start(scope: kotlinx.coroutines.CoroutineScope) {}
+    var searchResults = emptyList<com.lazydevs.gravel.weather.WeatherPlace>()
+    val searches = mutableListOf<String>()
+    override fun setUseCurrentLocation(use: Boolean) { stateFlow.value = stateFlow.value.copy(useCurrentLocation = use) }
+    override fun addPlace(place: com.lazydevs.gravel.weather.WeatherPlace) { stateFlow.value = stateFlow.value.copy(places = stateFlow.value.places.filterNot { it.id == place.id } + place) }
+    override fun removePlace(id: String) { stateFlow.value = stateFlow.value.copy(places = stateFlow.value.places.filterNot { it.id == id }) }
+    override fun setRefreshMinutes(minutes: Int) { stateFlow.value = stateFlow.value.copy(refreshMinutes = minutes) }
+    override suspend fun searchPlaces(query: String): List<com.lazydevs.gravel.weather.WeatherPlace> { searches += query; return searchResults }
 }
 
 

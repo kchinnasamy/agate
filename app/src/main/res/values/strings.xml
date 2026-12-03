@@ -205,6 +205,21 @@
     </plurals>
     <string name="home_access_all_set">All set</string>
     <string name="weather_title">Weather</string>
+    <string name="weather_locations">Locations</string>
+    <string name="weather_current_location">Current location</string>
+    <string name="weather_current_location_hint">Where the phone is, as the watch\u2019s first location</string>
+    <string name="weather_add_place">Add a place</string>
+    <string name="weather_add_place_hint">Search a town, or type coordinates like 48.85, 2.35</string>
+    <string name="weather_search_hint">Town or coordinates</string>
+    <string name="weather_add_coordinates">Add %s</string>
+    <string name="weather_no_results">Nothing found. Try the town and country, or coordinates.</string>
+    <string name="weather_refresh_interval">Refresh every</string>
+    <string name="weather_every_minutes">%d minutes</string>
+    <plurals name="weather_every_hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
+    <string name="action_search">Search</string>
     <string name="capability_weather_title">Weather</string>
     <string name="capability_weather_description">Show the local forecast in the watch\'s Weather app.</string>
     <string name="support_title">Support Gravel</string>

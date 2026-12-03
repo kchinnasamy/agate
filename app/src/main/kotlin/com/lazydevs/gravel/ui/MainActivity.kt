@@ -337,6 +337,10 @@ private fun GravelNavHost(graph: AppGraph, pendingPbw: Uri?, onPbwConsumed: () -
                     state, onBack = { backStack.removeLastOrNull() }, onEnabledChange = viewModel::setEnabled, onRefresh = viewModel::refresh,
                     backgroundGranted = backgroundGranted,
                     onAllowBackground = { graph.weatherAccess.backgroundPermission?.let { backgroundLauncher.launch(it) } },
+                    search = search,
+                    onUseCurrentLocation = viewModel::setUseCurrentLocation, onRefreshMinutes = viewModel::setRefreshMinutes,
+                    onRemovePlace = viewModel::removePlace, onSearchPlaces = viewModel::searchPlaces,
+                    onAddPlace = viewModel::addPlace, onClearSearch = viewModel::clearSearch,
                 )
             }
             entry<HealthRoute> {
@@ -596,11 +600,11 @@ private fun WatchSettingsEntry(graph: AppGraph, onBack: () -> Unit, onOpenVibePa
         onColor = viewModel::setColor, onNotificationVibe = viewModel::setNotificationVibe, onCalendarVibe = viewModel::setCalendarVibe,
         onOpenVibePatterns = onOpenVibePatterns,
         onOpenLanguage = onOpenLanguage,
+        onShortcut = viewModel::setShortcut, onSchedule = viewModel::setSchedule, onReset = viewModel::resetToDefaults,
     )
 }
 
 @Composable
-        onShortcut = viewModel::setShortcut, onSchedule = viewModel::setSchedule, onReset = viewModel::resetToDefaults,
 private fun FirmwareEntry(graph: AppGraph, pendingPbz: Uri?, onPbzConsumed: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val viewModel: FirmwareViewModel = viewModel(

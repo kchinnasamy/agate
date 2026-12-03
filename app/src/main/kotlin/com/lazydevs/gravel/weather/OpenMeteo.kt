@@ -136,6 +136,37 @@ object Nominatim {
         "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=${Locale.getDefault().toLanguageTag()}" +
             "&lat=${String.format(Locale.ROOT, "%.4f", latitude)}&lon=${String.format(Locale.ROOT, "%.4f", longitude)}"
 
+    fun searchUrl(query: String): String =
+        "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=${Locale.getDefault().toLanguageTag()}" +
+            "&q=${java.net.URLEncoder.encode(query, "UTF-8")}"
+
+    /** Search hits as places: the short name, then the last part of the address for context. */
+    fun parseSearch(json: String): List<WeatherPlace> =
+        Json.parseToJsonElement(json).jsonArray.mapNotNull { hit ->
+            val o = hit.jsonObject
+            val lat = o["lat"]?.jsonPrimitive?.content?.toDoubleOrNull() ?: return@mapNotNull null
+            val lon = o["lon"]?.jsonPrimitive?.content?.toDoubleOrNull() ?: return@mapNotNull null
+            val display = o["display_name"]?.jsonPrimitive?.content.orEmpty()
+            val short = o["name"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() } ?: display.substringBefore(',')
+            val context = display.split(',').map { it.trim() }.filter { it.isNotEmpty() && it != short }
+            place(lat, lon, (listOf(short) + context.takeLast(1)).joinToString(", "))
+        }.distinctBy { it.name }
+
+    /** "12.34, -56.78" typed by hand. */
+    fun parseCoordinates(text: String): WeatherPlace? {
+        val m = Regex("\\s*(-?\\d{1,2}(?:\\.\\d+)?)\\s*[, ]\\s*(-?\\d{1,3}(?:\\.\\d+)?)\\s*").matchEntire(text) ?: return null
+        val lat = m.groupValues[1].toDouble()
+        val lon = m.groupValues[2].toDouble()
+        if (lat !in -90.0..90.0 || lon !in -180.0..180.0) return null
+        return place(lat, lon, String.format(Locale.ROOT, "%.3f, %.3f", lat, lon))
+    }
+
+    /** Same coordinates, same id, so adding a place twice replaces it. */
+    private fun place(lat: Double, lon: Double, name: String) = WeatherPlace(
+        id = java.util.UUID.nameUUIDFromBytes(String.format(Locale.ROOT, "%.4f,%.4f", lat, lon).toByteArray()).toString(),
+        name = name, latitude = lat, longitude = lon,
+    )
+
     /** The most local name that is still a place people recognise. */
     fun parsePlace(json: String): String? {
         val root = Json.parseToJsonElement(json).jsonObject
