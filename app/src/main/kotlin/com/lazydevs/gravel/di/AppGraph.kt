@@ -10,6 +10,9 @@ import com.lazydevs.gravel.calendar.CalendarRepository
 import com.lazydevs.gravel.calendar.LibPebbleCalendarRepository
 import com.lazydevs.gravel.calls.AndroidCallAccess
 import com.lazydevs.gravel.calls.CallAccess
+import kotlinx.coroutines.flow.map
+import com.lazydevs.gravel.settings.ShortcutOption
+import com.lazydevs.gravel.apps.LockerAppKind
 import com.lazydevs.gravel.connection.AndroidBluetoothAccess
 import com.lazydevs.gravel.connection.BluetoothAccess
 import com.lazydevs.gravel.companion.AndroidCompanionLink
@@ -95,7 +98,11 @@ class AppGraph(context: Context) {
     val lockerRepository: LockerRepository by lazy { LibPebbleLockerRepository(libPebble, connection) }
     val pbwFiles: PbwFiles by lazy { PbwFiles(appContext) }
     val developerRepository: DeveloperRepository by lazy { LibPebbleDeveloperRepository(appContext, connection) }
-    val watchSettingsRepository: WatchSettingsRepository by lazy { LibPebbleWatchSettingsRepository(libPebble, libPebble, libPebble) }
+    val watchSettingsRepository: WatchSettingsRepository by lazy { LibPebbleWatchSettingsRepository(
+            libPebble, libPebble, libPebble,
+            installedApps = lockerRepository.apps.map { apps -> apps.filter { it.kind == LockerAppKind.Watchapp }.map { ShortcutOption(it.id, it.title) } },
+            noneLabel = appContext.getString(R.string.shortcut_none),
+        ) }
     val firmwareRepository: FirmwareRepository by lazy { LibPebbleFirmwareRepository(connection) }
     val phoneSettings: PhoneSettings by lazy { LibPebblePhoneSettings(libPebble) }
     val languageRepository: LanguageRepository by lazy { LibPebbleLanguageRepository(connection) }

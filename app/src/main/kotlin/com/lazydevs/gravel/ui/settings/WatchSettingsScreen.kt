@@ -36,6 +36,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.TimeInput
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.material.icons.outlined.RestartAlt
 import com.lazydevs.gravel.R
 import com.lazydevs.gravel.settings.ColorPreset
 import com.lazydevs.gravel.settings.PrefRow
@@ -50,6 +53,7 @@ import com.lazydevs.gravel.ui.components.SwitchRow
 
 /** Order and heading of the groups the watch preferences are shown in. */
 internal enum class PrefGroup(val title: Int) {
+    QuickLaunch(R.string.ws_group_quick_launch),
     Display(R.string.ws_group_display),
     Notifications(R.string.ws_group_notifications),
     QuietTime(R.string.ws_group_quiet),
@@ -60,9 +64,12 @@ internal enum class PrefGroup(val title: Int) {
 }
 
 internal fun groupFor(id: String): PrefGroup = when {
+    id.startsWith("ql") -> PrefGroup.QuickLaunch
     id.startsWith("notif") -> PrefGroup.Notifications
     id.startsWith("dnd") -> PrefGroup.QuietTime
-    id.startsWith("light") || id.startsWith("display") || id == "systemTextSize" -> PrefGroup.Display
+    id.startsWith("light") || id.startsWith("display") || id == "systemTextSize" ||
+        id.startsWith("backlight") || id.startsWith("ambient") || id.startsWith("motion") || id.startsWith("touch") ||
+        id.startsWith("darkMode") || id.startsWith("theme") || id.startsWith("menu") || id.startsWith("leftHanded") || id.startsWith("legacyApp") -> PrefGroup.Display
     id.startsWith("timeline") -> PrefGroup.Timeline
     id.startsWith("music") -> PrefGroup.Music
     id.contains("vibe", ignoreCase = true) -> PrefGroup.Vibration
@@ -84,8 +91,21 @@ fun WatchSettingsScreen(
     onCalendarVibe: (String?) -> Unit,
     onOpenVibePatterns: () -> Unit = {},
     onOpenLanguage: () -> Unit = {},
+    onShortcut: (String, String?) -> Unit = { _, _ -> },
+    onSchedule: (String, Int, Int, Int, Int) -> Unit = { _, _, _, _, _ -> },
+    onReset: () -> Unit = {},
 ) {
     var dialogFor by rememberSaveable { mutableStateOf<String?>(null) }
+    var confirmReset by rememberSaveable { mutableStateOf(false) }
+    if (confirmReset) {
+        AlertDialog(
+            onDismissRequest = { confirmReset = false },
+            title = { Text(stringResource(R.string.watch_settings_reset_confirm)) },
+            text = { Text(stringResource(R.string.watch_settings_reset_hint)) },
+            confirmButton = { TextButton(onClick = { confirmReset = false; onReset() }) { Text(stringResource(R.string.action_reset)) } },
+            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
     val defaultLabel = stringResource(R.string.watch_settings_vibe_default)
     val vibeItems = listOf(ChoiceItem<String?>(null, defaultLabel)) + state.vibes.patterns.map { ChoiceItem<String?>(it, it) }
     when (val d = dialogFor) {
@@ -95,6 +115,8 @@ fun WatchSettingsScreen(
         else -> when (val p = state.prefs.firstOrNull { it.id == d }) {
             is PrefRow.Choice -> ChoiceDialog(p.name, p.options.map { ChoiceItem(it.code, it.label) }, p.selected, { onChoice(p.id, it) }) { dialogFor = null }
             is PrefRow.Color -> ColorDialog(p.name, p.rgb, p.presets, { onColor(p.id, it) }) { dialogFor = null }
+            is PrefRow.Shortcut -> ChoiceDialog(p.name, p.options.map { ChoiceItem(it.uuid, it.label) }, p.selected, { onShortcut(p.id, it) }) { dialogFor = null }
+            is PrefRow.Schedule -> ScheduleDialog(p, { f, fm, t, tm -> onSchedule(p.id, f, fm, t, tm) }) { dialogFor = null }
             else -> dialogFor = null
         }
     }
@@ -141,7 +163,23 @@ fun WatchSettingsScreen(
                             onClick = { dialogFor = p.id },
                             trailing = { Swatch(p.rgb, selected = false, size = 28.dp) },
                         )
+                        is PrefRow.Shortcut -> SettingRow(
+                            headline = p.name,
+                            supporting = p.options.firstOrNull { it.uuid == p.selected }?.label ?: p.options.firstOrNull()?.label,
+                            onClick = { dialogFor = p.id },
+                        )
+                        is PrefRow.Schedule -> SettingRow(headline = p.name, supporting = p.label(), onClick = { dialogFor = p.id })
                     }
+                }
+            }
+            if (state.prefs.isNotEmpty()) {
+                item(key = "reset") {
+                    SettingRow(
+                        headline = stringResource(R.string.watch_settings_reset),
+                        supporting = stringResource(R.string.watch_settings_reset_hint),
+                        icon = Icons.Outlined.RestartAlt,
+                        onClick = { confirmReset = true },
+                    )
                 }
             }
             if (!state.loading && state.prefs.isEmpty()) {
@@ -200,5 +238,27 @@ private fun ColorDialog(title: String, current: UInt, presets: List<ColorPreset>
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+/** Start and end of a daily window, edited with two 24-hour time inputs. */
+@Composable
+private fun ScheduleDialog(p: PrefRow.Schedule, onSave: (Int, Int, Int, Int) -> Unit, onDismiss: () -> Unit) {
+    val from = rememberTimePickerState(initialHour = p.fromHour, initialMinute = p.fromMinute, is24Hour = true)
+    val to = rememberTimePickerState(initialHour = p.toHour, initialMinute = p.toMinute, is24Hour = true)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(p.name) },
+        text = {
+            Column {
+                Text(stringResource(R.string.schedule_from), style = MaterialTheme.typography.labelLarge)
+                TimeInput(state = from)
+                Text(stringResource(R.string.schedule_to), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+                TimeInput(state = to)
+                Text(stringResource(R.string.schedule_overnight_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(from.hour, from.minute, to.hour, to.minute); onDismiss() }) { Text(stringResource(R.string.action_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }

@@ -179,6 +179,15 @@
     <string name="apps_install_title">Installing apps</string>
     <string name="apps_sideloaded">sideloaded</string>
     <string name="notification_apps_section_apps">Apps</string>
+    <string name="ws_group_quick_launch">Quick Launch</string>
+    <string name="shortcut_none">None</string>
+    <string name="schedule_from">From</string>
+    <string name="schedule_to">To</string>
+    <string name="schedule_overnight_hint">An end before the start runs overnight.</string>
+    <string name="watch_settings_reset">Reset watch settings</string>
+    <string name="watch_settings_reset_hint">Every setting above goes back to the watch\u2019s default.</string>
+    <string name="watch_settings_reset_confirm">Reset all watch settings?</string>
+    <string name="action_reset">Reset</string>
     <string name="ws_group_display">Display &amp; backlight</string>
     <string name="ws_group_notifications">Notifications</string>
     <string name="ws_group_quiet">Quiet Time</string>

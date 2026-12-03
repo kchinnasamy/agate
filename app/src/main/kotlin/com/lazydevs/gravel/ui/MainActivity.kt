@@ -332,6 +332,7 @@ private fun GravelNavHost(graph: AppGraph, pendingPbw: Uri?, onPbwConsumed: () -
                     backgroundGranted = graph.weatherAccess.isBackgroundGranted
                     onPauseOrDispose { }
                 }
+                val search by viewModel.search.collectAsStateWithLifecycle()
                 WeatherScreen(
                     state, onBack = { backStack.removeLastOrNull() }, onEnabledChange = viewModel::setEnabled, onRefresh = viewModel::refresh,
                     backgroundGranted = backgroundGranted,
@@ -599,6 +600,7 @@ private fun WatchSettingsEntry(graph: AppGraph, onBack: () -> Unit, onOpenVibePa
 }
 
 @Composable
+        onShortcut = viewModel::setShortcut, onSchedule = viewModel::setSchedule, onReset = viewModel::resetToDefaults,
 private fun FirmwareEntry(graph: AppGraph, pendingPbz: Uri?, onPbzConsumed: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val viewModel: FirmwareViewModel = viewModel(

@@ -35,6 +35,10 @@ class WatchSettingsViewModelTest {
         val vm = WatchSettingsViewModel(repo)
         vm.setToggle("a", false); vm.setChoice("b", 2); vm.setNumber("c", 1500); vm.setColor("d", 0xFF8000u)
         vm.setNotificationVibe("SOS"); vm.setCalendarVibe(null)
-        assertEquals(listOf("toggle:a:false", "choice:b:2", "number:c:1500", "color:d:ff8000", "nvibe:SOS", "cvibe:null"), repo.calls)
+        vm.setShortcut("qlUp", "0000-1"); vm.setSchedule("dndWeekdaySchedule", 22, 0, 7, 30)
+        assertEquals(
+            listOf("toggle:a:false", "choice:b:2", "number:c:1500", "color:d:ff8000", "nvibe:SOS", "cvibe:null", "shortcut:qlUp:0000-1", "schedule:dndWeekdaySchedule:22:0-7:30"),
+            repo.calls,
+        )
     }
 }

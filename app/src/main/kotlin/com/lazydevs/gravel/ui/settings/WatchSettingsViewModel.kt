@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 data class WatchSettingsState(
     val loading: Boolean = true,
@@ -28,4 +29,8 @@ class WatchSettingsViewModel(private val repository: WatchSettingsRepository) : 
     fun setColor(id: String, rgb: UInt) = repository.setColor(id, rgb)
     fun setNotificationVibe(pattern: String?) = repository.setNotificationVibe(pattern)
     fun setCalendarVibe(pattern: String?) = repository.setCalendarVibe(pattern)
+    fun setShortcut(id: String, uuid: String?) = repository.setShortcut(id, uuid)
+    fun setSchedule(id: String, fromHour: Int, fromMinute: Int, toHour: Int, toMinute: Int) =
+        repository.setSchedule(id, fromHour, fromMinute, toHour, toMinute)
+    fun resetToDefaults() { viewModelScope.launch { repository.resetToDefaults() } }
 }

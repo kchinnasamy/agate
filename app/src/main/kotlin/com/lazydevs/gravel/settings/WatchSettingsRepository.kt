@@ -11,7 +11,15 @@ sealed interface PrefRow {
     data class Choice(override val id: String, override val name: String, val options: List<ChoiceOption>, val selected: Int) : PrefRow
     data class Number(override val id: String, override val name: String, val value: Long, val min: Int, val max: Int, val unit: String) : PrefRow
     data class Color(override val id: String, override val name: String, val rgb: UInt, val presets: List<ColorPreset>) : PrefRow
+    /** Quick Launch slot: which app or system shortcut a button hold/tap opens; null = none. */
+    data class Shortcut(override val id: String, override val name: String, val selected: String?, val options: List<ShortcutOption>) : PrefRow
+    /** A daily time window; an end before the start runs overnight. */
+    data class Schedule(override val id: String, override val name: String, val fromHour: Int, val fromMinute: Int, val toHour: Int, val toMinute: Int) : PrefRow {
+        fun label(): String = "%02d:%02d – %02d:%02d".format(fromHour, fromMinute, toHour, toMinute)
+    }
 }
+
+data class ShortcutOption(val uuid: String?, val label: String)
 
 data class ChoiceOption(val code: Int, val label: String)
 
@@ -53,6 +61,10 @@ interface WatchSettingsRepository {
     fun setChoice(id: String, code: Int)
     fun setNumber(id: String, value: Long)
     fun setColor(id: String, rgb: UInt)
+    fun setShortcut(id: String, uuid: String?)
+    fun setSchedule(id: String, fromHour: Int, fromMinute: Int, toHour: Int, toMinute: Int)
+    /** Every watch preference back to the firmware default. */
+    suspend fun resetToDefaults()
     fun setNotificationVibe(pattern: String?)
     fun setCalendarVibe(pattern: String?)
     fun addVibePattern(name: String, timings: List<Long>)

@@ -174,6 +174,9 @@ class FakeWatchSettingsRepository : com.lazydevs.gravel.settings.WatchSettingsRe
     override fun setChoice(id: String, code: Int) { calls += "choice:$id:$code" }
     override fun setNumber(id: String, value: Long) { calls += "number:$id:$value" }
     override fun setColor(id: String, rgb: UInt) { calls += "color:$id:${rgb.toString(16)}" }
+    override fun setShortcut(id: String, uuid: String?) { calls += "shortcut:$id:$uuid" }
+    override fun setSchedule(id: String, fromHour: Int, fromMinute: Int, toHour: Int, toMinute: Int) { calls += "schedule:$id:$fromHour:$fromMinute-$toHour:$toMinute" }
+    override suspend fun resetToDefaults() { calls += "reset" }
     override fun setNotificationVibe(pattern: String?) { calls += "nvibe:$pattern" }
     override fun setCalendarVibe(pattern: String?) { calls += "cvibe:$pattern" }
     override fun addVibePattern(name: String, timings: List<Long>) {
