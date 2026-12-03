@@ -279,6 +279,7 @@ private fun GravelNavHost(graph: AppGraph, pendingPbw: Uri?, onPbwConsumed: () -
                     onMuteSounds = viewModel::setMuteSounds, onSendImages = viewModel::setSendImages,
                     onAndroidVibePatterns = viewModel::setAndroidVibePatterns, onNewAppsEnabled = viewModel::setNewAppsEnabled,
                     onOpenQuickReplies = { backStack.add(QuickRepliesRoute) },
+                    onHideContentInLogs = viewModel::setHideContentInLogs,
                 )
             }
             entry<CallsRoute> {

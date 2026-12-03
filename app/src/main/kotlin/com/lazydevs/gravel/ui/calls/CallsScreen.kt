@@ -120,6 +120,24 @@ fun AppOptionsScreen(
                     )
                 }
             }
+            SectionHeader(stringResource(R.string.app_options_updates), Modifier.padding(start = 0.dp))
+            Card(Modifier.fillMaxWidth()) {
+                Column {
+                    SwitchRow(
+                        headline = stringResource(R.string.app_options_preload),
+                        supporting = stringResource(R.string.app_options_preload_hint),
+                        checked = prefs.preloadAppUpdates,
+                        onCheckedChange = { on -> onEdit { it.copy(preloadAppUpdates = on) } },
+                    )
+                    SwitchRow(
+                        headline = stringResource(R.string.app_options_wifi_only),
+                        supporting = stringResource(R.string.app_options_wifi_only_hint),
+                        checked = prefs.appUpdatesWifiOnly,
+                        enabled = prefs.preloadAppUpdates,
+                        onCheckedChange = { on -> onEdit { it.copy(appUpdatesWifiOnly = on) } },
+                    )
+                }
+            }
         }
     }
 }

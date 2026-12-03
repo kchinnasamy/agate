@@ -28,7 +28,10 @@ class PhoneSettingsViewModelTest {
         vm.prefs.launchIn(backgroundScope)
         vm.edit { it.copy(answerOnSpeaker = true) }
         vm.edit { it.copy(facesByLastUsed = true, musicSeek = false) }
+        vm.edit { it.copy(appUpdatesWifiOnly = false) }
         assertTrue(vm.prefs.value.answerOnSpeaker)
+        assertEquals(false, vm.prefs.value.appUpdatesWifiOnly)
+        assertTrue(vm.prefs.value.preloadAppUpdates, "default kept")
         assertTrue(vm.prefs.value.facesByLastUsed)
         assertEquals(false, vm.prefs.value.musicSeek)
         assertEquals(false, vm.prefs.value.muteCallSoundsWhenConnected, "untouched")

@@ -30,6 +30,7 @@ class LibPebbleNotificationSettings(
             sendImages = it.notificationConfig.sendNotificationImages,
             androidVibePatterns = it.notificationConfig.useAndroidVibePatterns,
             newAppsEnabled = it.notificationConfig.defaultAppsToEnabled,
+            hideContentInLogs = it.notificationConfig.obfuscateContent,
         )
     }
 
@@ -81,6 +82,7 @@ class LibPebbleNotificationSettings(
     override fun setSendImages(send: Boolean) = updateConfig { copy(sendNotificationImages = send) }
     override fun setAndroidVibePatterns(use: Boolean) = updateConfig { copy(useAndroidVibePatterns = use) }
     override fun setNewAppsEnabled(enabled: Boolean) = updateConfig { copy(defaultAppsToEnabled = enabled) }
+    override fun setHideContentInLogs(hide: Boolean) = updateConfig { copy(obfuscateContent = hide) }
 
     override fun setQuickReplies(replies: List<String>) =
         updateConfig { copy(cannedResponses = replies.map { it.trim() }.filter { it.isNotEmpty() }) }

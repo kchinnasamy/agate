@@ -354,6 +354,8 @@
     <string name="notification_options_android_vibes_hint">Vibrate like the phone would for that notification</string>
     <string name="notification_options_new_apps">New apps start enabled</string>
     <string name="notification_options_new_apps_hint">Apps seen for the first time send to the watch until you turn them off</string>
+    <string name="notification_options_hide_logs">Hide content in logs</string>
+    <string name="notification_options_hide_logs_hint">Replace notification text with hashes in the debug log</string>
     <string name="notification_options_hint">Per-app choices live in the app list; these apply to everything.</string>
     <plurals name="quick_replies_count">
         <item quantity="one">%d reply</item>
@@ -371,7 +373,7 @@
     <string name="calls_speaker_hint">Calls answered from the watch use the speakerphone unless a headset is connected</string>
     <string name="calls_hint">Incoming calls show on the watch with answer and decline buttons; muted contacts stay silent.</string>
     <string name="app_options_title">Apps &amp; music options</string>
-    <string name="app_options_summary">Watchface order, music controls</string>
+    <string name="app_options_summary">Watchface order, music controls, update downloads</string>
     <string name="app_options_faces_recent">Recent watchfaces first</string>
     <string name="app_options_faces_recent_hint">Order watchfaces on the watch by last use</string>
     <string name="app_options_music_seek">Seek from the watch</string>
@@ -411,6 +413,11 @@
     <string name="apps_update_to">Update to %s available</string>
     <string name="action_update">Update</string>
     <string name="app_options_behaviour">Behaviour</string>
+    <string name="app_options_updates">Updates</string>
+    <string name="app_options_preload">Download updates in advance</string>
+    <string name="app_options_preload_hint">Fetch new versions of installed apps so they install even when offline</string>
+    <string name="app_options_wifi_only">Only on Wi-Fi</string>
+    <string name="app_options_wifi_only_hint">Never use mobile data for those downloads</string>
     <string name="backup_title">Backup</string>
     <string name="backup_export">Export app list</string>
     <string name="backup_export_hint">Save a file listing the apps and watchfaces on the watch</string>

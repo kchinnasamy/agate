@@ -37,6 +37,7 @@ class NotificationOptionsViewModel(private val settings: NotificationSettings) :
     fun setSendImages(send: Boolean) = settings.setSendImages(send)
     fun setAndroidVibePatterns(use: Boolean) = settings.setAndroidVibePatterns(use)
     fun setNewAppsEnabled(enabled: Boolean) = settings.setNewAppsEnabled(enabled)
+    fun setHideContentInLogs(hide: Boolean) = settings.setHideContentInLogs(hide)
 }
 
 /** The less common global notification switches, kept off the main list. */
@@ -49,6 +50,7 @@ fun NotificationOptionsScreen(
     onAndroidVibePatterns: (Boolean) -> Unit,
     onNewAppsEnabled: (Boolean) -> Unit,
     onOpenQuickReplies: () -> Unit,
+    onHideContentInLogs: (Boolean) -> Unit = {},
 ) {
     Scaffold(topBar = { GravelTopBar(stringResource(R.string.notification_options_title), onBack) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp)) {
@@ -73,6 +75,11 @@ fun NotificationOptionsScreen(
                         headline = stringResource(R.string.notification_options_new_apps),
                         supporting = stringResource(R.string.notification_options_new_apps_hint),
                         checked = prefs.newAppsEnabled, onCheckedChange = onNewAppsEnabled,
+                    )
+                    SwitchRow(
+                        headline = stringResource(R.string.notification_options_hide_logs),
+                        supporting = stringResource(R.string.notification_options_hide_logs_hint),
+                        checked = prefs.hideContentInLogs, onCheckedChange = onHideContentInLogs,
                     )
                     InsetDivider()
                     NavRow(

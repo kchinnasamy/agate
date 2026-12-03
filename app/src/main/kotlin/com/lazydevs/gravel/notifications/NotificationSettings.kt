@@ -17,6 +17,8 @@ data class NotificationPrefs(
     val androidVibePatterns: Boolean = false,
     /** Newly seen apps start enabled rather than muted. */
     val newAppsEnabled: Boolean = true,
+    /** Replace notification text with hashes in the debug log. */
+    val hideContentInLogs: Boolean = true,
 )
 
 enum class RuleField { Both, Title, Body }
@@ -78,6 +80,7 @@ interface NotificationSettings {
     fun setSendImages(send: Boolean)
     fun setAndroidVibePatterns(use: Boolean)
     fun setNewAppsEnabled(enabled: Boolean)
+    fun setHideContentInLogs(hide: Boolean)
 
     fun rules(packageName: String): Flow<List<MuteRule>>
     fun addRule(packageName: String, rule: MuteRule)

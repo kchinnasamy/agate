@@ -16,6 +16,10 @@ data class PhonePrefs(
     val musicSeek: Boolean = true,
     /** Order watchfaces on the watch by most recently used. */
     val facesByLastUsed: Boolean = false,
+    /** Fetch new versions of installed apps as soon as the store lists them. */
+    val preloadAppUpdates: Boolean = true,
+    /** Only pre-download app updates on Wi-Fi. */
+    val appUpdatesWifiOnly: Boolean = true,
 )
 
 interface PhoneSettings {
@@ -31,6 +35,8 @@ class LibPebblePhoneSettings(private val libPebble: LibPebble) : PhoneSettings {
             musicAlwaysPaused = it.watchConfig.alwaysSendMusicPaused,
             musicSeek = it.watchConfig.musicSeekWhenAvailable,
             facesByLastUsed = it.watchConfig.orderWatchfacesByLastUsed,
+            preloadAppUpdates = it.watchConfig.proactivelyDownloadAppUpdates,
+            appUpdatesWifiOnly = it.watchConfig.appUpdateDownloadWifiOnly,
         )
     }
 
@@ -42,6 +48,8 @@ class LibPebblePhoneSettings(private val libPebble: LibPebble) : PhoneSettings {
             musicAlwaysPaused = config.watchConfig.alwaysSendMusicPaused,
             musicSeek = config.watchConfig.musicSeekWhenAvailable,
             facesByLastUsed = config.watchConfig.orderWatchfacesByLastUsed,
+            preloadAppUpdates = config.watchConfig.proactivelyDownloadAppUpdates,
+            appUpdatesWifiOnly = config.watchConfig.appUpdateDownloadWifiOnly,
         )
         val next = change(current)
         libPebble.updateConfig(
@@ -54,6 +62,8 @@ class LibPebblePhoneSettings(private val libPebble: LibPebble) : PhoneSettings {
                     alwaysSendMusicPaused = next.musicAlwaysPaused,
                     musicSeekWhenAvailable = next.musicSeek,
                     orderWatchfacesByLastUsed = next.facesByLastUsed,
+                    proactivelyDownloadAppUpdates = next.preloadAppUpdates,
+                    appUpdateDownloadWifiOnly = next.appUpdatesWifiOnly,
                 ),
             ),
         )

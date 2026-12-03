@@ -94,6 +94,7 @@ class FakeNotificationSettings : NotificationSettings {
     override fun setSendImages(send: Boolean) { calls += "images:$send"; prefsFlow.value = prefsFlow.value.copy(sendImages = send) }
     override fun setAndroidVibePatterns(use: Boolean) { calls += "androidvibes:$use"; prefsFlow.value = prefsFlow.value.copy(androidVibePatterns = use) }
     override fun setNewAppsEnabled(enabled: Boolean) { calls += "newapps:$enabled"; prefsFlow.value = prefsFlow.value.copy(newAppsEnabled = enabled) }
+    override fun setHideContentInLogs(hide: Boolean) { calls += "hidelogs:$hide"; prefsFlow.value = prefsFlow.value.copy(hideContentInLogs = hide) }
     val rulesFlow = MutableStateFlow<Map<String, List<com.lazydevs.gravel.notifications.MuteRule>>>(emptyMap())
     override fun rules(packageName: String): Flow<List<com.lazydevs.gravel.notifications.MuteRule>> = rulesFlow.map { it[packageName].orEmpty() }
     override fun addRule(packageName: String, rule: com.lazydevs.gravel.notifications.MuteRule) {
