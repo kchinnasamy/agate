@@ -173,7 +173,7 @@ private fun WatchTab(
                 }
             }
         }
-        item { WatchHero(state.watch, onPair) }
+        item { WatchHero(state.watch, state.bluetoothGranted, onPair) }
         if (state.watch !is WatchStatus.None) {
             item {
                 Card(Modifier.fillMaxWidth()) {
@@ -317,14 +317,14 @@ private fun MoreTab(version: String, onOpenDeveloper: () -> Unit, onOpenSource: 
 
 
 @Composable
-private fun WatchHero(status: WatchStatus, onPair: () -> Unit) {
+private fun WatchHero(status: WatchStatus, bluetoothGranted: Boolean, onPair: () -> Unit) {
     AnimatedContent(
         targetState = status,
         transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.96f)).togetherWith(fadeOut()) },
         contentKey = { it::class },
         label = "hero",
     ) { st ->
-        if (st is WatchStatus.None) WelcomeCard(onPair) else ConnectedCard(st)
+        if (st is WatchStatus.None) WelcomeCard(onPair) else ConnectedCard(st, bluetoothGranted)
     }
 }
 
@@ -368,7 +368,7 @@ private fun WelcomeCard(onPair: () -> Unit) {
 }
 
 @Composable
-private fun ConnectedCard(status: WatchStatus) {
+private fun ConnectedCard(status: WatchStatus, bluetoothGranted: Boolean = true) {
     val connected = status is WatchStatus.Connected
     val title = when (status) {
         is WatchStatus.Paired -> pluralStringResource(R.plurals.home_watch_paired_title, status.count, status.count)
@@ -376,15 +376,20 @@ private fun ConnectedCard(status: WatchStatus) {
         is WatchStatus.Connected -> status.names.joinToString()
         WatchStatus.None -> ""
     }
-    val subtitle = when (status) {
+    val subtitle = when {
+        !bluetoothGranted -> stringResource(R.string.home_watch_no_bluetooth_sub)
+        status is WatchStatus.Paired && status.pairingLost -> stringResource(R.string.home_watch_pairing_lost_sub)
+        else -> when (status) {
         is WatchStatus.Paired -> stringResource(R.string.home_watch_disconnected_sub)
         WatchStatus.Connecting -> stringResource(R.string.home_watch_connecting_sub)
         is WatchStatus.Connected -> stringResource(R.string.home_watch_connected_sub)
         WatchStatus.None -> ""
+        }
     }
     val dot = when (status) {
         is WatchStatus.Connected -> GravelColors.connected
         WatchStatus.Connecting -> GravelColors.attention
+        is WatchStatus.Paired -> if (status.pairingLost) GravelColors.attention else MaterialTheme.colorScheme.outline
         else -> MaterialTheme.colorScheme.outline
     }
     Card(

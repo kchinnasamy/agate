@@ -5,6 +5,7 @@ package com.lazydevs.gravel.core
 import io.rebble.libpebblecommon.LibPebbleConfig
 import io.rebble.libpebblecommon.connection.ActiveDevice
 import io.rebble.libpebblecommon.connection.ConnectedPebbleDevice
+import io.rebble.libpebblecommon.connection.ConnectionFailureReason
 import io.rebble.libpebblecommon.connection.ConnectingPebbleDevice
 import io.rebble.libpebblecommon.connection.AppContext
 import io.rebble.libpebblecommon.connection.PebbleDevice
@@ -203,4 +204,13 @@ internal fun PebbleDevice.toInfo(): WatchSummary = WatchSummary(
     firmware = (this as? KnownPebbleDevice)?.runningFwVersion,
     failure = connectionFailureInfo?.let { "${it.reason} (${it.times}x)" },
     battery = (this as? ConnectedPebbleDevice)?.batteryLevel,
+    pairingLost = connectionFailureInfo?.reason in PAIRING_FAILURES,
+)
+
+/** Failures that mean the bond is gone on one side; retrying cannot fix them. */
+private val PAIRING_FAILURES = setOf(
+    ConnectionFailureReason.GattInsufficientAuth,
+    ConnectionFailureReason.CreateBondFailed,
+    ConnectionFailureReason.PairingTimedOut,
+    ConnectionFailureReason.ReadPairingTrigger,
 )

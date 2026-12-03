@@ -13,6 +13,8 @@ data class WatchSummary(
     val failure: String? = null,
     /** Battery percentage while connected, if the watch has reported it. */
     val battery: Int? = null,
+    /** The last attempt failed at pairing: the watch no longer trusts this phone. Forget and pair again. */
+    val pairingLost: Boolean = false,
 )
 
 enum class WatchLink { Connected, Connecting, Disconnected }

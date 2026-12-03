@@ -53,6 +53,7 @@ class HomeViewModel(
     ) { list, notif, cal, dictation, phone ->
         HomeState(
             watch = list.toStatus(),
+            pairedCount = list.count { it.paired },
             notificationsGranted = notif,
             calendarGranted = cal,
             dictationActive = dictation,
@@ -62,6 +63,8 @@ class HomeViewModel(
 
     val state: StateFlow<HomeState> = combine(base, weatherGranted, weatherBackgroundGranted, bluetoothGranted, weatherRepository.state) { home, wx, wxBg, bt, weather ->
         home.copy(
+            // libpebble3 keeps trying without the grant; the hero should not promise a connection.
+            watch = if (!bt && home.watch is WatchStatus.Connecting) WatchStatus.Paired(home.pairedCount) else home.watch,
             weatherGranted = wx,
             weatherBackgroundGranted = wxBg,
             bluetoothGranted = bt,
@@ -172,7 +175,7 @@ internal fun List<WatchSummary>.toStatus(): WatchStatus {
     return when {
         connected.isNotEmpty() -> WatchStatus.Connected(connected.map { it.name }, connected.firstNotNullOfOrNull { it.battery })
         paired.any { it.link == WatchLink.Connecting } -> WatchStatus.Connecting
-        paired.isNotEmpty() -> WatchStatus.Paired(paired.size)
+        paired.isNotEmpty() -> WatchStatus.Paired(paired.size, pairingLost = paired.any { it.pairingLost })
         else -> WatchStatus.None
     }
 }

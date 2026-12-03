@@ -42,6 +42,25 @@ class HomeViewModelTest {
     private fun nearby(id: String) = WatchSummary(id, "Pebble $id", paired = false, link = WatchLink.Disconnected)
 
     @Test
+    fun `lost pairing surfaces on the paired status`() {
+        val lost = paired("a", WatchLink.Disconnected).copy(pairingLost = true)
+        assertEquals(WatchStatus.Paired(1, pairingLost = true), listOf(lost).toStatus())
+        assertEquals(WatchStatus.Paired(2), listOf(paired("a", WatchLink.Disconnected), paired("b", WatchLink.Disconnected)).toStatus())
+    }
+
+    @Test
+    fun `without the Bluetooth grant the hero shows paired, not connecting`() = runTest(main.dispatcher) {
+        bluetooth.granted = false
+        val vm = vm()
+        vm.state.launchIn(backgroundScope)
+        watches.list.value = listOf(paired("a", WatchLink.Connecting))
+        assertEquals(WatchStatus.Paired(1), vm.state.value.watch)
+        bluetooth.granted = true
+        vm.refreshGrants()
+        assertEquals(WatchStatus.Connecting, vm.state.value.watch)
+    }
+
+    @Test
     fun `watch status mapping`() {
         assertEquals(WatchStatus.None, emptyList<WatchSummary>().toStatus())
         assertEquals(WatchStatus.None, listOf(nearby("x")).toStatus(), "a nearby watch is not a paired one")

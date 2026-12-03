@@ -80,6 +80,8 @@
     <string name="watches_state_connecting">Connecting…</string>
     <string name="watches_state_disconnected">Not connected · tap to connect</string>
     <string name="watches_state_failed">Not connected · %s</string>
+    <string name="watches_state_pairing_lost">Pairing lost: the watch no longer trusts this phone. Forget it here, then pair again.</string>
+    <string name="action_forget_repair">Forget &amp; pair again</string>
     <string name="watches_forget_title">Forget %s?</string>
     <string name="watches_forget_text">Gravel will stop connecting to this watch and remove it from the list. You can pair it again later.</string>
     <string name="action_connect">Connect</string>
@@ -169,6 +171,8 @@
     <string name="home_watch_connecting_title">Connecting…</string>
     <string name="home_watch_connecting_sub">Looking for your watch</string>
     <string name="home_watch_disconnected_sub">Not connected right now</string>
+    <string name="home_watch_no_bluetooth_sub">Waiting for Bluetooth access</string>
+    <string name="home_watch_pairing_lost_sub">Pairing lost · forget it and pair again</string>
     <string name="home_watch_connected_sub">Connected</string>
     <string name="capability_notifications_granted_hint">Choose apps and channels</string>
     <string name="capability_calendar_granted_hint">Choose calendars</string>

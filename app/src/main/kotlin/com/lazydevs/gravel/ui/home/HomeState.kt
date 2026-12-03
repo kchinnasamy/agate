@@ -3,6 +3,7 @@ package com.lazydevs.gravel.ui.home
 /** Everything the home screen renders. Pure data: no Android types, trivially previewable. */
 data class HomeState(
     val watch: WatchStatus = WatchStatus.None,
+    val pairedCount: Int = 0,
     val notificationsGranted: Boolean = false,
     val calendarGranted: Boolean = false,
     val dictationActive: Boolean = false,
@@ -19,7 +20,7 @@ data class HomeState(
 sealed interface WatchStatus {
     /** No watch has been paired with Gravel yet. */
     data object None : WatchStatus
-    data class Paired(val count: Int) : WatchStatus
+    data class Paired(val count: Int, val pairingLost: Boolean = false) : WatchStatus
     data object Connecting : WatchStatus
     data class Connected(val names: List<String>, val battery: Int? = null) : WatchStatus
 }

@@ -155,12 +155,15 @@ fun WatchesScreen(
 @Composable
 private fun KnownWatchRow(w: WatchSummary, onConnect: (String) -> Unit, onDisconnect: (String) -> Unit, onForget: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
+    val pairingLost = w.link == WatchLink.Disconnected && w.pairingLost
+    Column {
     SettingRow(
         headline = w.name,
-        supporting = when (w.link) {
-            WatchLink.Connected -> stringResource(R.string.watches_state_connected, w.firmware.orEmpty())
-            WatchLink.Connecting -> stringResource(R.string.watches_state_connecting)
-            WatchLink.Disconnected -> w.failure?.let { stringResource(R.string.watches_state_failed, it) }
+        supporting = when {
+            pairingLost -> stringResource(R.string.watches_state_pairing_lost)
+            w.link == WatchLink.Connected -> stringResource(R.string.watches_state_connected, w.firmware.orEmpty())
+            w.link == WatchLink.Connecting -> stringResource(R.string.watches_state_connecting)
+            else -> w.failure?.let { stringResource(R.string.watches_state_failed, it) }
                 ?: stringResource(R.string.watches_state_disconnected)
         },
         icon = Icons.Outlined.Watch,
@@ -193,6 +196,12 @@ private fun KnownWatchRow(w: WatchSummary, onConnect: (String) -> Unit, onDiscon
             }
         },
     )
+    if (pairingLost) {
+        Row(Modifier.padding(start = 56.dp, end = 16.dp, bottom = 12.dp)) {
+            FilledTonalButton(onClick = onForget) { Text(stringResource(R.string.action_forget_repair)) }
+        }
+    }
+    }
 }
 
 @Preview(showBackground = true)
