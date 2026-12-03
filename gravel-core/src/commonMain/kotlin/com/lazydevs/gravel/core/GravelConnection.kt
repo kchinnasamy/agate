@@ -28,6 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -137,6 +138,27 @@ class GravelConnection(val lib: LibPebble) : WatchRepository {
         withTimeoutOrNull(timeout) {
             lib.watches.first { devices -> devices.any { it is KnownPebbleDevice } }
         } != null
+
+    private val autoConnected = mutableSetOf<String>()
+
+    /**
+     * Connect paired watches that have never connected. After a reinstall libpebble3 seeds the
+     * watches the phone is already bonded to, but leaves them for the user to connect; a bonded
+     * watch is ours, so connect it. Once per watch per process, so a failing watch does not loop.
+     */
+    fun connectNeverConnectedWatches(scope: CoroutineScope) {
+        scope.launch {
+            lib.watches.collect { devices ->
+                devices.filterIsInstance<KnownPebbleDevice>()
+                    .filter { it !is ActiveDevice && it.lastConnected == Instant.DISTANT_PAST }
+                    .filter { autoConnected.add(it.identifier.asString) }
+                    .forEach {
+                        log("connecting never-connected watch ${it.name}")
+                        it.connect()
+                    }
+            }
+        }
+    }
 
     private var droppedForDialog: Set<String> = emptySet()
 
