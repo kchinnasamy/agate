@@ -1,6 +1,6 @@
 # Gravel
 
-An account-free, open-source connection app for Pebble watches.
+An account-free, open-source companion app for Pebble watches.
 
 Gravel owns the Bluetooth connection to your Pebble and exposes the standard **PebbleKit2**
 interface, so apps like [Wristotle](https://codeberg.org/wristotle/wristotle-companion) ride it
@@ -10,36 +10,57 @@ microPebble and the Core Devices app play, built as a minimal FOSS alternative.
 > *Gravel* is the layer of small stones that quietly makes a path walkable. That's the job: stay
 > underfoot, out of the way, and keep your watch connected.
 
+## Install
+
+- **GitHub Releases**: [latest release](https://github.com/kchinnasamy/gravel/releases/latest)
+  — a signed APK plus its SHA-256, published by the release workflow for every `vX.Y.Z` tag.
+- **F-Droid**: submission in progress; the recipe is in [`fdroid/`](fdroid/). F-Droid signs
+  with its own key, so pick one source and stay with it.
+
+Requirements: Android 8.0 or newer on a 64-bit ARM phone, and a Pebble that connects over
+Bluetooth LE. Developed and tested on a Pixel running GrapheneOS with a Core Time 2.
+
 ## What it does
 
 Everything a Pebble companion normally needs, with no account and no cloud of its own:
 
 - **Connection**: pairs over BLE, stays connected from a foreground service, reconnects after
-  reboots, and exposes the PebbleKit2 server so other Pebble apps ride the same link.
+  reboots and updates, and exposes the PebbleKit2 server so other Pebble apps ride the same link.
 - **Notifications**: per-app and per-channel control, quick replies, per-app mute rules
-  (text or regex), contact mute/priority, progress-bar filtering, Do Not Disturb.
-- **Calls, calendar, music, weather**: call alerts and answer/decline, timeline events with
-  reminders, music control, and a keyless Open-Meteo forecast for the watch's Weather app.
+  (text or regex), contact mute/priority, progress-bar filtering, Do Not Disturb, and switches
+  for sounds, pictures and phone vibration patterns.
+- **Calls, calendar, music, weather**: call alerts with answer/decline from the watch, timeline
+  events with reminders, music control, and a keyless Open-Meteo forecast for the watch's
+  Weather app.
 - **Health**: steps, sleep and heart rate synced from the watch, with the profile the watch
-  uses for its estimates.
+  uses for its estimates. The data stays on the phone.
 - **Apps**: browse and install from the public Core Devices and Rebble store feeds, sideload
-  `.pbw` files, reorder, check for updates, export and restore the app list.
+  `.pbw` files with a permission review, reorder, check for updates, export and restore the
+  app list.
 - **Watch**: all synced watch settings, custom vibration patterns, language packs, and firmware
   updates straight from the PebbleOS releases on GitHub (or a `.pbz` you provide).
-- **Dictation** through whichever speech recognizer the phone uses by default.
+- **Dictation** through whichever speech recognizer the phone uses by default, so on-device
+  recognizers work too.
 
-## Status
+## Permissions and network
 
-Feature-complete for daily use; device-tested on a Pixel with a Core Time 2.
+Gravel asks for what each feature needs and nothing up front except Bluetooth:
 
-## Install
+| Grant | Used for |
+| --- | --- |
+| Nearby devices (Bluetooth) | Finding and talking to the watch |
+| Notification access | Mirroring notifications and music control |
+| Calendar | Timeline events and reminders |
+| Phone and contacts | Caller ID on the watch, answer/decline, contact mute and priority |
+| Microphone | Dictation from the watch |
+| Location | Weather for where you are; also required by Android for Bluetooth scanning on older versions |
 
-- **GitHub Releases**: each `vX.Y.Z` tag publishes a signed APK (`arm64-v8a`, Android 8.0+) at
-  <https://github.com/kchinnasamy/gravel/releases>, built by the release workflow.
-- **F-Droid**: the recipe lives in [`fdroid/`](fdroid/); see its README for the submission
-  steps. F-Droid signs with its own key, so pick one source and stay with it.
+It talks to these hosts only: the Core Devices and Rebble app store APIs for browsing and
+installing apps, `api.github.com` and `github.com` for PebbleOS firmware releases,
+`api.open-meteo.com` and `nominatim.openstreetmap.org` for weather and place names, and the
+app-store CDN for icons and screenshots. No analytics, no crash reporting, no account.
 
-## Building (development)
+## Building
 
 libpebble3 lives in a git **submodule** at `libs/libpebble3` — a fork of
 [`coredevices/mobileapp`](https://github.com/coredevices/mobileapp) whose `gravel` branch
@@ -47,12 +68,28 @@ builds only the libpebble3 library modules — consumed via a Gradle **composite
 dependency substitution (the same pattern microPebble uses).
 
 ```
-git clone --recurse-submodules <this repo>     # or: git submodule update --init --recursive
-./gradlew :app:assembleDebug
+git clone --recurse-submodules https://github.com/kchinnasamy/gravel.git
+cd gravel
+./gradlew :app:assembleDebug           # debug APK
+./gradlew :app:testDebugUnitTest       # unit tests
 ```
+
+`./gradlew :app:assembleRelease -Pgravel.localRelease=true` builds the shrunk release variant
+signed with the debug key, so it installs over a debug build for testing. Without that flag
+and without signing secrets the release build is left unsigned, which is what F-Droid expects.
 
 To pull the latest libpebble3 from upstream Core Devices: update the fork's `gravel` branch, then
 `git submodule update --remote libs/libpebble3` and commit the new pointer.
+
+## Releasing
+
+1. Bump `versionCode` and `versionName` in `app/build.gradle.kts`.
+2. Add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (under 500 characters).
+3. Commit, then push the commit and a `v<versionName>` tag.
+
+The `release` workflow checks that the tag matches `versionName`, runs the tests, builds the
+APK signed with the key held in repository secrets, verifies the signature, and attaches the
+APK and its SHA-256 to a GitHub Release. F-Droid picks up new tags through its own update check.
 
 ## License
 
