@@ -35,7 +35,14 @@ import java.text.DateFormat
 import java.util.Date
 
 @Composable
-fun WeatherScreen(state: WeatherState, onBack: () -> Unit, onEnabledChange: (Boolean) -> Unit, onRefresh: () -> Unit) {
+fun WeatherScreen(
+    state: WeatherState,
+    onBack: () -> Unit,
+    onEnabledChange: (Boolean) -> Unit,
+    onRefresh: () -> Unit,
+    backgroundGranted: Boolean = true,
+    onAllowBackground: () -> Unit = {},
+) {
     Scaffold(topBar = { GravelTopBar(stringResource(R.string.weather_title), onBack) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
@@ -73,6 +80,10 @@ fun WeatherScreen(state: WeatherState, onBack: () -> Unit, onEnabledChange: (Boo
                     ),
                     color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium,
                 )
+            }
+            if (!backgroundGranted) {
+                Hint(stringResource(R.string.capability_weather_background_hint), Modifier.padding(horizontal = 0.dp))
+                androidx.compose.material3.FilledTonalButton(onClick = onAllowBackground) { Text(stringResource(R.string.action_allow_background)) }
             }
             if (state.networkLocationOff) {
                 Hint(stringResource(R.string.weather_network_location_off), Modifier.padding(horizontal = 0.dp))

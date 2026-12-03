@@ -103,7 +103,7 @@ class AppGraph(context: Context) {
     val storeRepository: StoreRepository by lazy { AndroidStoreRepository(appContext, connection, lockerRepository) }
     val weatherRepository: WeatherRepository by lazy { AndroidWeatherRepository(appContext, connection, weatherAccess) }
     val healthRepository: HealthRepository by lazy { LibPebbleHealthRepository(libPebble, libPebble, connection) }
-    val contactsRepository: ContactsRepository by lazy { LibPebbleContactsRepository(libPebble, libPebble, granted = { callAccess.isGranted }) }
+    val contactsRepository: ContactsRepository by lazy { LibPebbleContactsRepository(libPebble, libPebble, granted = { appContext.checkSelfPermission(android.Manifest.permission.READ_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED }) }
 
     val fileLogWriter: FileLogWriter = FileLogWriter(java.io.File(appContext.cacheDir, "logs"))
     val logExporter: LogExporter by lazy { LogExporter(appContext, fileLogWriter) }

@@ -169,6 +169,24 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `background location shows as a second step and refreshes weather once granted`() = runTest(main.dispatcher) {
+        weather.granted = true
+        weather.backgroundGranted = false
+        val vm = vm()
+        vm.state.launchIn(backgroundScope)
+        assertTrue(vm.state.value.weatherGranted)
+        assertFalse(vm.state.value.weatherBackgroundGranted)
+
+        vm.onBackgroundLocationResult()
+        assertEquals(0, weatherRepo.refreshes, "still denied: no refresh")
+
+        weather.backgroundGranted = true
+        vm.onBackgroundLocationResult()
+        assertTrue(vm.state.value.weatherBackgroundGranted)
+        assertEquals(1, weatherRepo.refreshes)
+    }
+
+    @Test
     fun `weather summary and grant surface on home`() = runTest(main.dispatcher) {
         weather.granted = true
         val vm = vm()

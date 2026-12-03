@@ -217,9 +217,11 @@ class FakeFirmwareRepository : com.lazydevs.gravel.firmware.FirmwareRepository {
 }
 
 
-class FakeWeatherAccess(var granted: Boolean = false) : com.lazydevs.gravel.weather.WeatherAccess {
+class FakeWeatherAccess(var granted: Boolean = false, var backgroundGranted: Boolean = true) : com.lazydevs.gravel.weather.WeatherAccess {
     override val permissions = listOf("ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION")
     override val isGranted: Boolean get() = granted
+    override val backgroundPermission: String? = "ACCESS_BACKGROUND_LOCATION"
+    override val isBackgroundGranted: Boolean get() = backgroundGranted
 }
 
 class FakeWeatherRepository : com.lazydevs.gravel.weather.WeatherRepository {

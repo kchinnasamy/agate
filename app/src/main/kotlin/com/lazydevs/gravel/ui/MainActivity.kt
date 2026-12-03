@@ -1,6 +1,7 @@
 package com.lazydevs.gravel.ui
 
 import android.Manifest
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -141,12 +142,18 @@ class MainActivity : ComponentActivity() {
     private fun Intent.pbwUri(): Uri? =
         data?.takeIf { action == Intent.ACTION_VIEW && appGraph.pbwFiles.kindOf(it) != null }
 
+    /**
+     * Only what the connection itself needs. Weather, calendar, calls and dictation ask from their
+     * own rows. Below Android 12 a BLE scan needs location; from 12 on the scan permission is
+     * declared neverForLocation, so location is asked only when the weather wants it.
+     */
     private fun requiredPermissions(): Array<String> = buildList {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             add(Manifest.permission.BLUETOOTH_SCAN)
             add(Manifest.permission.BLUETOOTH_CONNECT)
+        } else {
+            add(Manifest.permission.ACCESS_FINE_LOCATION)
         }
-        add(Manifest.permission.ACCESS_FINE_LOCATION)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             add(Manifest.permission.POST_NOTIFICATIONS)
         }
@@ -316,7 +323,20 @@ private fun GravelNavHost(graph: AppGraph, pendingPbw: Uri?, onPbwConsumed: () -
                     factory = viewModelFactory { initializer { WeatherViewModel(graph.weatherRepository) } },
                 )
                 val state by viewModel.state.collectAsStateWithLifecycle()
-                WeatherScreen(state, onBack = { backStack.removeLastOrNull() }, onEnabledChange = viewModel::setEnabled, onRefresh = viewModel::refresh)
+                var backgroundGranted by remember { mutableStateOf(graph.weatherAccess.isBackgroundGranted) }
+                val backgroundLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+                    backgroundGranted = graph.weatherAccess.isBackgroundGranted
+                    if (backgroundGranted) viewModel.refresh()
+                }
+                LifecycleResumeEffect(Unit) {
+                    backgroundGranted = graph.weatherAccess.isBackgroundGranted
+                    onPauseOrDispose { }
+                }
+                WeatherScreen(
+                    state, onBack = { backStack.removeLastOrNull() }, onEnabledChange = viewModel::setEnabled, onRefresh = viewModel::refresh,
+                    backgroundGranted = backgroundGranted,
+                    onAllowBackground = { graph.weatherAccess.backgroundPermission?.let { backgroundLauncher.launch(it) } },
+                )
             }
             entry<HealthRoute> {
                 val viewModel: HealthViewModel = viewModel(
@@ -360,28 +380,44 @@ private fun HomeEntry(
         },
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val activity = LocalActivity.current
     val calendarPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
-    ) { viewModel.onCalendarPermissionResult() }
+    ) { result ->
+        viewModel.onCalendarPermissionResult()
+        activity?.openSettingsIfSuppressed(result.denied())
+    }
     val weatherPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
-    ) { viewModel.onWeatherPermissionResult() }
+    ) { result ->
+        viewModel.onWeatherPermissionResult()
+        // Either location grant will do; only a full refusal needs Settings.
+        if (result.values.none { it }) activity?.openSettingsIfSuppressed(result.denied())
+    }
     val voicePermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
-    ) { viewModel.onVoicePermissionResult() }
-    val activity = LocalActivity.current
+    ) { granted ->
+        viewModel.onVoicePermissionResult()
+        if (!granted) activity?.openSettingsIfSuppressed(listOf(viewModel.voicePermission))
+    }
     val bluetoothPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { result ->
         viewModel.onBluetoothPermissionResult()
-        // Denied twice: Android no longer shows the dialog, so the grant has to happen in Settings.
-        val suppressed = result.values.any { !it } && activity != null &&
-            viewModel.bluetoothPermissions.none { activity.shouldShowRequestPermissionRationale(it) }
-        if (suppressed) openAppSettings(activity)
+        activity?.openSettingsIfSuppressed(result.denied())
+    }
+    val backgroundLocationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        viewModel.onBackgroundLocationResult()
+        if (!granted) activity?.openSettingsIfSuppressed(listOfNotNull(viewModel.backgroundLocationPermission))
     }
     val callPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
-    ) { viewModel.onCallPermissionResult() }
+    ) { result ->
+        viewModel.onCallPermissionResult()
+        activity?.openSettingsIfSuppressed(result.denied())
+    }
     val companionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult(),
     ) { viewModel.onCompanionLinkResult() }
@@ -429,6 +465,7 @@ private fun HomeEntry(
         onOpenWeather = onOpenWeather,
         onOpenCalls = onOpenCalls,
         onGrantBluetooth = { bluetoothPermissionLauncher.launch(viewModel.bluetoothPermissions.toTypedArray()) },
+        onGrantWeatherBackground = { viewModel.backgroundLocationPermission?.let { backgroundLocationLauncher.launch(it) } },
     )
 }
 
@@ -455,6 +492,16 @@ private fun rememberAppsViewModel(graph: AppGraph): AppsViewModel {
 }
 
 private const val SOURCE_URL = "https://github.com/kchinnasamy/gravel"
+
+private fun Map<String, Boolean>.denied(): List<String> = filterValues { !it }.keys.toList()
+
+/**
+ * After the second refusal Android stops showing the dialog and reports a denial straight away;
+ * the only way left to grant is the app's Settings page, so take the user there.
+ */
+private fun Activity.openSettingsIfSuppressed(denied: List<String>) {
+    if (denied.isNotEmpty() && denied.none { shouldShowRequestPermissionRationale(it) }) openAppSettings(this)
+}
 
 private fun openAppSettings(context: android.content.Context) {
     context.startActivity(

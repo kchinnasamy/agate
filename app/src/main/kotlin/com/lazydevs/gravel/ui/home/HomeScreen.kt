@@ -117,6 +117,7 @@ fun HomeScreen(
     appsTab: @Composable () -> Unit,
     version: String = "",
     onGrantBluetooth: () -> Unit = {},
+    onGrantWeatherBackground: () -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableStateOf(HomeTab.Watch) }
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
@@ -143,6 +144,7 @@ fun HomeScreen(
                 HomeTab.Phone -> PhoneTab(
                     state, onGrantNotifications, onManageNotifications, onSendTestNotification,
                     onGrantCalendar, onManageCalendar, onEnableDictation, onGrantCalls, onGrantWeather, onOpenWeather, onOpenCalls,
+                    onGrantWeatherBackground,
                 )
                 HomeTab.More -> MoreTab(version, onOpenDeveloper, onOpenSource)
             }
@@ -207,6 +209,7 @@ private fun PhoneTab(
     onGrantWeather: () -> Unit,
     onOpenWeather: () -> Unit,
     onOpenCalls: () -> Unit,
+    onGrantWeatherBackground: () -> Unit = {},
 ) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = ScreenPadding) {
         item {
@@ -270,6 +273,9 @@ private fun PhoneTab(
                         onGrant = onGrantWeather,
                         onOpen = onOpenWeather,
                     )
+                    if (state.weatherGranted && !state.weatherBackgroundGranted) {
+                        BackgroundLocationStep(onGrantWeatherBackground)
+                    }
                 }
             }
         }
@@ -453,6 +459,18 @@ private fun AccessProgress(ready: Int, total: Int) {
 
 @Composable
 private fun CapabilityRow(
+/** Second location step: Android grants "all the time" separately, and only from Settings on recent versions. */
+@Composable
+private fun BackgroundLocationStep(onGrant: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(start = 56.dp, end = 16.dp, bottom = 12.dp)) {
+        Text(
+            stringResource(R.string.capability_weather_background_hint),
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FilledTonalButton(onClick = onGrant, Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.action_allow_background)) }
+    }
+}
+
     icon: ImageVector,
     title: String,
     granted: Boolean,

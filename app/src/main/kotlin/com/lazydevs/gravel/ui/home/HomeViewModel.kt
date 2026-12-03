@@ -43,6 +43,7 @@ class HomeViewModel(
     private val notificationsGranted = MutableStateFlow(notifications.isAccessGranted)
     private val calendarGranted = MutableStateFlow(calendar.isGranted)
     private val weatherGranted = MutableStateFlow(weather.isGranted)
+    private val weatherBackgroundGranted = MutableStateFlow(weather.isBackgroundGranted)
     private val callsGranted = MutableStateFlow(calls.isGranted)
     private val bluetoothGranted = MutableStateFlow(bluetooth.isGranted)
     private var startVoiceAfterLink = false
@@ -59,9 +60,10 @@ class HomeViewModel(
         )
     }
 
-    val state: StateFlow<HomeState> = combine(base, weatherGranted, bluetoothGranted, weatherRepository.state) { home, wx, bt, weather ->
+    val state: StateFlow<HomeState> = combine(base, weatherGranted, weatherBackgroundGranted, bluetoothGranted, weatherRepository.state) { home, wx, wxBg, bt, weather ->
         home.copy(
             weatherGranted = wx,
+            weatherBackgroundGranted = wxBg,
             bluetoothGranted = bt,
             weatherSummary = weather.currentTemp?.let { t ->
                 listOfNotNull("$t°${if (weather.fahrenheit) "F" else "C"}", weather.locationName).joinToString(" · ")
@@ -78,6 +80,7 @@ class HomeViewModel(
         callsGranted.value = calls.isGranted
         if (!hadCalls && calls.isGranted) calls.onGranted()
         weatherGranted.value = weather.isGranted
+        weatherBackgroundGranted.value = weather.isBackgroundGranted
         val hadBluetooth = bluetoothGranted.value
         bluetoothGranted.value = bluetooth.isGranted
         if (!hadBluetooth && bluetooth.isGranted) bluetooth.onGranted()
@@ -93,6 +96,13 @@ class HomeViewModel(
 
     val calendarPermissions: List<String> get() = calendar.permissions
     val weatherPermissions: List<String> get() = weather.permissions
+    val backgroundLocationPermission: String? get() = weather.backgroundPermission
+
+    fun onBackgroundLocationResult() {
+        val granted = weather.isBackgroundGranted
+        weatherBackgroundGranted.value = granted
+        if (granted) viewModelScope.launch { weatherRepository.refresh() }
+    }
 
     fun onWeatherPermissionResult() {
         val granted = weather.isGranted

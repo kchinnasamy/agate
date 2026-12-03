@@ -8,6 +8,8 @@ data class HomeState(
     val dictationActive: Boolean = false,
     val callsGranted: Boolean = false,
     val weatherGranted: Boolean = false,
+    /** Location "all the time"; false shows the second grant step under the weather row. */
+    val weatherBackgroundGranted: Boolean = true,
     /** Nearby-devices permission; without it the connection service cannot run. */
     val bluetoothGranted: Boolean = true,
     /** e.g. "21°C · Berkeley" once a forecast has been pushed. */

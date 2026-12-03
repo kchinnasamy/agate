@@ -194,6 +194,8 @@
     <string name="weather_title">Weather</string>
     <string name="capability_weather_title">Weather</string>
     <string name="capability_weather_description">Show the local forecast in the watch\'s Weather app.</string>
+    <string name="capability_weather_background_hint">Allow location all the time so watchfaces and the weather can update while the phone is in your pocket.</string>
+    <string name="action_allow_background">Allow all the time</string>
     <string name="capability_weather_granted_hint">Current location · open for details</string>
     <string name="weather_send">Send weather to the watch</string>
     <string name="weather_send_description">Refreshes every hour and whenever the watch reconnects.</string>

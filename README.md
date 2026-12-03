@@ -44,16 +44,18 @@ Everything a Pebble companion normally needs, with no account and no cloud of it
 
 ## Permissions and network
 
-Gravel asks for what each feature needs and nothing up front except Bluetooth:
+Gravel asks for what each feature needs and nothing up front except Bluetooth. Every row
+re-asks on tap, and once Android stops showing a dialog the same tap opens Gravel's Settings page:
 
 | Grant | Used for |
 | --- | --- |
-| Nearby devices (Bluetooth) | Finding and talking to the watch |
+| Nearby devices (Bluetooth) | Finding and talking to the watch. Scanning is declared "never for location", so no location grant is needed for it on Android 12+ |
 | Notification access | Mirroring notifications and music control |
 | Calendar | Timeline events and reminders |
 | Phone and contacts | Caller ID on the watch, answer/decline, contact mute and priority |
 | Microphone | Dictation from the watch |
-| Location | Weather for where you are; also required by Android for Bluetooth scanning on older versions |
+| Installed app list | libpebble3 lists every app so the notification screen can offer each one (`QUERY_ALL_PACKAGES`); nothing leaves the phone |
+| Location | Weather for where you are and positions for watchfaces that ask for one. "All the time" lets those work while the phone is in your pocket; without it Android gives a backgrounded app no location |
 
 It talks to these hosts only: the Core Devices and Rebble app store APIs for browsing and
 installing apps, `api.github.com` and `github.com` for PebbleOS firmware releases,
