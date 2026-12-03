@@ -9,4 +9,7 @@ interface CallAccess {
     val permissions: List<String>
 
     val isGranted: Boolean
+
+    /** Tell libpebble3 the grants changed, so it starts syncing contacts and missed calls. */
+    fun onGranted()
 }

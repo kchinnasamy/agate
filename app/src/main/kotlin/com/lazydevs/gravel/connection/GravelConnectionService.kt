@@ -3,8 +3,10 @@ package com.lazydevs.gravel.connection
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.util.Log
@@ -35,7 +37,14 @@ class GravelConnectionService : LifecycleService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
-        startForegroundNotification(getString(R.string.notification_starting))
+        // A connectedDevice foreground service is refused without Bluetooth permission, and a
+        // sticky service that throws here would be restarted into the same crash. Bow out instead;
+        // MainActivity starts us again once the permission is granted.
+        if (!hasBluetoothPermission(this) || !startForegroundNotification(getString(R.string.notification_starting))) {
+            Log.w("Gravel", "service not started: Bluetooth permission missing")
+            stopSelf()
+            return START_NOT_STICKY
+        }
 
         if (!started) {
             started = true
@@ -55,12 +64,19 @@ class GravelConnectionService : LifecycleService() {
         return START_STICKY
     }
 
-    private fun startForegroundNotification(text: String) {
+    /** False when the system refuses the foreground start (permission revoked meanwhile). */
+    private fun startForegroundNotification(text: String): Boolean {
         val notif = buildNotification(text)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
-        } else {
-            startForeground(NOTIF_ID, notif)
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+            } else {
+                startForeground(NOTIF_ID, notif)
+            }
+            true
+        } catch (e: SecurityException) {
+            Log.w("Gravel", "startForeground refused", e)
+            false
         }
     }
 
@@ -104,7 +120,17 @@ class GravelConnectionService : LifecycleService() {
         private const val CHANNEL_ID = "gravel_connection"
         private const val NOTIF_ID = 1
 
+        /** Bluetooth permission is what the connectedDevice service type is granted on. */
+        fun hasBluetoothPermission(context: Context): Boolean =
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+                context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+
+        /** No-op until Bluetooth permission is granted; the service could not run anyway. */
         fun start(context: Context) {
+            if (!hasBluetoothPermission(context)) {
+                Log.i("Gravel", "not starting service: Bluetooth permission missing")
+                return
+            }
             val intent = Intent(context, GravelConnectionService::class.java)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 context.startForegroundService(intent)

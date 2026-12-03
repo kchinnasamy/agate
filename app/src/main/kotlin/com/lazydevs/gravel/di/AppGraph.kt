@@ -78,7 +78,7 @@ class AppGraph(context: Context) {
     val connection: GravelConnection = GravelConnection(appContext, transcriber, GitHubFirmwareSource())
     val companionLink: CompanionLink = AndroidCompanionLink(appContext, connection)
     val notificationsStatus: NotificationsStatus = AndroidNotificationsStatus(appContext)
-    val callAccess: CallAccess = AndroidCallAccess(appContext)
+    val callAccess: CallAccess = AndroidCallAccess(appContext, connection.lib)
     val calendarAccess: CalendarAccess = AndroidCalendarAccess(appContext, connection.lib)
 
     /** libpebble3's facade, narrowed to the capability each consumer needs (as microPebble binds them). */

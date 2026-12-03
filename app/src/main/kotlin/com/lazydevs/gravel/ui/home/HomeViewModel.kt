@@ -69,7 +69,10 @@ class HomeViewModel(
     fun refreshGrants() {
         notificationsGranted.value = notifications.isAccessGranted
         calendarGranted.value = calendar.isGranted
+        // Granted from system Settings rather than our dialog: libpebble3 still has to be told.
+        val hadCalls = callsGranted.value
         callsGranted.value = calls.isGranted
+        if (!hadCalls && calls.isGranted) calls.onGranted()
         weatherGranted.value = weather.isGranted
     }
 
@@ -114,7 +117,9 @@ class HomeViewModel(
      */
     fun onCallPermissionResult() {
         callsGranted.value = calls.isGranted
-        if (!calls.isGranted || companion.isLinked) return
+        if (!calls.isGranted) return
+        calls.onGranted()
+        if (companion.isLinked) return
         viewModelScope.launch {
             val sender = companion.requestLink()
             if (sender != null) _linkRequests.emit(sender) else companion.onLinkDialogClosed()

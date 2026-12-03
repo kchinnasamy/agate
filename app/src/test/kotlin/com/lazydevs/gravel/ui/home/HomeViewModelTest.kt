@@ -63,6 +63,9 @@ class HomeViewModelTest {
         assertTrue(vm.state.value.notificationsGranted)
         assertTrue(vm.state.value.calendarGranted)
         assertTrue(vm.state.value.callsGranted)
+        assertEquals(1, calls.grantedCalls, "call grant seen on resume tells libpebble3")
+        vm.refreshGrants()
+        assertEquals(1, calls.grantedCalls, "only on the transition")
     }
 
     @Test
@@ -120,11 +123,13 @@ class HomeViewModelTest {
 
         vm.onCallPermissionResult()
         assertEquals(0, companion.linkRequests, "denied: no dialog")
+        assertEquals(0, calls.grantedCalls, "denied: libpebble3 not told")
 
         calls.granted = true
         companion.dialog = fakeIntentSender()
         vm.onCallPermissionResult()
         assertEquals(1, shown.size)
+        assertEquals(1, calls.grantedCalls, "granted: contacts sync kicked")
 
         companion.linked = true
         vm.onCallPermissionResult()

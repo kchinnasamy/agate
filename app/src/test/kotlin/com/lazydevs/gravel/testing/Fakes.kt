@@ -50,6 +50,8 @@ class FakeCalendarAccess(var granted: Boolean = false) : CalendarAccess {
 class FakeCallAccess(var granted: Boolean = false) : CallAccess {
     override val permissions = listOf("READ_PHONE_STATE")
     override val isGranted: Boolean get() = granted
+    var grantedCalls = 0
+    override fun onGranted() { grantedCalls++ }
 }
 
 class FakeVoiceStatus(var permissionGranted: Boolean = false) : VoiceStatus {
