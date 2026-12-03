@@ -1,5 +1,11 @@
 # Gravel
 
+[![Release](https://img.shields.io/github/v/release/kchinnasamy/gravel)](https://github.com/kchinnasamy/gravel/releases/latest)
+[![Build](https://github.com/kchinnasamy/gravel/actions/workflows/build.yml/badge.svg)](https://github.com/kchinnasamy/gravel/actions/workflows/build.yml)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/lazydevs)
+[![Liberapay](https://img.shields.io/badge/Liberapay-donate-f6c915?logo=liberapay&logoColor=black)](https://liberapay.com/lazydevs/donate)
+
 An account-free, open-source companion app for Pebble watches.
 
 Gravel owns the Bluetooth connection to your Pebble and exposes the standard **PebbleKit2**
@@ -92,6 +98,13 @@ To pull the latest libpebble3 from upstream Core Devices: update the fork's `gra
 The `release` workflow checks that the tag matches `versionName`, runs the tests, builds the
 APK signed with the key held in repository secrets, verifies the signature, and attaches the
 APK and its SHA-256 to a GitHub Release. F-Droid picks up new tags through its own update check.
+
+## Support
+
+Gravel is built in spare time and stays free. If it's useful to you, the free things help most:
+star the repo, report bugs, tell other Pebble owners. If you have spare cash and want to,
+there's [Buy Me a Coffee](https://buymeacoffee.com/lazydevs) and
+[Liberapay](https://liberapay.com/lazydevs/donate). No pressure either way.
 
 ## License
 

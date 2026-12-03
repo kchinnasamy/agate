@@ -194,6 +194,15 @@
     <string name="weather_title">Weather</string>
     <string name="capability_weather_title">Weather</string>
     <string name="capability_weather_description">Show the local forecast in the watch\'s Weather app.</string>
+    <string name="support_title">Support Gravel</string>
+    <string name="support_description">Gravel is free and open source, built in spare time. The free options help just as much as the paid ones, so please start there.</string>
+    <string name="support_free">Free, takes a minute</string>
+    <string name="support_star">⭐ Star Gravel on GitHub</string>
+    <string name="support_report">🐞 Report a bug or ask for a feature</string>
+    <string name="support_paid">Only if you have spare cash</string>
+    <string name="support_caveat">If money is tight or you need it for yourself or family, skip this. Gravel stays free either way, and a star means just as much.</string>
+    <string name="support_coffee">Buy me a coffee</string>
+    <string name="support_liberapay">Donate on Liberapay</string>
     <string name="capability_weather_background_hint">Allow location all the time so watchfaces and the weather can update while the phone is in your pocket.</string>
     <string name="action_allow_background">Allow all the time</string>
     <string name="capability_weather_granted_hint">Current location · open for details</string>

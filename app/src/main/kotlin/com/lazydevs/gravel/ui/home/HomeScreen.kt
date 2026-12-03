@@ -295,6 +295,8 @@ private fun MoreTab(version: String, onOpenDeveloper: () -> Unit, onOpenSource: 
                 )
             }
         }
+        item { SectionHeader(stringResource(R.string.support_title)) }
+        item { SupportCard() }
         item { SectionHeader(stringResource(R.string.about_title)) }
         item {
             Card(Modifier.fillMaxWidth()) {
@@ -457,8 +459,6 @@ private fun AccessProgress(ready: Int, total: Int) {
     }
 }
 
-@Composable
-private fun CapabilityRow(
 /** Second location step: Android grants "all the time" separately, and only from Settings on recent versions. */
 @Composable
 private fun BackgroundLocationStep(onGrant: () -> Unit) {
@@ -471,6 +471,8 @@ private fun BackgroundLocationStep(onGrant: () -> Unit) {
     }
 }
 
+@Composable
+private fun CapabilityRow(
     icon: ImageVector,
     title: String,
     granted: Boolean,
