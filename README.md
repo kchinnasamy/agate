@@ -30,14 +30,20 @@ Everything a Pebble companion normally needs, with no account and no cloud of it
 
 ## Status
 
-Feature-complete for daily use; device-tested on a Pixel with a Core Time 2. Signed release
-builds come from the GitHub Actions workflow on version tags.
+Feature-complete for daily use; device-tested on a Pixel with a Core Time 2.
+
+## Install
+
+- **GitHub Releases**: each `vX.Y.Z` tag publishes a signed APK (`arm64-v8a`, Android 8.0+) at
+  <https://github.com/kchinnasamy/gravel/releases>, built by the release workflow.
+- **F-Droid**: the recipe lives in [`fdroid/`](fdroid/); see its README for the submission
+  steps. F-Droid signs with its own key, so pick one source and stay with it.
 
 ## Building (development)
 
 libpebble3 lives in a git **submodule** at `libs/libpebble3` — a fork of
-[`coredevices/mobileapp`](https://github.com/coredevices/mobileapp) trimmed (on its `gravel`
-branch) to just the libpebble3 library modules — consumed via a Gradle **composite build** with
+[`coredevices/mobileapp`](https://github.com/coredevices/mobileapp) whose `gravel` branch
+builds only the libpebble3 library modules — consumed via a Gradle **composite build** with
 dependency substitution (the same pattern microPebble uses).
 
 ```

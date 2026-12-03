@@ -1,2 +1,1 @@
-First release: background connection, notifications with per-app control, music control,
-calendar sync, watch dictation via the phone's speech recognizer, PebbleKit bridge.
+First release. Keeps your Pebble or Core watch connected without an account. Notifications with per-app, per-channel and per-contact control, quick replies and mute rules. Calls, music, calendar, weather, health and dictation. Store browsing, sideloading, app updates and app-list backup. Watch settings, vibration patterns, language packs and firmware updates from the PebbleOS GitHub releases. PebbleKit bridge for other apps.
