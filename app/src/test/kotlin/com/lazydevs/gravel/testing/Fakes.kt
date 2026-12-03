@@ -40,6 +40,13 @@ class FakeNotificationsStatus(var granted: Boolean = false) : NotificationsStatu
     override fun sendTestNotification() { tests++ }
 }
 
+class FakeBluetoothAccess(var granted: Boolean = true) : com.lazydevs.gravel.connection.BluetoothAccess {
+    var grantedCalls = 0
+    override val permissions = listOf("BLUETOOTH_CONNECT")
+    override val isGranted: Boolean get() = granted
+    override fun onGranted() { grantedCalls++ }
+}
+
 class FakeCalendarAccess(var granted: Boolean = false) : CalendarAccess {
     var grantedCalls = 0
     override val permissions = listOf("READ_CALENDAR", "WRITE_CALENDAR")

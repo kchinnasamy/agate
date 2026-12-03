@@ -116,6 +116,7 @@ fun HomeScreen(
     onOpenCalls: () -> Unit,
     appsTab: @Composable () -> Unit,
     version: String = "",
+    onGrantBluetooth: () -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableStateOf(HomeTab.Watch) }
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
@@ -137,7 +138,7 @@ fun HomeScreen(
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (tab) {
-                HomeTab.Watch -> WatchTab(state, onManageWatches, onOpenSettings, onOpenFirmware, onOpenHealth, onPair = onManageWatches)
+                HomeTab.Watch -> WatchTab(state, onManageWatches, onOpenSettings, onOpenFirmware, onOpenHealth, onPair = onManageWatches, onGrantBluetooth = onGrantBluetooth)
                 HomeTab.Apps -> appsTab()
                 HomeTab.Phone -> PhoneTab(
                     state, onGrantNotifications, onManageNotifications, onSendTestNotification,
@@ -150,9 +151,26 @@ fun HomeScreen(
 }
 
 @Composable
-private fun WatchTab(state: HomeState, onManage: () -> Unit, onSettings: () -> Unit, onFirmware: () -> Unit, onHealth: () -> Unit, onPair: () -> Unit) {
+private fun WatchTab(
+    state: HomeState, onManage: () -> Unit, onSettings: () -> Unit, onFirmware: () -> Unit, onHealth: () -> Unit,
+    onPair: () -> Unit, onGrantBluetooth: () -> Unit,
+) {
     val connected = state.watch is WatchStatus.Connected
     LazyColumn(Modifier.fillMaxSize(), contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (!state.bluetoothGranted) {
+            item {
+                Card(Modifier.fillMaxWidth()) {
+                    CapabilityRow(
+                        icon = Icons.Outlined.Bluetooth,
+                        title = stringResource(R.string.capability_bluetooth_title),
+                        granted = false,
+                        offText = stringResource(R.string.capability_bluetooth_description),
+                        onText = "",
+                        onGrant = onGrantBluetooth,
+                    )
+                }
+            }
+        }
         item { WatchHero(state.watch, onPair) }
         if (state.watch !is WatchStatus.None) {
             item {

@@ -8,6 +8,7 @@ import com.lazydevs.gravel.weather.WeatherAccess
 import com.lazydevs.gravel.weather.WeatherRepository
 import com.lazydevs.gravel.calls.CallAccess
 import com.lazydevs.gravel.companion.CompanionLink
+import com.lazydevs.gravel.connection.BluetoothAccess
 import com.lazydevs.gravel.core.WatchSummary
 import com.lazydevs.gravel.core.WatchLink
 import com.lazydevs.gravel.core.WatchRepository
@@ -32,6 +33,7 @@ class HomeViewModel(
     private val calls: CallAccess,
     private val weather: WeatherAccess,
     private val weatherRepository: WeatherRepository,
+    private val bluetooth: BluetoothAccess,
 ) : ViewModel() {
 
     /** System consent dialogs the UI must launch (Companion Device Manager). */
@@ -42,6 +44,7 @@ class HomeViewModel(
     private val calendarGranted = MutableStateFlow(calendar.isGranted)
     private val weatherGranted = MutableStateFlow(weather.isGranted)
     private val callsGranted = MutableStateFlow(calls.isGranted)
+    private val bluetoothGranted = MutableStateFlow(bluetooth.isGranted)
     private var startVoiceAfterLink = false
 
     private val base = combine(
@@ -56,9 +59,10 @@ class HomeViewModel(
         )
     }
 
-    val state: StateFlow<HomeState> = combine(base, weatherGranted, weatherRepository.state) { home, wx, weather ->
+    val state: StateFlow<HomeState> = combine(base, weatherGranted, bluetoothGranted, weatherRepository.state) { home, wx, bt, weather ->
         home.copy(
             weatherGranted = wx,
+            bluetoothGranted = bt,
             weatherSummary = weather.currentTemp?.let { t ->
                 listOfNotNull("$t°${if (weather.fahrenheit) "F" else "C"}", weather.locationName).joinToString(" · ")
             },
@@ -74,6 +78,17 @@ class HomeViewModel(
         callsGranted.value = calls.isGranted
         if (!hadCalls && calls.isGranted) calls.onGranted()
         weatherGranted.value = weather.isGranted
+        val hadBluetooth = bluetoothGranted.value
+        bluetoothGranted.value = bluetooth.isGranted
+        if (!hadBluetooth && bluetooth.isGranted) bluetooth.onGranted()
+    }
+
+    val bluetoothPermissions: List<String> get() = bluetooth.permissions
+
+    fun onBluetoothPermissionResult() {
+        val granted = bluetooth.isGranted
+        bluetoothGranted.value = granted
+        if (granted) bluetooth.onGranted()
     }
 
     val calendarPermissions: List<String> get() = calendar.permissions

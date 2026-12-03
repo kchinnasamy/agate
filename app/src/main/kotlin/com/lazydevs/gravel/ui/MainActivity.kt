@@ -3,9 +3,11 @@ package com.lazydevs.gravel.ui
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -352,7 +354,7 @@ private fun HomeEntry(
                 HomeViewModel(
                     graph.connection, graph.notificationsStatus, graph.calendarAccess,
                     graph.voiceStatus, graph.companionLink, graph.callAccess,
-                    graph.weatherAccess, graph.weatherRepository,
+                    graph.weatherAccess, graph.weatherRepository, graph.bluetoothAccess,
                 )
             }
         },
@@ -367,6 +369,16 @@ private fun HomeEntry(
     val voicePermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { viewModel.onVoicePermissionResult() }
+    val activity = LocalActivity.current
+    val bluetoothPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { result ->
+        viewModel.onBluetoothPermissionResult()
+        // Denied twice: Android no longer shows the dialog, so the grant has to happen in Settings.
+        val suppressed = result.values.any { !it } && activity != null &&
+            viewModel.bluetoothPermissions.none { activity.shouldShowRequestPermissionRationale(it) }
+        if (suppressed) openAppSettings(activity)
+    }
     val callPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { viewModel.onCallPermissionResult() }
@@ -416,6 +428,7 @@ private fun HomeEntry(
         onGrantWeather = { weatherPermissionLauncher.launch(viewModel.weatherPermissions.toTypedArray()) },
         onOpenWeather = onOpenWeather,
         onOpenCalls = onOpenCalls,
+        onGrantBluetooth = { bluetoothPermissionLauncher.launch(viewModel.bluetoothPermissions.toTypedArray()) },
     )
 }
 
@@ -442,6 +455,13 @@ private fun rememberAppsViewModel(graph: AppGraph): AppsViewModel {
 }
 
 private const val SOURCE_URL = "https://github.com/kchinnasamy/gravel"
+
+private fun openAppSettings(context: android.content.Context) {
+    context.startActivity(
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+    )
+}
 
 @Composable
 private fun AppsEntry(

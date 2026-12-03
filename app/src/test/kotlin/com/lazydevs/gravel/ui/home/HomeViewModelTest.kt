@@ -3,6 +3,7 @@ package com.lazydevs.gravel.ui.home
 import android.content.IntentSender
 import com.lazydevs.gravel.core.WatchLink
 import com.lazydevs.gravel.core.WatchSummary
+import com.lazydevs.gravel.testing.FakeBluetoothAccess
 import com.lazydevs.gravel.testing.FakeCalendarAccess
 import com.lazydevs.gravel.testing.FakeCallAccess
 import com.lazydevs.gravel.testing.FakeWeatherAccess
@@ -33,8 +34,9 @@ class HomeViewModelTest {
     private val calls = FakeCallAccess()
     private val weather = FakeWeatherAccess()
     private val weatherRepo = FakeWeatherRepository()
+    private val bluetooth = FakeBluetoothAccess()
 
-    private fun vm() = HomeViewModel(watches, notifications, calendar, voice, companion, calls, weather, weatherRepo)
+    private fun vm() = HomeViewModel(watches, notifications, calendar, voice, companion, calls, weather, weatherRepo, bluetooth)
 
     private fun paired(id: String, link: WatchLink) = WatchSummary(id, "Pebble $id", paired = true, link = link)
     private fun nearby(id: String) = WatchSummary(id, "Pebble $id", paired = false, link = WatchLink.Disconnected)
@@ -66,6 +68,36 @@ class HomeViewModelTest {
         assertEquals(1, calls.grantedCalls, "call grant seen on resume tells libpebble3")
         vm.refreshGrants()
         assertEquals(1, calls.grantedCalls, "only on the transition")
+    }
+
+    @Test
+    fun `bluetooth grant surfaces on home and starts the service once granted`() = runTest(main.dispatcher) {
+        bluetooth.granted = false
+        val vm = vm()
+        vm.state.launchIn(backgroundScope)
+        assertFalse(vm.state.value.bluetoothGranted)
+
+        vm.onBluetoothPermissionResult()
+        assertEquals(0, bluetooth.grantedCalls, "still denied: nothing to start")
+
+        bluetooth.granted = true
+        vm.onBluetoothPermissionResult()
+        assertTrue(vm.state.value.bluetoothGranted)
+        assertEquals(1, bluetooth.grantedCalls)
+    }
+
+    @Test
+    fun `bluetooth granted in system settings starts the service on resume`() = runTest(main.dispatcher) {
+        bluetooth.granted = false
+        val vm = vm()
+        vm.state.launchIn(backgroundScope)
+        vm.refreshGrants()
+        assertEquals(0, bluetooth.grantedCalls)
+        bluetooth.granted = true
+        vm.refreshGrants()
+        vm.refreshGrants()
+        assertEquals(1, bluetooth.grantedCalls, "once, on the transition")
+        assertTrue(vm.state.value.bluetoothGranted)
     }
 
     @Test

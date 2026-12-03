@@ -92,6 +92,8 @@
     <string name="watch_connecting">Connecting…</string>
     <string name="watch_connected">Connected: %s</string>
 
+    <string name="capability_bluetooth_title">Bluetooth</string>
+    <string name="capability_bluetooth_description">Gravel needs Nearby devices access to find and talk to your watch.</string>
     <string name="capability_notifications_title">Notifications</string>
     <string name="capability_notifications_description">Mirror phone notifications and control music from your wrist.</string>
     <string name="capability_granted">Granted</string>
