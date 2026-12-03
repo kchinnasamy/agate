@@ -5,7 +5,8 @@ import java.io.File
 
 sealed interface FwStatus {
     data class Idle(val lastFailure: String?) : FwStatus
-    data object Starting : FwStatus
+    /** Preparing the install; while fetching an online update [downloadUrl] is set and [downloadProgress] is 0..1 once the size is known. */
+    data class Starting(val downloadUrl: String? = null, val downloadProgress: Float? = null) : FwStatus
     data class InProgress(val progress: Float) : FwStatus
     data object WaitingForReboot : FwStatus
     data class Failed(val error: String) : FwStatus
@@ -16,7 +17,7 @@ sealed interface UpdateCheck {
     data object Unknown : UpdateCheck
     data object Checking : UpdateCheck
     data object UpToDate : UpdateCheck
-    data class Available(val version: String, val notes: String) : UpdateCheck
+    data class Available(val version: String, val notes: String, val url: String = "") : UpdateCheck
     data class Failed(val error: String) : UpdateCheck
 }
 

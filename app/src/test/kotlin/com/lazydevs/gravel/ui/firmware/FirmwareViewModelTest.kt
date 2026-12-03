@@ -44,6 +44,9 @@ class FirmwareViewModelTest {
         vm.state.launchIn(backgroundScope)
         repo.stateFlow.value = FirmwareState("Pebble 7DA1", "v4.46.0", inRecovery = false, status = FwStatus.InProgress(0.4f))
         assertEquals(FwStatus.InProgress(0.4f), vm.state.value.firmware.status)
+        val downloading = FwStatus.Starting("https://example.org/fw/normal_obelix_pvt_v4.47.3.pbz", 0.25f)
+        repo.stateFlow.value = FirmwareState("Pebble 7DA1", "v4.46.0", status = downloading)
+        assertEquals(downloading, vm.state.value.firmware.status)
         assertEquals("v4.46.0", vm.state.value.firmware.version)
     }
 }

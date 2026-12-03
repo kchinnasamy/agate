@@ -28,6 +28,7 @@ class LibPebbleFirmwareRepository(private val connection: GravelConnection) : Fi
         )
         when (val s = watch.firmwareUpdateState) {
             is FirmwareUpdateStatus.InProgress -> s.progress.map { base.copy(status = FwStatus.InProgress(it)) }
+            is FirmwareUpdateStatus.WaitingToStart -> s.downloadProgress.map { base.copy(status = FwStatus.Starting(s.update.downloadUrl(), it)) }
             else -> flowOf(base.copy(status = s.toStatus()))
         }
     }
@@ -53,7 +54,7 @@ class LibPebbleFirmwareRepository(private val connection: GravelConnection) : Fi
 private fun FirmwareUpdateStatus.toStatus(): FwStatus = when (this) {
     is FirmwareUpdateStatus.NotInProgress.Idle -> FwStatus.Idle(lastFailure?.let { it.message ?: it.javaClass.simpleName })
     is FirmwareUpdateStatus.NotInProgress.ErrorStarting -> FwStatus.Failed(error.toString())
-    is FirmwareUpdateStatus.WaitingToStart -> FwStatus.Starting
+    is FirmwareUpdateStatus.WaitingToStart -> FwStatus.Starting(update.downloadUrl(), downloadProgress.value)
     is FirmwareUpdateStatus.InProgress -> FwStatus.InProgress(progress.value)
     is FirmwareUpdateStatus.WaitingForReboot -> FwStatus.WaitingForReboot
 }
@@ -63,7 +64,10 @@ private fun FirmwareUpdateCheckState.toCheck(): UpdateCheck = when {
     else -> when (val r = result) {
         null -> UpdateCheck.Unknown
         is FirmwareUpdateCheckResult.FoundNoUpdate -> UpdateCheck.UpToDate
-        is FirmwareUpdateCheckResult.FoundUpdate -> UpdateCheck.Available(r.version.stringVersion, r.notes)
+        is FirmwareUpdateCheckResult.FoundUpdate -> UpdateCheck.Available(r.version.stringVersion, r.notes, r.url)
         is FirmwareUpdateCheckResult.UpdateCheckFailed -> UpdateCheck.Failed(r.error)
     }
 }
+
+/** A sideloaded .pbz carries no URL; only an online update is downloaded. */
+private fun FirmwareUpdateCheckResult.FoundUpdate.downloadUrl(): String? = url.takeIf { it.startsWith("http") }

@@ -89,7 +89,10 @@ fun FirmwareScreen(
                     )
                     val statusText: Pair<String, Boolean>? = when (val s = fw.status) {
                         is FwStatus.Idle -> s.lastFailure?.let { stringResource(R.string.firmware_last_failure, it) to true }
-                        FwStatus.Starting -> stringResource(R.string.firmware_starting) to false
+                        is FwStatus.Starting -> (
+                            s.downloadUrl?.let { stringResource(R.string.firmware_downloading, it.substringAfterLast('/')) }
+                                ?: stringResource(R.string.firmware_starting)
+                            ) to false
                         is FwStatus.InProgress -> stringResource(R.string.firmware_installing, (s.progress * 100).toInt()) to false
                         FwStatus.WaitingForReboot -> stringResource(R.string.firmware_rebooting) to false
                         is FwStatus.Failed -> stringResource(R.string.firmware_failed, s.error) to true
@@ -101,8 +104,22 @@ fun FirmwareScreen(
                             color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                         )
                     }
-                    (fw.status as? FwStatus.InProgress)?.let { s ->
-                        LinearProgressIndicator(progress = { s.progress }, modifier = Modifier.fillMaxWidth().padding(16.dp))
+                    when (val s = fw.status) {
+                        is FwStatus.InProgress ->
+                            LinearProgressIndicator(progress = { s.progress }, modifier = Modifier.fillMaxWidth().padding(16.dp))
+                        is FwStatus.Starting -> if (s.downloadUrl != null) {
+                            Text(
+                                s.downloadUrl, Modifier.padding(horizontal = 16.dp),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            val fraction = s.downloadProgress
+                            if (fraction != null) {
+                                LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth().padding(16.dp))
+                            } else {
+                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(16.dp))
+                            }
+                        }
+                        else -> Unit
                     }
                     if (statusText == null) androidx.compose.foundation.layout.Spacer(Modifier.padding(4.dp))
                 }
@@ -131,6 +148,7 @@ private fun UpdateCard(update: UpdateCheck, busy: Boolean, inRecovery: Boolean, 
                 },
                 supporting = when (update) {
                     is UpdateCheck.Failed -> update.error
+                    is UpdateCheck.Available -> update.url.ifBlank { stringResource(R.string.firmware_update_source) }
                     else -> stringResource(R.string.firmware_update_source)
                 },
                 icon = Icons.Outlined.SystemUpdate,
