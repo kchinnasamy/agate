@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
-import android.content.IntentSender
+import com.lazydevs.gravel.companion.SystemDialog
 import com.lazydevs.gravel.companion.CompanionLink
 import com.lazydevs.gravel.core.WatchLink
 import kotlinx.coroutines.flow.first
@@ -33,8 +33,8 @@ class WatchesViewModel(
     val messages: SharedFlow<WatchesMessage> = _messages.asSharedFlow()
 
     /** Companion-device consent dialogs the UI must launch. */
-    private val _linkRequests = MutableSharedFlow<IntentSender>(extraBufferCapacity = 1)
-    val linkRequests: SharedFlow<IntentSender> = _linkRequests.asSharedFlow()
+    private val _linkRequests = MutableSharedFlow<SystemDialog>(extraBufferCapacity = 1)
+    val linkRequests: SharedFlow<SystemDialog> = _linkRequests.asSharedFlow()
 
     /**
      * Pair a nearby watch, then make Gravel its companion app as soon as it has connected, the way

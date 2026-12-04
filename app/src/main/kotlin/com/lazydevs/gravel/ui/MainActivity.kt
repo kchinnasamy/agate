@@ -349,18 +349,8 @@ private fun GravelNavHost(graph: AppGraph, pendingPbw: Uri?, onPbwConsumed: () -
                 ContactsScreen(state, onBack = { backStack.removeLastOrNull() }, onQueryChange = viewModel::setQuery, onOnlyNotifiedChange = viewModel::setOnlyNotified, onUpdate = viewModel::update)
             }
             entry<SearchRoute> {
-                val context = LocalContext.current
-                val catalogue = remember { SearchCatalogue.build(context) }
                 val viewModel: SearchViewModel = viewModel(
-                    factory = viewModelFactory {
-                        initializer {
-                            SearchViewModel(
-                                catalogue, graph.watchSettingsRepository, graph.notificationSettings,
-                                watchSettingsPath = context.getString(R.string.tab_watch) + " › " + context.getString(R.string.watch_settings_title),
-                                notificationsPath = context.getString(R.string.tab_phone) + " › " + context.getString(R.string.notification_apps_title),
-                            )
-                        }
-                    },
+                    factory = viewModelFactory { initializer { SearchViewModel(graph.watchSettingsRepository, graph.notificationSettings) } },
                 )
                 val query by viewModel.query.collectAsStateWithLifecycle()
                 val results by viewModel.results.collectAsStateWithLifecycle()

@@ -1,6 +1,5 @@
 package com.lazydevs.gravel.companion
 
-import android.content.IntentSender
 
 /**
  * Android's Companion Device Manager association for the watch. Holding one lets Gravel start
@@ -15,7 +14,7 @@ interface CompanionLink {
      * when already linked or the platform cannot offer the dialog (then the caller carries on
      * without a link).
      */
-    suspend fun requestLink(address: String? = null): IntentSender?
+    suspend fun requestLink(address: String? = null): SystemDialog?
 
     /**
      * Call once the consent dialog has closed (approved or not): reconnects anything

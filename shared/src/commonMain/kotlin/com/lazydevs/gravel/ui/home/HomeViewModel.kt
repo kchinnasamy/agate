@@ -1,6 +1,6 @@
 package com.lazydevs.gravel.ui.home
 
-import android.content.IntentSender
+import com.lazydevs.gravel.companion.SystemDialog
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lazydevs.gravel.calendar.CalendarAccess
@@ -42,8 +42,8 @@ class HomeViewModel(
 ) : ViewModel() {
 
     /** System consent dialogs the UI must launch (Companion Device Manager). */
-    private val _linkRequests = MutableSharedFlow<IntentSender>(extraBufferCapacity = 1)
-    val linkRequests: SharedFlow<IntentSender> = _linkRequests.asSharedFlow()
+    private val _linkRequests = MutableSharedFlow<SystemDialog>(extraBufferCapacity = 1)
+    val linkRequests: SharedFlow<SystemDialog> = _linkRequests.asSharedFlow()
 
     private val notificationsGranted = MutableStateFlow(notifications.isAccessGranted)
     private val calendarGranted = MutableStateFlow(calendar.isGranted)
@@ -194,7 +194,7 @@ class HomeViewModel(
     fun sendTestNotification() = notifications.sendTestNotification()
 }
 
-internal fun List<WatchSummary>.toStatus(): WatchStatus {
+fun List<WatchSummary>.toStatus(): WatchStatus {
     val paired = filter { it.paired }
     val connected = paired.filter { it.link == WatchLink.Connected }
     return when {
