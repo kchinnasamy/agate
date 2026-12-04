@@ -461,10 +461,10 @@ private fun ConnectedCard(status: WatchStatus, bluetoothGranted: Boolean = true)
                         Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (status is WatchStatus.Connected && status.battery != null) {
                             Spacer(Modifier.width(10.dp))
-                            Icon(batteryIcon(status.battery), contentDescription = null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(batteryIcon(status.battery!!), contentDescription = null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.width(2.dp))
                             Text(
-                                stringResource(R.string.home_battery, status.battery).substringAfter(' '),
+                                stringResource(R.string.home_battery, status.battery!!).substringAfter(' '),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

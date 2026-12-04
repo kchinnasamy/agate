@@ -6,7 +6,10 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import java.util.Locale
+import com.lazydevs.gravel.util.decimal
+import com.lazydevs.gravel.util.languageTag
+import com.lazydevs.gravel.util.urlEncode
+import kotlin.uuid.Uuid
 
 /** One day of forecast, temperatures already in the requested unit. */
 data class ForecastDay(val code: Int, val high: Int, val low: Int, val precipProbability: Int?)
@@ -42,8 +45,8 @@ object OpenMeteo {
 
     fun url(latitude: Double, longitude: Double, fahrenheit: Boolean, hourly: Boolean = false, windMetresPerSecond: Boolean = false): String = buildString {
         append("https://api.open-meteo.com/v1/forecast")
-        append("?latitude=").append(String.format(Locale.ROOT, "%.4f", latitude))
-        append("&longitude=").append(String.format(Locale.ROOT, "%.4f", longitude))
+        append("?latitude=").append(decimal(latitude, 4))
+        append("&longitude=").append(decimal(longitude, 4))
         append("&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m")
         append("&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset")
         if (hourly) append("&hourly=temperature_2m,weather_code")
@@ -155,12 +158,12 @@ object Nominatim {
     const val ATTRIBUTION = "© OpenStreetMap contributors"
 
     fun url(latitude: Double, longitude: Double): String =
-        "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=${Locale.getDefault().toLanguageTag()}" +
-            "&lat=${String.format(Locale.ROOT, "%.4f", latitude)}&lon=${String.format(Locale.ROOT, "%.4f", longitude)}"
+        "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=${languageTag()}" +
+            "&lat=${decimal(latitude, 4)}&lon=${decimal(longitude, 4)}"
 
     fun searchUrl(query: String): String =
-        "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=${Locale.getDefault().toLanguageTag()}" +
-            "&q=${java.net.URLEncoder.encode(query, "UTF-8")}"
+        "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=${languageTag()}" +
+            "&q=${urlEncode(query)}"
 
     /** Search hits as places: the short name, then the last part of the address for context. */
     fun parseSearch(json: String): List<WeatherPlace> =
@@ -180,12 +183,12 @@ object Nominatim {
         val lat = m.groupValues[1].toDouble()
         val lon = m.groupValues[2].toDouble()
         if (lat !in -90.0..90.0 || lon !in -180.0..180.0) return null
-        return place(lat, lon, String.format(Locale.ROOT, "%.3f, %.3f", lat, lon))
+        return place(lat, lon, "${decimal(lat, 3)}, ${decimal(lon, 3)}")
     }
 
     /** Same coordinates, same id, so adding a place twice replaces it. */
     private fun place(lat: Double, lon: Double, name: String) = WeatherPlace(
-        id = java.util.UUID.nameUUIDFromBytes(String.format(Locale.ROOT, "%.4f,%.4f", lat, lon).toByteArray()).toString(),
+        id = Uuid.fromLongs(round4(lat).toRawBits(), round4(lon).toRawBits()).toString(),
         name = name, latitude = lat, longitude = lon,
     )
 
@@ -197,3 +200,6 @@ object Nominatim {
             .firstNotNullOfOrNull { address[it]?.jsonPrimitive?.content?.takeIf { v -> v.isNotBlank() } }
     }
 }
+
+
+private fun round4(d: Double): Double = kotlin.math.round(d * 10_000) / 10_000

@@ -15,7 +15,7 @@ sealed interface PrefRow {
     data class Shortcut(override val id: String, override val name: String, val selected: String?, val options: List<ShortcutOption>) : PrefRow
     /** A daily time window; an end before the start runs overnight. */
     data class Schedule(override val id: String, override val name: String, val fromHour: Int, val fromMinute: Int, val toHour: Int, val toMinute: Int) : PrefRow {
-        fun label(): String = "%02d:%02d – %02d:%02d".format(fromHour, fromMinute, toHour, toMinute)
+        fun label(): String = "${pad2(fromHour)}:${pad2(fromMinute)} – ${pad2(toHour)}:${pad2(toMinute)}"
     }
 }
 
@@ -70,3 +70,6 @@ interface WatchSettingsRepository {
     fun addVibePattern(name: String, timings: List<Long>)
     fun deleteVibePattern(name: String)
 }
+
+
+private fun pad2(n: Int): String = n.toString().padStart(2, '0')

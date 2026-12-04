@@ -62,7 +62,7 @@ class AndroidStoreRepository(
         val file = File(File(context.cacheDir, "store"), "${app.id}.pbw")
         return try {
             Http.download(url, file)
-            locker.install(file)
+            locker.install(kotlinx.io.files.Path(file.absolutePath))
         } catch (e: java.io.IOException) {
             InstallResult.Failed(e.message ?: "download failed")
         } finally {

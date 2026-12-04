@@ -39,7 +39,7 @@ fun DeveloperScreen(
                         headline = stringResource(R.string.developer_connection),
                         supporting = when {
                             !state.watchConnected -> stringResource(R.string.developer_needs_watch)
-                            state.devConnectionActive && state.endpoint != null -> stringResource(R.string.developer_listening, state.endpoint)
+                            state.devConnectionActive && state.endpoint != null -> stringResource(R.string.developer_listening, state.endpoint!!)
                             state.devConnectionActive -> stringResource(R.string.developer_no_wifi)
                             else -> stringResource(R.string.developer_connection_description)
                         },

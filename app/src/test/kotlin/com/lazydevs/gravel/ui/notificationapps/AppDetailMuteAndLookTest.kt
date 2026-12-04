@@ -34,7 +34,7 @@ class AppDetailMuteAndLookTest {
         val zone = ZoneId.of("Europe/Paris")
         val noon = java.time.ZonedDateTime.of(2026, 12, 3, 12, 0, 0, 0, zone).toInstant().toEpochMilli()
         val midnight = java.time.ZonedDateTime.of(2026, 12, 4, 0, 0, 0, 0, zone).toInstant().toEpochMilli()
-        assertEquals(midnight, nextLocalMidnight(noon, zone))
+        assertEquals(midnight, nextLocalMidnight(noon, kotlinx.datetime.TimeZone.of("Europe/Paris")))
     }
 
     @Test

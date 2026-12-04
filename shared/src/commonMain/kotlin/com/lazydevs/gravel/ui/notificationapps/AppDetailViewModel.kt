@@ -1,5 +1,9 @@
 package com.lazydevs.gravel.ui.notificationapps
 
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lazydevs.gravel.notifications.AppMute
@@ -57,7 +61,7 @@ class AppDetailViewModel(
     }
 
     /** [MuteChoice.OneHour] and [MuteChoice.UntilTomorrow] are timed; the rest are plain states. */
-    fun setMute(choice: MuteChoice, now: Long = System.currentTimeMillis()) = when (choice) {
+    fun setMute(choice: MuteChoice, now: Long = Clock.System.now().toEpochMilliseconds()) = when (choice) {
         MuteChoice.Off -> settings.setAppMute(packageName, AppMute.Normal)
         MuteChoice.Always -> settings.setAppMute(packageName, AppMute.Always)
         MuteChoice.Weekdays -> settings.setAppMute(packageName, AppMute.Weekdays)
@@ -74,5 +78,7 @@ class AppDetailViewModel(
 enum class MuteChoice { Off, OneHour, UntilTomorrow, Weekdays, Weekends, Always }
 
 /** The first instant of the next local day. */
-internal fun nextLocalMidnight(nowMillis: Long, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): Long =
-    java.time.Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate().plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+fun nextLocalMidnight(nowMillis: Long, zone: kotlinx.datetime.TimeZone = kotlinx.datetime.TimeZone.currentSystemDefault()): Long {
+    val today = kotlin.time.Instant.fromEpochMilliseconds(nowMillis).toLocalDateTime(zone).date
+    return today.plus(1, kotlinx.datetime.DateTimeUnit.DAY).atStartOfDayIn(zone).toEpochMilliseconds()
+}

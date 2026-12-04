@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.io.files.Path
 import java.io.File
 
 class AppsViewModel(
@@ -77,12 +78,13 @@ class AppsViewModel(
     fun installFrom(source: suspend () -> File?) {
         viewModelScope.launch {
             installing.value = "…"
-            val pbw = source()
-            if (pbw == null) {
+            val pbwFile = source()
+            if (pbwFile == null) {
                 message.value = strings.unreadable()
                 installing.value = null
                 return@launch
             }
+            val pbw = Path(pbwFile.absolutePath)
             val asks = repository.review(pbw)
             if (asks.isNotEmpty()) {
                 // Hold the install until the user has answered the permission questions.
@@ -103,7 +105,7 @@ class AppsViewModel(
 
     fun cancelReview() { review.value = null }
 
-    private suspend fun doInstall(pbw: File, granted: Map<String, Boolean>) {
+    private suspend fun doInstall(pbw: Path, granted: Map<String, Boolean>) {
         installing.value = pbw.name
         message.value = when (val r = repository.install(pbw, granted)) {
             InstallResult.Installed -> strings.installed(pbw.name)

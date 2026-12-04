@@ -47,6 +47,9 @@ kotlin {
             implementation(libs.cmp.components.resources)
             implementation(libs.kmp.lifecycle.viewmodel.compose)
             implementation(libs.kmp.lifecycle.runtime.compose)
+            implementation(libs.androidx.navigation3.runtime)
+            // libpebble3's PKJSApp extends a Koin type; the compiler needs it to reference PKJSApp.
+            implementation(libs.koin.core)
         }
     }
 }

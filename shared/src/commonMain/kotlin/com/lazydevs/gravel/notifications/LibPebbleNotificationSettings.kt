@@ -1,5 +1,6 @@
 package com.lazydevs.gravel.notifications
 
+import kotlin.time.Clock
 import io.rebble.libpebblecommon.NotificationConfig
 import io.rebble.libpebblecommon.connection.LibPebble
 import io.rebble.libpebblecommon.connection.NotificationApps
@@ -29,7 +30,7 @@ class LibPebbleNotificationSettings(
     private val isSystemApp: (packageName: String) -> Boolean = { false },
     private val vibrations: Vibrations? = null,
     private val tempMutes: TempMuteStore? = null,
-    private val now: () -> Long = { System.currentTimeMillis() },
+    private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
 ) : NotificationSettings {
 
     override val vibePatternNames: Flow<List<String>> =

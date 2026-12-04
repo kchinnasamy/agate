@@ -18,7 +18,7 @@ data class AppsState(
     val watchapps get() = apps.filter { it.kind == LockerAppKind.Watchapp }.sortedBy { it.order }
 }
 
-data class PendingInstall(val file: java.io.File, val asks: List<PermissionAsk>)
+data class PendingInstall(val file: kotlinx.io.files.Path, val asks: List<PermissionAsk>)
 
 /** Result of the last store update check; [available] maps app id to the store's newer release. */
 data class UpdateState(

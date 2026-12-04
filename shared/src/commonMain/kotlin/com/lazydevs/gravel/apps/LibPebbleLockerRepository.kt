@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.files.Path
-import java.io.File
 import kotlin.uuid.Uuid
 
 class LibPebbleLockerRepository(
@@ -26,15 +25,15 @@ class LibPebbleLockerRepository(
         locker.getLocker(AppType.Watchapp, null, Int.MAX_VALUE),
     ) { faces, apps -> (faces + apps).map { it.toRow() } }
 
-    override suspend fun install(pbw: File, granted: Map<String, Boolean>): InstallResult = try {
-        if (locker.sideloadApp(Path(pbw.absolutePath), granted = granted)) InstallResult.Installed
+    override suspend fun install(pbw: Path, granted: Map<String, Boolean>): InstallResult = try {
+        if (locker.sideloadApp(pbw, granted = granted)) InstallResult.Installed
         else InstallResult.Failed("libpebble3 rejected the file")
     } catch (e: Exception) {
-        InstallResult.Failed(e.message ?: e.javaClass.simpleName)
+        InstallResult.Failed(e.message ?: e::class.simpleName.orEmpty())
     }
 
-    override suspend fun review(pbw: File): List<PermissionAsk> {
-        val review = runCatching { locker.reviewSideload(Path(pbw.absolutePath)) }.getOrNull() ?: return emptyList()
+    override suspend fun review(pbw: Path): List<PermissionAsk> {
+        val review = runCatching { locker.reviewSideload(pbw) }.getOrNull() ?: return emptyList()
         return review.toReview.map { PermissionAsk(it, review.reasonFor(it), review.isRequired(it), preGranted = false) } +
             review.automatic.map { PermissionAsk(it, review.reasonFor(it), review.isRequired(it), preGranted = true) }
     }

@@ -1,7 +1,7 @@
 package com.lazydevs.gravel.apps
 
 import kotlinx.coroutines.flow.Flow
-import java.io.File
+import kotlinx.io.files.Path
 
 enum class LockerAppKind { Watchface, Watchapp }
 
@@ -36,10 +36,10 @@ sealed interface InstallResult {
 interface LockerRepository {
     val apps: Flow<List<LockerAppRow>>
 
-    suspend fun install(pbw: File, granted: Map<String, Boolean> = emptyMap()): InstallResult
+    suspend fun install(pbw: Path, granted: Map<String, Boolean> = emptyMap()): InstallResult
 
     /** Permissions to confirm before installing; empty when the app asks for none. */
-    suspend fun review(pbw: File): List<PermissionAsk>
+    suspend fun review(pbw: Path): List<PermissionAsk>
     suspend fun launch(id: String)
     suspend fun remove(id: String): Boolean
 

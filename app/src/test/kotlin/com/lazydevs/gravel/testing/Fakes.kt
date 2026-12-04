@@ -155,12 +155,12 @@ class FakeLockerRepository : com.lazydevs.gravel.apps.LockerRepository {
     var removeResult = true
     val calls = mutableListOf<String>()
     override val apps: Flow<List<com.lazydevs.gravel.apps.LockerAppRow>> = appsFlow
-    override suspend fun install(pbw: java.io.File, granted: Map<String, Boolean>): com.lazydevs.gravel.apps.InstallResult {
+    override suspend fun install(pbw: kotlinx.io.files.Path, granted: Map<String, Boolean>): com.lazydevs.gravel.apps.InstallResult {
         calls += "install:${pbw.name}" + if (granted.isEmpty()) "" else ":" + granted.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value}" }
         return installResult
     }
     var reviewResult = listOf<com.lazydevs.gravel.apps.PermissionAsk>()
-    override suspend fun review(pbw: java.io.File): List<com.lazydevs.gravel.apps.PermissionAsk> = reviewResult
+    override suspend fun review(pbw: kotlinx.io.files.Path): List<com.lazydevs.gravel.apps.PermissionAsk> = reviewResult
     override suspend fun setOrder(id: String, order: Int) { calls += "order:$id:$order" }
     override suspend fun launch(id: String) { calls += "launch:$id" }
     override suspend fun remove(id: String): Boolean { calls += "remove:$id"; return removeResult }

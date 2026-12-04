@@ -1,5 +1,6 @@
 package com.lazydevs.gravel.apps
 
+import kotlin.time.Clock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -13,7 +14,7 @@ data class AppBackupEntry(val uuid: String, val title: String, val kind: String,
 object AppListBackup {
     private val json = Json { prettyPrint = true; ignoreUnknownKeys = true }
 
-    fun export(apps: List<LockerAppRow>, now: Long = System.currentTimeMillis()): String = json.encodeToString(
+    fun export(apps: List<LockerAppRow>, now: Long = Clock.System.now().toEpochMilliseconds()): String = json.encodeToString(
         AppBackup(
             exported = now,
             apps = apps.filter { !it.system }.map { AppBackupEntry(it.id, it.title, it.kind.name, it.version) },
