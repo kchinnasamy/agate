@@ -120,6 +120,7 @@ fun HomeScreen(
     onGrantBluetooth: () -> Unit = {},
     onGrantWeatherBackground: () -> Unit = {},
     onSearch: () -> Unit = {},
+    onLinkCompanion: () -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableStateOf(HomeTab.Watch) }
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
@@ -150,7 +151,7 @@ fun HomeScreen(
                 HomeTab.Phone -> PhoneTab(
                     state, onGrantNotifications, onManageNotifications, onSendTestNotification,
                     onGrantCalendar, onManageCalendar, onEnableDictation, onGrantCalls, onGrantWeather, onOpenWeather, onOpenCalls,
-                    onGrantWeatherBackground,
+                    onGrantWeatherBackground, onLinkCompanion,
                 )
                 HomeTab.More -> MoreTab(version, onOpenDeveloper, onOpenSource)
             }
@@ -239,6 +240,7 @@ private fun PhoneTab(
     onOpenWeather: () -> Unit,
     onOpenCalls: () -> Unit,
     onGrantWeatherBackground: () -> Unit = {},
+    onLinkCompanion: () -> Unit = {},
 ) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = ScreenPadding) {
         item {
@@ -282,6 +284,15 @@ private fun PhoneTab(
                         onGrant = onGrantCalls,
                         onOpen = onOpenCalls,
                     )
+                    if (state.callsGranted && !state.companionLinked) {
+                        Column(Modifier.fillMaxWidth().padding(start = 56.dp, end = 16.dp, bottom = 12.dp)) {
+                            Text(
+                                stringResource(R.string.capability_calls_link_hint),
+                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            FilledTonalButton(onClick = onLinkCompanion, Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.action_link_watch)) }
+                        }
+                    }
                     InsetDivider()
                     CapabilityRow(
                         icon = Icons.Outlined.Mic,

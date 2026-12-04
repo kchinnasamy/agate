@@ -217,6 +217,23 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `a missing companion link shows under calls and can be requested again`() = runTest(main.dispatcher) {
+        calls.granted = true
+        companion.linked = false
+        companion.dialog = fakeIntentSender()
+        val vm = vm()
+        vm.state.launchIn(backgroundScope)
+        val shown = mutableListOf<IntentSender>()
+        vm.linkRequests.onEach { shown += it }.launchIn(backgroundScope)
+        assertFalse(vm.state.value.companionLinked)
+        vm.linkCompanion()
+        assertEquals(1, shown.size)
+        companion.linked = true
+        vm.onCompanionLinkResult()
+        assertTrue(vm.state.value.companionLinked)
+    }
+
+    @Test
     fun `weather summary and grant surface on home`() = runTest(main.dispatcher) {
         weather.granted = true
         val vm = vm()

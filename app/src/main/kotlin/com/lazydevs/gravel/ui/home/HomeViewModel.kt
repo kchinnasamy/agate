@@ -51,6 +51,7 @@ class HomeViewModel(
     private val weatherBackgroundGranted = MutableStateFlow(weather.isBackgroundGranted)
     private val callsGranted = MutableStateFlow(calls.isGranted)
     private val bluetoothGranted = MutableStateFlow(bluetooth.isGranted)
+    private val companionLinked = MutableStateFlow(companion.isLinked)
     private var startVoiceAfterLink = false
 
     private val base = combine(
@@ -66,8 +67,8 @@ class HomeViewModel(
         )
     }
 
-    private val extras = combine(watches.otherCompanionApps, firmware?.state ?: flowOf(FirmwareState())) { others, fw ->
-        others to (fw.update as? UpdateCheck.Available)?.version
+    private val extras = combine(watches.otherCompanionApps, firmware?.state ?: flowOf(FirmwareState()), companionLinked) { others, fw, linked ->
+        Triple(others, (fw.update as? UpdateCheck.Available)?.version, linked)
     }
 
     private val main = combine(base, weatherGranted, weatherBackgroundGranted, bluetoothGranted, weatherRepository.state) { home, wx, wxBg, bt, weather ->
@@ -83,8 +84,8 @@ class HomeViewModel(
         )
     }
 
-    val state: StateFlow<HomeState> = combine(main, extras) { home, (others, fw) ->
-        home.copy(otherCompanions = others, firmwareAvailable = fw)
+    val state: StateFlow<HomeState> = combine(main, extras) { home, (others, fw, linked) ->
+        home.copy(otherCompanions = others, firmwareAvailable = fw, companionLinked = linked)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeState())
 
     /** Grants are changed outside the app (Settings / system dialog); re-read on every resume. */
@@ -100,6 +101,16 @@ class HomeViewModel(
         val hadBluetooth = bluetoothGranted.value
         bluetoothGranted.value = bluetooth.isGranted
         if (!hadBluetooth && bluetooth.isGranted) bluetooth.onGranted()
+        companionLinked.value = companion.isLinked
+    }
+
+    /** Ask Android to make Gravel the watch's companion again (a one-time system dialog). */
+    fun linkCompanion() {
+        if (companion.isLinked) { companionLinked.value = true; return }
+        viewModelScope.launch {
+            val sender = companion.requestLink()
+            if (sender != null) _linkRequests.emit(sender) else companion.onLinkDialogClosed()
+        }
     }
 
     val bluetoothPermissions: List<String> get() = bluetooth.permissions
@@ -169,6 +180,7 @@ class HomeViewModel(
 
     /** The companion dialog closed (approved or not): reconnect the watch and finish what started it. */
     fun onCompanionLinkResult() {
+        companionLinked.value = companion.isLinked
         viewModelScope.launch {
             companion.onLinkDialogClosed()
             if (startVoiceAfterLink) {

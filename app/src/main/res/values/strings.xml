@@ -410,6 +410,8 @@
     <string name="contacts_priority">Priority</string>
     <string name="contacts_priority_hint">Always sent, even from a muted app</string>
     <string name="contacts_vibration">Vibration</string>
+    <string name="capability_calls_link_hint">Gravel is not linked to the watch as its companion app, so calls from apps like WhatsApp or Signal can\u2019t reach it. Link it once and Android will allow them.</string>
+    <string name="action_link_watch">Link the watch</string>
     <string name="capability_calls_granted_hint">Calls on the watch · tap for options</string>
     <string name="action_done">Done</string>
     <string name="app_detail_rules">Mute when the text matches</string>

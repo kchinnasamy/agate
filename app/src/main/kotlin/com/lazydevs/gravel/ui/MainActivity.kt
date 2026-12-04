@@ -522,6 +522,7 @@ private fun HomeEntry(
         onGrantBluetooth = { bluetoothPermissionLauncher.launch(viewModel.bluetoothPermissions.toTypedArray()) },
         onGrantWeatherBackground = { viewModel.backgroundLocationPermission?.let { backgroundLocationLauncher.launch(it) } },
         onSearch = onSearch,
+        onLinkCompanion = viewModel::linkCompanion,
     )
 }
 
