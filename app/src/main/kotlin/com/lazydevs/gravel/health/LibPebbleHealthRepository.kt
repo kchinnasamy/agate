@@ -51,6 +51,7 @@ class LibPebbleHealthRepository(
                 ageYears = profile.ageYears.coerceIn(1, 120),
                 gender = when (profile.gender) {
                     GenderOption.Female -> HealthGender.Female
+                birthYear = java.time.Year.now(zone()).value - profile.ageYears.coerceIn(1, 120),
                     GenderOption.Male -> HealthGender.Male
                     GenderOption.Other -> HealthGender.Other
                 },
