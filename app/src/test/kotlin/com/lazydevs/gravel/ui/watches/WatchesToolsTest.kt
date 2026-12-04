@@ -6,6 +6,7 @@ import com.lazydevs.gravel.testing.MainDispatcherRule
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -28,5 +29,22 @@ class WatchesToolsTest {
         advanceUntilIdle()
         assertEquals(listOf("rename:a:Office watch", "screenshot:a", "screenshot:a"), repo.calls)
         assertEquals(listOf(WatchesMessage.ScreenshotFailed, WatchesMessage.ScreenshotSaved("Pictures/Gravel/x.png")), seen)
+    }
+
+    @Test
+    fun `pairing asks for the companion link once the watch has connected`() = runTest(main.dispatcher) {
+        val repo = FakeWatchRepository()
+        val companion = com.lazydevs.gravel.testing.FakeCompanionLink(linked = false, dialog = com.lazydevs.gravel.testing.fakeIntentSender())
+        val vm = WatchesViewModel(repo, companion = companion)
+        val shown = mutableListOf<android.content.IntentSender>()
+        vm.linkRequests.onEach { shown += it }.launchIn(backgroundScope)
+        vm.pair("aa:bb")
+        runCurrent()   // not advanceUntilIdle: that would run the clock past the connect timeout
+        assertEquals(0, companion.linkRequests, "not before it connects")
+        repo.list.value = listOf(com.lazydevs.gravel.core.WatchSummary("aa:bb", "Pebble", paired = true, link = com.lazydevs.gravel.core.WatchLink.Connected))
+        advanceUntilIdle()
+        assertEquals(1, companion.linkRequests)
+        assertEquals("aa:bb", companion.lastLinkAddress)
+        assertEquals(1, shown.size)
     }
 }

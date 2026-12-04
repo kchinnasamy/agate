@@ -15,7 +15,7 @@ interface CompanionLink {
      * when already linked or the platform cannot offer the dialog (then the caller carries on
      * without a link).
      */
-    suspend fun requestLink(): IntentSender?
+    suspend fun requestLink(address: String? = null): IntentSender?
 
     /**
      * Call once the consent dialog has closed (approved or not): reconnects anything

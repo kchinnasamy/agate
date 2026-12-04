@@ -83,7 +83,8 @@ class FakeCompanionLink(var linked: Boolean = false, var dialog: IntentSender? =
     var dialogClosed = 0
     var presenceObserved = 0
     override val isLinked: Boolean get() = linked
-    override suspend fun requestLink(): IntentSender? { linkRequests++; return if (linked) null else dialog }
+    var lastLinkAddress: String? = null
+    override suspend fun requestLink(address: String?): IntentSender? { linkRequests++; lastLinkAddress = address; return if (linked) null else dialog }
     override suspend fun onLinkDialogClosed() { dialogClosed++ }
     override fun observePresence() { presenceObserved++ }
 }

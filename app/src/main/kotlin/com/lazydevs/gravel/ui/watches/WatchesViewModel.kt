@@ -9,6 +9,12 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
+import android.content.IntentSender
+import com.lazydevs.gravel.companion.CompanionLink
+import com.lazydevs.gravel.core.WatchLink
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -21,9 +27,37 @@ class WatchesViewModel(
     private val watches: WatchRepository,
     /** Where a screenshot went, or null when saving failed; injected so the view model stays testable. */
     private val saveScreenshot: (Screenshot) -> String? = { null },
+    private val companion: CompanionLink? = null,
 ) : ViewModel() {
     private val _messages = MutableSharedFlow<WatchesMessage>(extraBufferCapacity = 4)
     val messages: SharedFlow<WatchesMessage> = _messages.asSharedFlow()
+
+    /** Companion-device consent dialogs the UI must launch. */
+    private val _linkRequests = MutableSharedFlow<IntentSender>(extraBufferCapacity = 1)
+    val linkRequests: SharedFlow<IntentSender> = _linkRequests.asSharedFlow()
+
+    /**
+     * Pair a nearby watch, then make Gravel its companion app as soon as it has connected, the way
+     * microPebble does during pairing. The link is what lets Android hand app calls to the watch
+     * and restart dictation after a reboot.
+     */
+    fun pair(id: String) {
+        watches.connect(id)
+        val link = companion ?: return
+        if (link.isLinked) return
+        viewModelScope.launch {
+            val connected = withTimeoutOrNull(2.minutes) {
+                watches.watches.first { list -> list.any { it.id == id && it.link == WatchLink.Connected } }
+            }
+            if (connected == null) return@launch
+            val sender = link.requestLink(id)
+            if (sender != null) _linkRequests.emit(sender) else link.onLinkDialogClosed()
+        }
+    }
+
+    fun onLinkDialogClosed() {
+        viewModelScope.launch { companion?.onLinkDialogClosed() }
+    }
 
 
     val state: StateFlow<WatchesState> = combine(watches.watches, watches.isScanning, watches.bluetoothOn) { list, scanning, bt ->

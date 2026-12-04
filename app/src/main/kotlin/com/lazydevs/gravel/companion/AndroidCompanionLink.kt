@@ -33,10 +33,10 @@ class AndroidCompanionLink(
             else @Suppress("DEPRECATION") manager.associations.isNotEmpty()
         }.getOrDefault(false)
 
-    override suspend fun requestLink(): IntentSender? {
+    override suspend fun requestLink(address: String?): IntentSender? {
         val manager = cdm ?: return null
         if (isLinked) return null
-        val mac = knownWatchAddress() ?: run { Log.w(TAG, "no paired BLE watch to link"); return null }
+        val mac = address ?: knownWatchAddress() ?: run { Log.w(TAG, "no paired BLE watch to link"); return null }
         // A classic device filter by address matches the already-bonded watch straight from the
         // bonded-device list: no scan, so it works while the watch is connected (an LE scan never
         // sees it, since a connected Pebble does not advertise). Same trick as the Core app uses.

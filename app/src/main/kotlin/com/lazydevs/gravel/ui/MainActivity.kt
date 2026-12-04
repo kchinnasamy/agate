@@ -625,9 +625,13 @@ private fun ConfigEntry(graph: AppGraph, route: ConfigRoute, onBack: () -> Unit)
 private fun WatchesEntry(graph: AppGraph, onBack: () -> Unit, onSettings: () -> Unit, onFirmware: () -> Unit) {
     val context = LocalContext.current
     val viewModel: WatchesViewModel = viewModel(
-        factory = viewModelFactory { initializer { WatchesViewModel(graph.connection, ScreenshotSaver(context.applicationContext)::save) } },
+        factory = viewModelFactory { initializer { WatchesViewModel(graph.connection, ScreenshotSaver(context.applicationContext)::save, graph.companionLink) } },
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val linkLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { viewModel.onLinkDialogClosed() }
+    LaunchedEffect(viewModel) {
+        viewModel.linkRequests.collect { linkLauncher.launch(IntentSenderRequest.Builder(it).build()) }
+    }
     WatchesScreen(
         state = state,
         onBack = onBack,
@@ -635,7 +639,7 @@ private fun WatchesEntry(graph: AppGraph, onBack: () -> Unit, onSettings: () -> 
         onConnect = viewModel::connect,
         onDisconnect = viewModel::disconnect,
         onForget = viewModel::forget,
-        onPair = viewModel::connect,
+        onPair = viewModel::pair,
         onRename = viewModel::rename,
         onScreenshot = viewModel::screenshot,
         messages = viewModel.messages,
