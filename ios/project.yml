@@ -20,6 +20,9 @@ targets:
         NSBluetoothAlwaysUsageDescription: Gravel connects to your Pebble watch over Bluetooth.
         NSLocalNetworkUsageDescription: Gravel can reach a Pebble emulator on this network for testing.
         UIBackgroundModes: [bluetooth-central]
+    configFiles:
+      Debug: Base.xcconfig
+      Release: Base.xcconfig
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.lazydevs.gravel.ios
@@ -27,8 +30,6 @@ targets:
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
         SUPPORTS_MACCATALYST: NO
         CODE_SIGN_STYLE: Automatic
-        # Set your team here or in Xcode (Signing & Capabilities); a free Apple ID works for local runs.
-        DEVELOPMENT_TEAM: ""
         FRAMEWORK_SEARCH_PATHS: $(SRCROOT)/../gravel-core/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
         OTHER_LDFLAGS: [-framework, GravelCore]
         ENABLE_USER_SCRIPT_SANDBOXING: NO

@@ -15,7 +15,8 @@ framework is always current.
 
 On an Apple Silicon Mac, pick the **My Mac (Designed for iPad)** destination. The iOS binary runs
 natively with the Mac's Bluetooth. Xcode needs an Apple ID for signing (a free one is enough):
-Xcode › Settings › Accounts, then choose the team under Signing & Capabilities.
+Xcode › Settings › Accounts. Then put your team ID in `ios/Local.xcconfig` (not committed):
+`DEVELOPMENT_TEAM = ABCDE12345`, or pick the team under Signing & Capabilities.
 
 Only one host can hold the watch, so disconnect it on the phone first.
 
