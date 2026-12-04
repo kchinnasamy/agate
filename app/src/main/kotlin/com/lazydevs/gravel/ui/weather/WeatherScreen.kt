@@ -54,6 +54,7 @@ import com.lazydevs.gravel.ui.components.SettingRow
 import com.lazydevs.gravel.weather.WEATHER_REFRESH_CHOICES
 import com.lazydevs.gravel.weather.WeatherPlace
 import java.util.Locale
+import androidx.compose.material.icons.outlined.Healing
 import com.lazydevs.gravel.R
 import com.lazydevs.gravel.ui.components.GravelTopBar
 import com.lazydevs.gravel.ui.components.Hint
@@ -78,6 +79,7 @@ fun WeatherScreen(
     onSearchPlaces: (String) -> Unit = {},
     onAddPlace: (WeatherPlace) -> Unit = {},
     onClearSearch: () -> Unit = {},
+    onAnswerBrokenApps: (Boolean) -> Unit = {},
 ) {
     var adding by rememberSaveable { mutableStateOf(false) }
     var intervalDialog by rememberSaveable { mutableStateOf(false) }
@@ -181,6 +183,14 @@ fun WeatherScreen(
                         onClick = { intervalDialog = true },
                     )
                 }
+            }
+            Card(Modifier.fillMaxWidth()) {
+                SwitchRow(
+                    headline = stringResource(R.string.weather_answer_broken),
+                    supporting = stringResource(R.string.weather_answer_broken_hint),
+                    icon = Icons.Outlined.Healing,
+                    checked = state.answerBrokenApps, onCheckedChange = onAnswerBrokenApps,
+                )
             }
             FilledTonalButton(onClick = onRefresh, enabled = state.enabled && !state.refreshing) {
                 Icon(Icons.Outlined.Refresh, contentDescription = null, Modifier.size(18.dp))

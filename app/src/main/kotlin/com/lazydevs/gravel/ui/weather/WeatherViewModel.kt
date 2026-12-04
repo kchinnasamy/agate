@@ -46,6 +46,7 @@ class WeatherViewModel(private val repository: WeatherRepository) : ViewModel() 
     }
 
     fun setRefreshMinutes(minutes: Int) = repository.setRefreshMinutes(minutes)
+    fun setAnswerBrokenApps(answer: Boolean) = repository.setAnswerBrokenApps(answer)
 
     fun removePlace(id: String) {
         repository.removePlace(id)

@@ -10,6 +10,9 @@ import com.lazydevs.gravel.calendar.CalendarRepository
 import com.lazydevs.gravel.calendar.LibPebbleCalendarRepository
 import com.lazydevs.gravel.calls.AndroidCallAccess
 import com.lazydevs.gravel.calls.CallAccess
+import com.lazydevs.gravel.weather.OpenWeatherMapInterceptor
+import com.lazydevs.gravel.weather.Nominatim
+import com.lazydevs.gravel.net.Http
 import kotlinx.coroutines.flow.map
 import com.lazydevs.gravel.settings.ShortcutOption
 import com.lazydevs.gravel.apps.LockerAppKind
@@ -80,7 +83,15 @@ class AppGraph(context: Context) {
         onSetupNeeded = { VoiceSetupNotifier(appContext).showNoDefaultRecognizer() },
     )
 
-    val connection: GravelConnection = GravelConnection(appContext, transcriber, GitHubFirmwareSource())
+    private val weatherPrefs by lazy { appContext.getSharedPreferences(AndroidWeatherRepository.PREFS_NAME, android.content.Context.MODE_PRIVATE) }
+    private val openWeatherMapCompat = OpenWeatherMapInterceptor(
+        enabled = { weatherPrefs.getBoolean(AndroidWeatherRepository.KEY_ANSWER_BROKEN, true) },
+        realGet = { Http.getWithStatus(it) },
+        fetch = { Http.get(it) },
+        geocode = { q -> Nominatim.parseSearch(Http.get(Nominatim.searchUrl(q))).firstOrNull() },
+        placeName = { lat, lon -> Nominatim.parsePlace(Http.get(Nominatim.url(lat, lon))) },
+    )
+    val connection: GravelConnection = GravelConnection(appContext, transcriber, GitHubFirmwareSource(), httpInterceptors = listOf(openWeatherMapCompat))
     val companionLink: CompanionLink = AndroidCompanionLink(appContext, connection)
     val notificationsStatus: NotificationsStatus = AndroidNotificationsStatus(appContext)
     val callAccess: CallAccess = AndroidCallAccess(appContext, connection.lib)

@@ -342,6 +342,7 @@ private fun GravelNavHost(graph: AppGraph, pendingPbw: Uri?, onPbwConsumed: () -
                     onRemovePlace = viewModel::removePlace, onSearchPlaces = viewModel::searchPlaces,
                     onAddPlace = viewModel::addPlace, onClearSearch = viewModel::clearSearch,
                 )
+                    onAnswerBrokenApps = viewModel::setAnswerBrokenApps,
             }
             entry<HealthRoute> {
                 val viewModel: HealthViewModel = viewModel(

@@ -11,6 +11,9 @@ import java.util.Locale
 /** One day of forecast, temperatures already in the requested unit. */
 data class ForecastDay(val code: Int, val high: Int, val low: Int, val precipProbability: Int?)
 
+/** One hour of forecast; [epoch] in seconds UTC. */
+data class ForecastHour(val epoch: Long, val temp: Int, val code: Int)
+
 /** What Gravel needs from a forecast, independent of the provider's JSON shape. */
 data class Forecast(
     val currentTemp: Int,
@@ -21,6 +24,10 @@ data class Forecast(
     val utcOffsetSeconds: Int,
     /** Today first, then following days. */
     val days: List<ForecastDay>,
+    val sunriseEpoch: Long? = null,
+    val sunsetEpoch: Long? = null,
+    /** Only when asked for; used to answer old watchfaces' 3-hourly forecast calls. */
+    val hourly: List<ForecastHour> = emptyList(),
 ) {
     val today get() = days.first()
     val tomorrow get() = days.getOrElse(1) { days.first() }
@@ -33,13 +40,15 @@ data class Forecast(
 object OpenMeteo {
     const val ATTRIBUTION_URL = "https://open-meteo.com/"
 
-    fun url(latitude: Double, longitude: Double, fahrenheit: Boolean): String = buildString {
+    fun url(latitude: Double, longitude: Double, fahrenheit: Boolean, hourly: Boolean = false, windMetresPerSecond: Boolean = false): String = buildString {
         append("https://api.open-meteo.com/v1/forecast")
         append("?latitude=").append(String.format(Locale.ROOT, "%.4f", latitude))
         append("&longitude=").append(String.format(Locale.ROOT, "%.4f", longitude))
         append("&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m")
-        append("&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max")
-        append("&forecast_days=5&timezone=auto&wind_speed_unit=mph")
+        append("&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset")
+        if (hourly) append("&hourly=temperature_2m,weather_code")
+        append("&forecast_days=5&timezone=auto&timeformat=unixtime")
+        append("&wind_speed_unit=").append(if (windMetresPerSecond) "ms" else "mph")
         if (fahrenheit) append("&temperature_unit=fahrenheit")
     }
 
@@ -62,7 +71,20 @@ object OpenMeteo {
             )
         }
         require(days.isNotEmpty()) { "no daily forecast" }
+        val hourlyBlock = root["hourly"]?.jsonObject
+        val hours = hourlyBlock?.let { h ->
+            val times = h["time"]?.jsonArray?.map { it.jsonPrimitive.doubleOrNull?.toLong() } ?: emptyList()
+            val temps = h["temperature_2m"]?.jsonArray?.map { it.jsonPrimitive.doubleOrNull } ?: emptyList()
+            val hcodes = h["weather_code"]?.jsonArray?.map { it.jsonPrimitive.doubleOrNull } ?: emptyList()
+            times.indices.mapNotNull { i ->
+                val t = times[i] ?: return@mapNotNull null
+                ForecastHour(t, temps.getOrNull(i)?.toInt() ?: return@mapNotNull null, hcodes.getOrNull(i)?.toInt() ?: 0)
+            }
+        } ?: emptyList()
         return Forecast(
+            sunriseEpoch = nums("sunrise").firstOrNull()?.toLong(),
+            sunsetEpoch = nums("sunset").firstOrNull()?.toLong(),
+            hourly = hours,
             currentTemp = current.getValue("temperature_2m").jsonPrimitive.double.toInt(),
             feelsLike = current["apparent_temperature"]?.jsonPrimitive?.doubleOrNull?.toInt(),
             currentCode = current.getValue("weather_code").jsonPrimitive.int,

@@ -46,7 +46,7 @@ class AndroidWeatherRepository(
     private val fetch: suspend (url: String) -> String = { Http.get(it) },
 ) : WeatherRepository {
 
-    private val prefs = context.getSharedPreferences("weather", Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val _state = MutableStateFlow(
         WeatherState(
             enabled = prefs.getBoolean(KEY_ENABLED, true),
@@ -58,8 +58,14 @@ class AndroidWeatherRepository(
             useCurrentLocation = prefs.getBoolean(KEY_USE_CURRENT, true),
             places = loadPlaces(),
             refreshMinutes = prefs.getInt(KEY_REFRESH_MIN, 60),
+            answerBrokenApps = prefs.getBoolean(KEY_ANSWER_BROKEN, true),
         ),
     )
+
+    override fun setAnswerBrokenApps(answer: Boolean) {
+        prefs.edit().putBoolean(KEY_ANSWER_BROKEN, answer).apply()
+        _state.update { it.copy(answerBrokenApps = answer) }
+    }
 
     private fun loadPlaces(): List<WeatherPlace> =
         runCatching { Json.decodeFromString<List<WeatherPlace>>(prefs.getString(KEY_PLACES, null) ?: "[]") }.getOrDefault(emptyList())
@@ -242,6 +248,8 @@ class AndroidWeatherRepository(
         private const val KEY_PLACES = "places"
         private const val KEY_USE_CURRENT = "use_current"
         private const val KEY_REFRESH_MIN = "refresh_min"
+        const val PREFS_NAME = "weather"
+        const val KEY_ANSWER_BROKEN = "answer_broken_apps"
         private const val MAX_PLACES = 6
         private const val KEY_ENABLED = "enabled"
         private const val KEY_LOCATION = "location"

@@ -16,6 +16,8 @@ import io.rebble.libpebblecommon.connection.LibPebble3
 import io.rebble.libpebblecommon.connection.TokenProvider
 import io.rebble.libpebblecommon.connection.WebServices
 import io.rebble.libpebblecommon.connection.bt.BluetoothState
+import io.rebble.libpebblecommon.js.HttpInterceptor
+import io.rebble.libpebblecommon.js.InjectedPKJSHttpInterceptors
 import io.rebble.libpebblecommon.services.WatchInfo
 import io.rebble.libpebblecommon.voice.TranscriptionProvider
 import io.rebble.libpebblecommon.voice.TranscriptionResult
@@ -93,6 +95,8 @@ class GravelConnection(val lib: LibPebble) : WatchRepository {
         appContext: AppContext,
         transcription: TranscriptionProvider = GravelTranscriber(),
         firmwareUpdates: FirmwareUpdateSource? = null,
+        /** Answer selected PebbleKit JS HTTP calls on the phone (e.g. dead weather APIs). */
+        httpInterceptors: List<HttpInterceptor> = emptyList(),
     ) : this(
         LibPebble3.create(
             defaultConfig = LibPebbleConfig(),
@@ -101,6 +105,7 @@ class GravelConnection(val lib: LibPebble) : WatchRepository {
             tokenProvider = NoBackendTokenProvider(),
             proxyTokenProvider = MutableStateFlow(null),
             transcriptionProvider = transcription,
+            injectedPKJSHttpInterceptors = InjectedPKJSHttpInterceptors(httpInterceptors),
         ),
     )
 

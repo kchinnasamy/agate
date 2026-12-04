@@ -219,6 +219,8 @@
         <item quantity="one">%d hour</item>
         <item quantity="other">%d hours</item>
     </plurals>
+    <string name="weather_answer_broken">Answer broken weather apps</string>
+    <string name="weather_answer_broken_hint">Old watchfaces call OpenWeatherMap with keys that no longer work. When that call is refused, Gravel answers it with Open-Meteo data instead.</string>
     <string name="action_search">Search</string>
     <string name="capability_weather_title">Weather</string>
     <string name="capability_weather_description">Show the local forecast in the watch\'s Weather app.</string>

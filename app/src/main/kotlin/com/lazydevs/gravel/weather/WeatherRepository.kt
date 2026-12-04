@@ -28,6 +28,8 @@ data class WeatherState(
     val useCurrentLocation: Boolean = true,
     val places: List<WeatherPlace> = emptyList(),
     val refreshMinutes: Int = 60,
+    /** Answer watchfaces' dead OpenWeatherMap calls from Open-Meteo. */
+    val answerBrokenApps: Boolean = true,
 )
 
 enum class WeatherError { NoPermission, NoLocation, Network, Provider }
@@ -45,6 +47,7 @@ interface WeatherRepository {
     fun addPlace(place: WeatherPlace)
     fun removePlace(id: String)
     fun setRefreshMinutes(minutes: Int)
+    fun setAnswerBrokenApps(answer: Boolean)
     /** Places matching a free-text query, from the geocoder; empty on failure. */
     suspend fun searchPlaces(query: String): List<WeatherPlace>
 }

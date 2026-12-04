@@ -2,6 +2,7 @@ package com.lazydevs.gravel.core
 
 import android.content.Context
 import io.rebble.libpebblecommon.connection.AppContext
+import io.rebble.libpebblecommon.js.HttpInterceptor
 import io.rebble.libpebblecommon.voice.TranscriptionProvider
 
 /**
@@ -13,8 +14,9 @@ fun GravelConnection(
     context: Context,
     transcription: TranscriptionProvider? = null,
     firmwareUpdates: FirmwareUpdateSource? = null,
+    httpInterceptors: List<HttpInterceptor> = emptyList(),
 ): GravelConnection {
     val appContext = AppContext(context.applicationContext)
-    return if (transcription == null) GravelConnection(appContext, firmwareUpdates = firmwareUpdates)
-    else GravelConnection(appContext, transcription, firmwareUpdates)
+    return if (transcription == null) GravelConnection(appContext, firmwareUpdates = firmwareUpdates, httpInterceptors = httpInterceptors)
+    else GravelConnection(appContext, transcription, firmwareUpdates, httpInterceptors)
 }

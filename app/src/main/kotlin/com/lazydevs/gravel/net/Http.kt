@@ -14,6 +14,23 @@ object Http {
     suspend fun get(url: String, headers: Map<String, String> = emptyMap()): String =
         request(url, "GET", null, headers) { it.inputStream.bufferedReader().readText() }
 
+    /** Status and body, 4xx/5xx included; only transport failures throw. */
+    suspend fun getWithStatus(url: String, headers: Map<String, String> = emptyMap()): Pair<Int, String> =
+        withContext(Dispatchers.IO) {
+            val conn = URL(url).openConnection() as HttpURLConnection
+            try {
+                conn.connectTimeout = 15_000
+                conn.readTimeout = 30_000
+                conn.setRequestProperty("User-Agent", USER_AGENT)
+                headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
+                val code = conn.responseCode
+                val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+                code to (stream?.bufferedReader()?.readText() ?: "")
+            } finally {
+                conn.disconnect()
+            }
+        }
+
     suspend fun post(url: String, body: String, headers: Map<String, String> = emptyMap()): String =
         request(url, "POST", body, headers) { it.inputStream.bufferedReader().readText() }
 

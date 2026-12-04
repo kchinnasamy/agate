@@ -250,6 +250,7 @@ class FakeStoreRepository : com.lazydevs.gravel.store.StoreRepository {
     val sourceFlow = MutableStateFlow(com.lazydevs.gravel.store.StoreSource.CORE)
     override val source: Flow<com.lazydevs.gravel.store.StoreSource> = sourceFlow
     var homes = mutableMapOf<com.lazydevs.gravel.apps.LockerAppKind, com.lazydevs.gravel.store.StoreHome>()
+    override fun setAnswerBrokenApps(answer: Boolean) { stateFlow.value = stateFlow.value.copy(answerBrokenApps = answer) }
     var searchHits = listOf<com.lazydevs.gravel.store.StoreApp>()
     var searches = mutableListOf<String>()
     var apps = mutableMapOf<String, com.lazydevs.gravel.store.StoreApp>()
