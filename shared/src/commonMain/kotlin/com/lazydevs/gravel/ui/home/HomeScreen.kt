@@ -245,8 +245,8 @@ private fun PhoneTab(
 ) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = ScreenPadding) {
         item {
-            val ready = listOf(state.notificationsGranted, state.calendarGranted, state.callsGranted, state.dictationActive, state.weatherGranted).count { it }
-            AccessProgress(ready, total = 5)
+            val rows = listOfNotNull(state.notificationsGranted, state.calendarGranted, state.callsGranted, state.dictationActive.takeIf { state.dictationSupported }, state.weatherGranted)
+            AccessProgress(rows.count { it }, total = rows.size)
         }
         item {
             Card(Modifier.fillMaxWidth()) {
@@ -294,16 +294,18 @@ private fun PhoneTab(
                             FilledTonalButton(onClick = onLinkCompanion, Modifier.padding(top = 8.dp)) { Text(stringResource(Res.string.action_link_watch)) }
                         }
                     }
-                    InsetDivider()
-                    CapabilityRow(
-                        icon = Icons.Outlined.Mic,
-                        title = stringResource(Res.string.capability_dictation_title),
-                        granted = state.dictationActive,
-                        offText = stringResource(Res.string.capability_dictation_description),
-                        onText = stringResource(Res.string.capability_dictation_active),
-                        grantLabel = stringResource(Res.string.action_enable),
-                        onGrant = onEnableDictation,
-                    )
+                    if (state.dictationSupported) {
+                        InsetDivider()
+                        CapabilityRow(
+                            icon = Icons.Outlined.Mic,
+                            title = stringResource(Res.string.capability_dictation_title),
+                            granted = state.dictationActive,
+                            offText = stringResource(Res.string.capability_dictation_description),
+                            onText = stringResource(Res.string.capability_dictation_active),
+                            grantLabel = stringResource(Res.string.action_enable),
+                            onGrant = onEnableDictation,
+                        )
+                    }
                     InsetDivider()
                     CapabilityRow(
                         icon = Icons.Outlined.WbSunny,

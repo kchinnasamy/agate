@@ -12,14 +12,20 @@ import platform.UIKit.UIApplicationOpenSettingsURLString
 
 /**
  * The iOS side of [GravelPlatform]. iOS asks for permissions when a feature is first used, so
- * a permission request just reports back. File pickers, exports and log sharing come later.
+ * a permission request asks for it then (or opens Settings once refused). File pickers, exports and log sharing come later.
  */
-class IosPlatform : GravelPlatform {
+class IosPlatform internal constructor(private val graph: IosGraph) : GravelPlatform {
     override val version: String =
         NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: ""
 
     @Composable
-    override fun rememberPermissionRequest(anyGrantSuffices: Boolean, onResult: () -> Unit): (List<String>) -> Unit = { onResult() }
+    override fun rememberPermissionRequest(anyGrantSuffices: Boolean, onResult: () -> Unit): (List<String>) -> Unit = { permissions ->
+        when {
+            IosPermissions.CALENDAR in permissions -> (graph.calendarAccess as IosCalendarAccess).request(onResult)
+            IosPermissions.LOCATION in permissions -> graph.location.request(onResult)
+            else -> onResult()
+        }
+    }
 
     @Composable
     override fun rememberSystemDialog(onClosed: () -> Unit): (SystemDialog) -> Unit = { onClosed() }
@@ -36,11 +42,7 @@ class IosPlatform : GravelPlatform {
     override fun previewVibration(timings: List<Long>) = Unit
     override fun saveScreenshot(shot: Screenshot): String? = null
 
-    override fun openBluetoothSettings() {
-        NSURL.URLWithString(UIApplicationOpenSettingsURLString)?.let {
-            UIApplication.sharedApplication.openURL(it, options = emptyMap<Any?, Any>(), completionHandler = null)
-        }
-    }
+    override fun openBluetoothSettings() = openAppSettings()
 
     override fun showMessage(text: String) = Unit
     override suspend fun shareLogs() = Unit

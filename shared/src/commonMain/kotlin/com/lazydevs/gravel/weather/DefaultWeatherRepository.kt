@@ -1,15 +1,11 @@
 package com.lazydevs.gravel.weather
 
-import android.annotation.SuppressLint
-import android.content.Context
-import android.location.Geocoder
-import android.location.Location
-import android.location.LocationManager
-import android.os.Build
-import android.os.CancellationSignal
-import android.util.Log
 import com.lazydevs.gravel.core.GravelConnection
+import co.touchlab.kermit.Logger
 import com.lazydevs.gravel.net.Http
+import com.lazydevs.gravel.util.KeyValueStore
+import com.lazydevs.gravel.util.decimal
+import kotlin.time.Clock
 import io.rebble.libpebblecommon.connection.ConnectedPebbleDevice
 import io.rebble.libpebblecommon.database.entity.EnumWatchPref
 import io.rebble.libpebblecommon.database.entity.TemperatureUnits
@@ -17,7 +13,6 @@ import io.rebble.libpebblecommon.weather.WeatherDailyForecast
 import io.rebble.libpebblecommon.weather.WeatherLocationData
 import io.rebble.libpebblecommon.weather.WeatherType
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.serialization.json.Json
@@ -28,25 +23,23 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
-import java.util.Locale
-import kotlin.coroutines.resume
-import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 
-class AndroidWeatherRepository(
-    private val context: Context,
+/** Open-Meteo forecasts for the phone's position and saved places, pushed to the watch. */
+class DefaultWeatherRepository(
     private val connection: GravelConnection,
     private val access: WeatherAccess,
+    /** Where settings and the last summary are kept. */
+    private val prefs: KeyValueStore,
+    private val location: LocationSource,
+    /** Fahrenheit when the watch says "Automatic"; follows the phone's region. */
+    private val regionUsesFahrenheit: () -> Boolean,
     /** Pluggable for tests; default is a plain HTTP GET. */
     private val fetch: suspend (url: String) -> String = { Http.get(it) },
 ) : WeatherRepository {
 
-    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val _state = MutableStateFlow(
         WeatherState(
             enabled = prefs.getBoolean(KEY_ENABLED, true),
@@ -63,7 +56,7 @@ class AndroidWeatherRepository(
     )
 
     override fun setAnswerBrokenApps(answer: Boolean) {
-        prefs.edit().putBoolean(KEY_ANSWER_BROKEN, answer).apply()
+        prefs.putBoolean(KEY_ANSWER_BROKEN, answer)
         _state.update { it.copy(answerBrokenApps = answer) }
     }
 
@@ -71,12 +64,12 @@ class AndroidWeatherRepository(
         runCatching { Json.decodeFromString<List<WeatherPlace>>(prefs.getString(KEY_PLACES, null) ?: "[]") }.getOrDefault(emptyList())
 
     private fun savePlaces(places: List<WeatherPlace>) {
-        prefs.edit().putString(KEY_PLACES, Json.encodeToString(places)).apply()
+        prefs.putString(KEY_PLACES, Json.encodeToString(places))
         _state.update { it.copy(places = places) }
     }
 
     override fun setUseCurrentLocation(use: Boolean) {
-        prefs.edit().putBoolean(KEY_USE_CURRENT, use).apply()
+        prefs.putBoolean(KEY_USE_CURRENT, use)
         _state.update { it.copy(useCurrentLocation = use) }
     }
 
@@ -85,19 +78,19 @@ class AndroidWeatherRepository(
     override fun removePlace(id: String) = savePlaces(_state.value.places.filterNot { it.id == id })
 
     override fun setRefreshMinutes(minutes: Int) {
-        prefs.edit().putInt(KEY_REFRESH_MIN, minutes).apply()
+        prefs.putInt(KEY_REFRESH_MIN, minutes)
         _state.update { it.copy(refreshMinutes = minutes) }
     }
 
     override suspend fun searchPlaces(query: String): List<WeatherPlace> =
         runCatching { Nominatim.parseSearch(fetch(Nominatim.searchUrl(query))) }
-            .onFailure { Log.w(TAG, "place search failed: $it") }
+            .onFailure { log.w("place search failed: $it") }
             .getOrDefault(emptyList())
     override val state: Flow<WeatherState> = _state
     private val refreshLock = Mutex()
 
     override fun setEnabled(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_ENABLED, enabled).apply()
+        prefs.putBoolean(KEY_ENABLED, enabled)
         _state.update { it.copy(enabled = enabled) }
     }
 
@@ -120,26 +113,25 @@ class AndroidWeatherRepository(
         val st = _state.value
         val wantCurrent = st.useCurrentLocation || st.places.isEmpty()
         if (wantCurrent && st.places.isEmpty() && !access.isGranted) return fail(WeatherError.NoPermission)
-        val networkOff = context.getSystemService(LocationManager::class.java)
-            ?.let { lm -> runCatching { !lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) }.getOrDefault(false) } ?: false
+        val networkOff = location.networkLocationOff()
         _state.update { it.copy(refreshing = true, error = null, networkLocationOff = networkOff) }
         val fahrenheit = useFahrenheit()
-        val now = System.currentTimeMillis()
+        val now = Clock.System.now().toEpochMilliseconds()
         val pushed = mutableListOf<WeatherLocationData>()
         val forecasts = mutableListOf<Pair<String, Forecast>>()
         var firstError: WeatherError? = null
 
         // The phone's own position first: the watch shows it as "current location".
         if (wantCurrent && access.isGranted) {
-            val location = currentLocation()
-            if (location == null) {
+            val here = location.current()
+            if (here == null) {
                 firstError = WeatherError.NoLocation
             } else {
-                when (val r = fetchForecast(location.latitude, location.longitude, fahrenheit)) {
+                when (val r = fetchForecast(here.latitude, here.longitude, fahrenheit)) {
                     is FetchResult.Ok -> {
-                        val name = placeName(location) ?: "Current location"
+                        val name = placeName(here) ?: "Current location"
                         forecasts += name to r.forecast
-                        pushed += r.forecast.toWatch(CURRENT_LOCATION_KEY, name, location.latitude, location.longitude, isCurrent = true, nowMillis = now)
+                        pushed += r.forecast.toWatch(CURRENT_LOCATION_KEY, name, here.latitude, here.longitude, isCurrent = true, nowMillis = now)
                     }
                     is FetchResult.Failed -> firstError = r.error
                 }
@@ -159,16 +151,18 @@ class AndroidWeatherRepository(
 
         // The summary card shows the first location pushed: current location, else the first saved place.
         val (name, forecast) = forecasts.first()
-        prefs.edit()
-            .putString(KEY_LOCATION, name).putInt(KEY_TEMP, forecast.currentTemp).putBoolean(KEY_FAHRENHEIT, fahrenheit)
-            .putString(KEY_DESCRIPTION, WmoCode.describe(forecast.currentCode)).putLong(KEY_UPDATED, now).apply()
+        prefs.putString(KEY_LOCATION, name)
+        prefs.putInt(KEY_TEMP, forecast.currentTemp)
+        prefs.putBoolean(KEY_FAHRENHEIT, fahrenheit)
+        prefs.putString(KEY_DESCRIPTION, WmoCode.describe(forecast.currentCode))
+        prefs.putLong(KEY_UPDATED, now)
         _state.update {
             it.copy(
                 refreshing = false, error = firstError, locationName = name, currentTemp = forecast.currentTemp,
                 fahrenheit = fahrenheit, description = WmoCode.describe(forecast.currentCode), lastUpdated = now,
             )
         }
-        Log.i(TAG, "weather pushed for ${pushed.size} location(s); summary: $name ${forecast.currentTemp}°")
+        log.i("weather pushed for ${pushed.size} location(s); summary: $name ${forecast.currentTemp}°")
         true
     }
 
@@ -179,10 +173,10 @@ class AndroidWeatherRepository(
 
     private suspend fun fetchForecast(latitude: Double, longitude: Double, fahrenheit: Boolean): FetchResult = try {
         FetchResult.Ok(OpenMeteo.parse(fetch(OpenMeteo.url(latitude, longitude, fahrenheit))))
-    } catch (e: java.io.IOException) {
-        Log.w(TAG, "weather fetch failed: $e"); FetchResult.Failed(WeatherError.Network)
+    } catch (e: kotlinx.io.IOException) {
+        log.w("weather fetch failed: $e"); FetchResult.Failed(WeatherError.Network)
     } catch (e: Exception) {
-        Log.w(TAG, "weather parse failed: $e"); FetchResult.Failed(WeatherError.Provider)
+        log.w("weather parse failed: $e"); FetchResult.Failed(WeatherError.Provider)
     }
 
     private fun fail(error: WeatherError): Boolean {
@@ -196,55 +190,22 @@ class AndroidWeatherRepository(
         return when (pref) {
             TemperatureUnits.Celsius -> false
             TemperatureUnits.Fahrenheit -> true
-            else -> Locale.getDefault().country in setOf("US", "LR", "MM", "BS", "BZ", "KY", "PW")
-        }
-    }
-
-    @SuppressLint("MissingPermission") // checked via WeatherAccess before we get here
-    private suspend fun currentLocation(): Location? = withContext(Dispatchers.IO) {
-        val lm = context.getSystemService(LocationManager::class.java) ?: return@withContext null
-        val providers = listOf("fused", LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
-            .filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                for (provider in providers) {
-                    val fix = withTimeoutOrNull(20.seconds) {
-                        suspendCancellableCoroutine { cont ->
-                            val signal = CancellationSignal()
-                            cont.invokeOnCancellation { signal.cancel() }
-                            lm.getCurrentLocation(provider, signal, context.mainExecutor) { cont.resume(it) }
-                        }
-                    }
-                    if (fix != null) return@withContext fix
-                }
-            }
-            providers.mapNotNull { lm.getLastKnownLocation(it) }.maxByOrNull { it.time }
-        } catch (e: SecurityException) {
-            Log.w(TAG, "location denied: $e"); null
+            else -> regionUsesFahrenheit()
         }
     }
 
     /** System geocoder first; otherwise Nominatim, remembered per place so it is asked once. */
-    private suspend fun placeName(location: Location): String? {
-        val cacheKey = String.format(Locale.ROOT, "%.2f,%.2f", location.latitude, location.longitude)
+    private suspend fun placeName(here: GeoPoint): String? {
+        val cacheKey = decimal(here.latitude, 2) + "," + decimal(here.longitude, 2)
         if (prefs.getString(KEY_PLACE_KEY, null) == cacheKey) prefs.getString(KEY_PLACE_NAME, null)?.let { return it }
-        val name = systemGeocode(location) ?: runCatching { Nominatim.parsePlace(fetch(Nominatim.url(location.latitude, location.longitude))) }
-            .onFailure { Log.w(TAG, "reverse geocoding failed: $it") }.getOrNull()
-        if (name != null) prefs.edit().putString(KEY_PLACE_KEY, cacheKey).putString(KEY_PLACE_NAME, name).apply()
+        val name = location.placeName(here.latitude, here.longitude) ?: runCatching { Nominatim.parsePlace(fetch(Nominatim.url(here.latitude, here.longitude))) }
+            .onFailure { log.w("reverse geocoding failed: $it") }.getOrNull()
+        if (name != null) { prefs.putString(KEY_PLACE_KEY, cacheKey); prefs.putString(KEY_PLACE_NAME, name) }
         return name
     }
 
-    @Suppress("DEPRECATION") // the async overload is API 33+; this one still works on all supported versions
-    private suspend fun systemGeocode(location: Location): String? = withContext(Dispatchers.IO) {
-        if (!Geocoder.isPresent()) return@withContext null
-        runCatching {
-            Geocoder(context).getFromLocation(location.latitude, location.longitude, 1)?.firstOrNull()
-                ?.let { it.locality ?: it.subLocality ?: it.subAdminArea ?: it.adminArea ?: it.countryName }
-        }.onFailure { Log.w(TAG, "geocoder failed: $it") }.getOrNull()
-    }
-
     companion object {
-        private const val TAG = "GravelWeather"
+        private val log = Logger.withTag("GravelWeather")
         private const val KEY_PLACES = "places"
         private const val KEY_USE_CURRENT = "use_current"
         private const val KEY_REFRESH_MIN = "refresh_min"

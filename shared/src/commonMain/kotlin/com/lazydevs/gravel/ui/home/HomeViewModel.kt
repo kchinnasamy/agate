@@ -63,6 +63,7 @@ class HomeViewModel(
             notificationsGranted = notif,
             calendarGranted = cal,
             dictationActive = dictation,
+            dictationSupported = voice.isSupported,
             callsGranted = phone,
         )
     }

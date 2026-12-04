@@ -8,6 +8,9 @@ import kotlinx.coroutines.flow.StateFlow
  * The service can only be started while the app is in the foreground, hence a user action.
  */
 interface VoiceStatus {
+    /** False where the platform has no dictation support yet; the row is hidden. */
+    val isSupported: Boolean get() = true
+
     /** Runtime permission the UI must request before [start]. */
     val permission: String
 

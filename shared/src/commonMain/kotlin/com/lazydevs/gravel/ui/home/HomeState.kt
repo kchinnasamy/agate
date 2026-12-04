@@ -7,6 +7,7 @@ data class HomeState(
     val notificationsGranted: Boolean = false,
     val calendarGranted: Boolean = false,
     val dictationActive: Boolean = false,
+    val dictationSupported: Boolean = true,
     val callsGranted: Boolean = false,
     /** Gravel is the watch's companion app in Android's eyes; app calls and dictation restore need it. */
     val companionLinked: Boolean = true,

@@ -19,6 +19,9 @@ targets:
         UILaunchScreen: {}
         CADisableMinimumFrameDurationOnPhone: true
         NSBluetoothAlwaysUsageDescription: Gravel connects to your Pebble watch over Bluetooth.
+        NSCalendarsFullAccessUsageDescription: Gravel puts your upcoming events on the watch timeline.
+        NSCalendarsUsageDescription: Gravel puts your upcoming events on the watch timeline.
+        NSLocationWhenInUseUsageDescription: Gravel uses your approximate location for the watch's weather.
         NSLocalNetworkUsageDescription: Gravel can reach a Pebble emulator on this network for testing.
         UIBackgroundModes: [bluetooth-central]
     configFiles:

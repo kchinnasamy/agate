@@ -24,8 +24,14 @@
 	<string>1</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Gravel connects to your Pebble watch over Bluetooth.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Gravel puts your upcoming events on the watch timeline.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Gravel puts your upcoming events on the watch timeline.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Gravel can reach a Pebble emulator on this network for testing.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Gravel uses your approximate location for the watch's weather.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>bluetooth-central</string>

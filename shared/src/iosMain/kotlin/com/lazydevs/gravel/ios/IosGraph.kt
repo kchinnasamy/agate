@@ -28,6 +28,12 @@ import com.lazydevs.gravel.developer.DeveloperRepository
 import com.lazydevs.gravel.weather.WeatherRepository
 import kotlinx.coroutines.flow.map
 import kotlinx.io.files.Path
+import com.lazydevs.gravel.util.DefaultsKeyValueStore
+import com.lazydevs.gravel.weather.DefaultWeatherRepository
+import com.lazydevs.gravel.weather.FAHRENHEIT_REGIONS
+import platform.Foundation.NSLocale
+import platform.Foundation.NSLocaleCountryCode
+import platform.Foundation.currentLocale
 import platform.Foundation.NSCachesDirectory
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSUserDomainMask
@@ -43,15 +49,21 @@ class IosGraph : GravelGraph {
     )
 
     override val notificationsStatus: NotificationsStatus = IosNotificationsStatus
-    override val calendarAccess: CalendarAccess = IosCalendarAccess
+    internal val location = IosLocation()
+    override val calendarAccess: CalendarAccess = IosCalendarAccess(lib)
     override val voiceStatus: VoiceStatus = IosVoiceStatus
     override val companionLink: CompanionLink = IosCompanionLink
     override val callAccess: CallAccess = IosCallAccess
-    override val weatherAccess: WeatherAccess = IosWeatherAccess
+    override val weatherAccess: WeatherAccess = location
     override val bluetoothAccess: BluetoothAccess = IosBluetoothAccess
     override val alertPrefs: AlertPrefs = DefaultsAlertPrefs(defaults)
     override val developerRepository: DeveloperRepository = IosDeveloperRepository
-    override val weatherRepository: WeatherRepository = IosWeatherRepository
+    override val weatherRepository: WeatherRepository by lazy {
+        DefaultWeatherRepository(
+            connection, location, DefaultsKeyValueStore("weather", defaults), location,
+            regionUsesFahrenheit = { (NSLocale.currentLocale.objectForKey(NSLocaleCountryCode) as? String) in FAHRENHEIT_REGIONS },
+        )
+    }
 
     override val notificationSettings by lazy { LibPebbleNotificationSettings(lib, lib, vibrations = lib, tempMutes = MemoryTempMuteStore()) }
     override val calendarRepository by lazy { LibPebbleCalendarRepository(lib, lib) }
@@ -77,5 +89,14 @@ class IosGraph : GravelGraph {
     override val contactsRepository by lazy { LibPebbleContactsRepository(lib, lib, granted = { false }) }
 
     /** Starts the connection; call once at launch. */
-    fun start() = connection.init()
+    fun start() {
+        // Read the watch's own data channel, as Android does. libpebble3 defaults iOS to hosting the
+        // channel on the phone, which the watch fails to reopen after the app restarts.
+        val config = lib.config.value
+        if (!config.bleConfig.useReversedPpogV2) lib.updateConfig(config.copy(bleConfig = config.bleConfig.copy(useReversedPpogV2 = true)))
+        connection.init()
+        weatherRepository.start(scope)
+    }
+
+    private val scope = kotlinx.coroutines.MainScope()
 }

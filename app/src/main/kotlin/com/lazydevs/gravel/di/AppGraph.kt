@@ -42,7 +42,9 @@ import com.lazydevs.gravel.settings.WatchSettingsRepository
 import com.lazydevs.gravel.store.DefaultStoreRepository
 import com.lazydevs.gravel.store.StoreRepository
 import com.lazydevs.gravel.weather.AndroidWeatherAccess
-import com.lazydevs.gravel.weather.AndroidWeatherRepository
+import com.lazydevs.gravel.weather.DefaultWeatherRepository
+import com.lazydevs.gravel.weather.AndroidLocationSource
+import com.lazydevs.gravel.weather.FAHRENHEIT_REGIONS
 import com.lazydevs.gravel.weather.WeatherAccess
 import com.lazydevs.gravel.weather.WeatherRepository
 import com.lazydevs.gravel.developer.LibPebbleDeveloperRepository
@@ -87,9 +89,9 @@ class AppGraph(context: Context) : GravelGraph {
         onSetupNeeded = { VoiceSetupNotifier(appContext).showNoDefaultRecognizer() },
     )
 
-    private val weatherPrefs by lazy { appContext.getSharedPreferences(AndroidWeatherRepository.PREFS_NAME, android.content.Context.MODE_PRIVATE) }
+    private val weatherPrefs by lazy { appContext.getSharedPreferences(DefaultWeatherRepository.PREFS_NAME, android.content.Context.MODE_PRIVATE) }
     private val openWeatherMapCompat = OpenWeatherMapInterceptor(
-        enabled = { weatherPrefs.getBoolean(AndroidWeatherRepository.KEY_ANSWER_BROKEN, true) },
+        enabled = { weatherPrefs.getBoolean(DefaultWeatherRepository.KEY_ANSWER_BROKEN, true) },
         realGet = { Http.getWithStatus(it) },
         fetch = { Http.get(it) },
         geocode = { q -> Nominatim.parseSearch(Http.get(Nominatim.searchUrl(q))).firstOrNull() },
@@ -129,7 +131,12 @@ class AppGraph(context: Context) : GravelGraph {
             saveSource = { id -> appContext.getSharedPreferences("store", android.content.Context.MODE_PRIVATE).edit().putString("source", id).apply() },
             connection = connection, locker = lockerRepository,
         ) }
-    override val weatherRepository: WeatherRepository by lazy { AndroidWeatherRepository(appContext, connection, weatherAccess) }
+    override val weatherRepository: WeatherRepository by lazy {
+        DefaultWeatherRepository(
+            connection, weatherAccess, com.lazydevs.gravel.util.PrefsKeyValueStore(weatherPrefs), AndroidLocationSource(appContext),
+            regionUsesFahrenheit = { java.util.Locale.getDefault().country in FAHRENHEIT_REGIONS },
+        )
+    }
     override val healthRepository: HealthRepository by lazy { LibPebbleHealthRepository(libPebble, libPebble, connection) }
     override val contactsRepository: ContactsRepository by lazy { LibPebbleContactsRepository(libPebble, libPebble, granted = { appContext.checkSelfPermission(android.Manifest.permission.READ_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED }) }
 
