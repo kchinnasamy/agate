@@ -37,7 +37,18 @@ Builds:
       - libs/libpebble3/cactus-native/src/main/jniLibs/
       - libs/libpebble3/models/
 
+  - versionName: 0.3.0
+    versionCode: 3
+    commit: v0.3.0
+    subdir: app
+    submodules: true
+    gradle:
+      - yes
+    scandelete:
+      - libs/libpebble3/cactus-native/src/main/jniLibs/
+      - libs/libpebble3/models/
+
 AutoUpdateMode: Version v%v
 UpdateCheckMode: Tags
-CurrentVersion: 0.2.0
-CurrentVersionCode: 2
+CurrentVersion: 0.3.0
+CurrentVersionCode: 3

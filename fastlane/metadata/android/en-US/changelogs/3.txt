@@ -1,0 +1,1 @@
+WhatsApp and other app calls now reach the watch. Search across every setting. Watch settings gain Quick Launch, schedules and reset. Weather: saved places, refresh interval, and a fix for old watchfaces' dead weather service. Notifications: timed mutes and per-app vibration, icon and colour. Health: day, week and month views. Watch screenshot, rename, full-charge alert.
