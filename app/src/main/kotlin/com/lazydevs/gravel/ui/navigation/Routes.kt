@@ -69,3 +69,6 @@ data object AppOptionsRoute : NavKey
 
 @Serializable
 data object LanguageRoute : NavKey
+
+@Serializable
+data object SearchRoute : NavKey

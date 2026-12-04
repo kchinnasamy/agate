@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.Battery5Bar
 import androidx.compose.material.icons.outlined.Battery6Bar
 import androidx.compose.material.icons.outlined.BatteryFull
 import androidx.compose.material.icons.outlined.Bluetooth
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.MonitorHeart
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Call
@@ -118,12 +119,17 @@ fun HomeScreen(
     version: String = "",
     onGrantBluetooth: () -> Unit = {},
     onGrantWeatherBackground: () -> Unit = {},
+    onSearch: () -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableStateOf(HomeTab.Watch) }
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
-        topBar = { GravelTopBar(stringResource(tab.title), scrollBehavior = scroll) },
+        topBar = {
+            GravelTopBar(stringResource(tab.title), scrollBehavior = scroll) {
+                IconButton(onClick = onSearch) { Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.search_title)) }
+            }
+        },
         bottomBar = {
             NavigationBar {
                 HomeTab.entries.forEach { t ->

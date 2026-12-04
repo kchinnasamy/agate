@@ -93,6 +93,10 @@ import com.lazydevs.gravel.ui.settings.VibePatternsScreen
 import com.lazydevs.gravel.ui.settings.VibePatternsViewModel
 import com.lazydevs.gravel.ui.health.HealthScreen
 import com.lazydevs.gravel.ui.health.HealthViewModel
+import com.lazydevs.gravel.ui.navigation.SearchRoute
+import com.lazydevs.gravel.ui.search.SearchCatalogue
+import com.lazydevs.gravel.ui.search.SearchScreen
+import com.lazydevs.gravel.ui.search.SearchViewModel
 import com.lazydevs.gravel.ui.navigation.WatchSettingsRoute
 import com.lazydevs.gravel.ui.navigation.WeatherRoute
 import com.lazydevs.gravel.ui.navigation.StoreRoute
@@ -206,6 +210,7 @@ private fun GravelNavHost(graph: AppGraph, pendingPbw: Uri?, onPbwConsumed: () -
             entry<HomeRoute> {
                 HomeEntry(
                     graph,
+                    onSearch = { backStack.add(SearchRoute) },
                     onManageWatches = { backStack.add(WatchesRoute) },
                     onOpenSettings = { backStack.add(WatchSettingsRoute) },
                     onOpenFirmware = { backStack.add(FirmwareRoute) },
@@ -343,6 +348,24 @@ private fun GravelNavHost(graph: AppGraph, pendingPbw: Uri?, onPbwConsumed: () -
                 val state by viewModel.state.collectAsStateWithLifecycle()
                 ContactsScreen(state, onBack = { backStack.removeLastOrNull() }, onQueryChange = viewModel::setQuery, onOnlyNotifiedChange = viewModel::setOnlyNotified, onUpdate = viewModel::update)
             }
+            entry<SearchRoute> {
+                val context = LocalContext.current
+                val catalogue = remember { SearchCatalogue.build(context) }
+                val viewModel: SearchViewModel = viewModel(
+                    factory = viewModelFactory {
+                        initializer {
+                            SearchViewModel(
+                                catalogue, graph.watchSettingsRepository, graph.notificationSettings,
+                                watchSettingsPath = context.getString(R.string.tab_watch) + " › " + context.getString(R.string.watch_settings_title),
+                                notificationsPath = context.getString(R.string.tab_phone) + " › " + context.getString(R.string.notification_apps_title),
+                            )
+                        }
+                    },
+                )
+                val query by viewModel.query.collectAsStateWithLifecycle()
+                val results by viewModel.results.collectAsStateWithLifecycle()
+                SearchScreen(query, results, onQuery = viewModel::setQuery, onOpen = { backStack.add(it) }, onBack = { backStack.removeLastOrNull() })
+            }
             entry<WeatherRoute> {
                 val viewModel: WeatherViewModel = viewModel(
                     factory = viewModelFactory { initializer { WeatherViewModel(graph.weatherRepository) } },
@@ -398,6 +421,7 @@ private fun HomeEntry(
     onManageCalendar: () -> Unit,
     onOpenWeather: () -> Unit,
     onOpenStore: () -> Unit,
+    onSearch: () -> Unit = {},
 ) {
     val viewModel: HomeViewModel = viewModel(
         factory = viewModelFactory {
@@ -497,6 +521,7 @@ private fun HomeEntry(
         onOpenCalls = onOpenCalls,
         onGrantBluetooth = { bluetoothPermissionLauncher.launch(viewModel.bluetoothPermissions.toTypedArray()) },
         onGrantWeatherBackground = { viewModel.backgroundLocationPermission?.let { backgroundLocationLauncher.launch(it) } },
+        onSearch = onSearch,
     )
 }
 
