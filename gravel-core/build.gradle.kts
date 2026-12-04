@@ -11,8 +11,14 @@ kotlin {
         withHostTestBuilder {}
     }
 
-    iosArm64()
-    iosSimulatorArm64()
+    // GravelCore.framework for the iOS app (ios/). The arm64 device slice also runs on Apple
+    // Silicon Macs as a "Designed for iPad" app, which is how it is tested against a real watch.
+    listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
+        target.binaries.framework {
+            baseName = "GravelCore"
+            isStatic = true
+        }
+    }
 
     sourceSets {
         all {

@@ -1,0 +1,41 @@
+name: GravelDemo
+options:
+  bundleIdPrefix: com.lazydevs.gravel
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  GravelDemo:
+    type: application
+    platform: iOS
+    sources: [GravelDemo]
+    info:
+      path: GravelDemo/Info.plist
+      properties:
+        CFBundleDisplayName: Gravel
+        UILaunchScreen: {}
+        NSBluetoothAlwaysUsageDescription: Gravel connects to your Pebble watch over Bluetooth.
+        NSLocalNetworkUsageDescription: Gravel can reach a Pebble emulator on this network for testing.
+        UIBackgroundModes: [bluetooth-central]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lazydevs.gravel.ios
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
+        SUPPORTS_MACCATALYST: NO
+        CODE_SIGN_STYLE: Automatic
+        # Set your team here or in Xcode (Signing & Capabilities); a free Apple ID works for local runs.
+        DEVELOPMENT_TEAM: ""
+        FRAMEWORK_SEARCH_PATHS: $(SRCROOT)/../gravel-core/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
+        OTHER_LDFLAGS: [-framework, GravelCore]
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+    preBuildScripts:
+      - name: Build GravelCore (Kotlin)
+        script: |
+          cd "$SRCROOT/.."
+          export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+          ./gradlew :gravel-core:embedAndSignAppleFrameworkForXcode
+        basedOnDependencyAnalysis: false
