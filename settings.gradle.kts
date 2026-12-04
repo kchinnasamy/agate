@@ -19,6 +19,7 @@ rootProject.name = "gravel"
 
 include(":app")
 include(":gravel-core")
+include(":shared")
 
 // libpebble3 is sourced from the pinned submodule at libs/libpebble3 (a fork of
 // coredevices/mobileapp trimmed to just the libpebble3 modules on its `gravel` branch),
