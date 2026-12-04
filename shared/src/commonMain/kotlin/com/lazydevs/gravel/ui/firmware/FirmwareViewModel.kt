@@ -10,12 +10,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.io.File
+import kotlinx.io.files.Path
 
 data class FirmwareUiState(
     val firmware: FirmwareState = FirmwareState(),
     /** A .pbz the user picked, awaiting confirmation. */
-    val pending: File? = null,
+    val pending: Path? = null,
     /** The online update is awaiting confirmation. */
     val pendingUpdate: Boolean = false,
     val message: String? = null,
@@ -23,7 +23,7 @@ data class FirmwareUiState(
 
 class FirmwareViewModel(private val repository: FirmwareRepository) : ViewModel() {
 
-    private val pending = MutableStateFlow<File?>(null)
+    private val pending = MutableStateFlow<Path?>(null)
     private val pendingUpdate = MutableStateFlow(false)
     private val message = MutableStateFlow<String?>(null)
 
@@ -39,7 +39,7 @@ class FirmwareViewModel(private val repository: FirmwareRepository) : ViewModel(
     fun requestUpdate() { pendingUpdate.value = true }
 
     /** Offer a picked file for confirmation; anything that is not a .pbz is refused with a message. */
-    fun offer(file: File?, unreadable: String, notPbz: String) {
+    fun offer(file: Path?, unreadable: String, notPbz: String) {
         message.value = when {
             file == null -> unreadable
             !file.name.endsWith(".pbz", ignoreCase = true) -> notPbz
@@ -48,7 +48,7 @@ class FirmwareViewModel(private val repository: FirmwareRepository) : ViewModel(
     }
 
     /** Resolve the file in the view-model scope (the caller's effect may be cancelled meanwhile). */
-    fun offerFrom(source: suspend () -> File?, unreadable: String, notPbz: String) {
+    fun offerFrom(source: suspend () -> Path?, unreadable: String, notPbz: String) {
         viewModelScope.launch { offer(source(), unreadable, notPbz) }
     }
 

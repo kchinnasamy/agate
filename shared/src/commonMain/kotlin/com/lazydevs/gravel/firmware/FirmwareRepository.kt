@@ -1,7 +1,7 @@
 package com.lazydevs.gravel.firmware
 
 import kotlinx.coroutines.flow.Flow
-import java.io.File
+import kotlinx.io.files.Path
 
 sealed interface FwStatus {
     data class Idle(val lastFailure: String?) : FwStatus
@@ -37,7 +37,7 @@ interface FirmwareRepository {
     val state: Flow<FirmwareState>
 
     /** Starts the update; progress arrives through [state]. */
-    suspend fun install(pbz: File)
+    suspend fun install(pbz: Path)
 
     /** Asks the update source again, bypassing its cache; the answer arrives through [state]. */
     suspend fun checkForUpdate()

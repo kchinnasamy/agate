@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.io.files.Path
-import java.io.File
 
 class LibPebbleFirmwareRepository(private val connection: GravelConnection) : FirmwareRepository {
 
@@ -33,8 +32,8 @@ class LibPebbleFirmwareRepository(private val connection: GravelConnection) : Fi
         }
     }
 
-    override suspend fun install(pbz: File) {
-        connectedWatch()?.sideloadFirmware(Path(pbz.absolutePath), FirmwareUpdateTrigger.Sideload)
+    override suspend fun install(pbz: Path) {
+        connectedWatch()?.sideloadFirmware(pbz, FirmwareUpdateTrigger.Sideload)
     }
 
     override suspend fun checkForUpdate() {
@@ -52,7 +51,7 @@ class LibPebbleFirmwareRepository(private val connection: GravelConnection) : Fi
 }
 
 private fun FirmwareUpdateStatus.toStatus(): FwStatus = when (this) {
-    is FirmwareUpdateStatus.NotInProgress.Idle -> FwStatus.Idle(lastFailure?.let { it.message ?: it.javaClass.simpleName })
+    is FirmwareUpdateStatus.NotInProgress.Idle -> FwStatus.Idle(lastFailure?.let { it.message ?: it::class.simpleName.orEmpty() })
     is FirmwareUpdateStatus.NotInProgress.ErrorStarting -> FwStatus.Failed(error.toString())
     is FirmwareUpdateStatus.WaitingToStart -> FwStatus.Starting(update.downloadUrl(), downloadProgress.value)
     is FirmwareUpdateStatus.InProgress -> FwStatus.InProgress(progress.value)

@@ -229,7 +229,7 @@ class FakeFirmwareRepository : com.lazydevs.gravel.firmware.FirmwareRepository {
     val stateFlow = MutableStateFlow(com.lazydevs.gravel.firmware.FirmwareState())
     val installed = mutableListOf<String>()
     override val state: Flow<com.lazydevs.gravel.firmware.FirmwareState> = stateFlow
-    override suspend fun install(pbz: java.io.File) { installed += pbz.name }
+    override suspend fun install(pbz: kotlinx.io.files.Path) { installed += pbz.name }
     var checks = 0
     var onlineInstalls = 0
     override suspend fun checkForUpdate() { checks++ }

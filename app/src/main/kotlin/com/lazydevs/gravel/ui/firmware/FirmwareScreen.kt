@@ -109,7 +109,7 @@ fun FirmwareScreen(
                             LinearProgressIndicator(progress = { s.progress }, modifier = Modifier.fillMaxWidth().padding(16.dp))
                         is FwStatus.Starting -> if (s.downloadUrl != null) {
                             Text(
-                                s.downloadUrl, Modifier.padding(horizontal = 16.dp),
+                                s.downloadUrl!!, Modifier.padding(horizontal = 16.dp),
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             val fraction = s.downloadProgress

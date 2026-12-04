@@ -50,6 +50,14 @@ kotlin {
             implementation(libs.androidx.navigation3.runtime)
             // libpebble3's PKJSApp extends a Koin type; the compiler needs it to reference PKJSApp.
             implementation(libs.koin.core)
+            implementation(libs.ktor.client.core)
+            implementation(libs.kermit)
+        }
+        androidMain.dependencies {
+            implementation(libs.ktor.client.okhttp)
+        }
+        iosMain.dependencies {
+            implementation(libs.ktor.client.darwin)
         }
     }
 }

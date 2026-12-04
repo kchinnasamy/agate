@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.io.files.Path
-import java.io.File
 
 data class LanguagePackRow(val slot: Int, val locale: String, val name: String, val version: Int, val active: Boolean)
 
@@ -33,7 +32,7 @@ interface LanguageRepository {
     suspend fun activate(slot: Int?): Boolean
     suspend fun remove(slot: Int): Boolean
     /** Starts installing a .pbl; progress arrives through [state]. */
-    suspend fun install(pbl: File)
+    suspend fun install(pbl: Path)
 }
 
 class LibPebbleLanguageRepository(private val connection: GravelConnection) : LanguageRepository {
@@ -64,8 +63,8 @@ class LibPebbleLanguageRepository(private val connection: GravelConnection) : La
         return watch.removeLanguagePack(pack)
     }
 
-    override suspend fun install(pbl: File) {
-        watch()?.installLanguagePack(Path(pbl.absolutePath), pbl.nameWithoutExtension)
+    override suspend fun install(pbl: Path) {
+        watch()?.installLanguagePack(pbl, pbl.name.substringBeforeLast('.'))
     }
 
     private suspend fun watch(): ConnectedPebbleDevice? =

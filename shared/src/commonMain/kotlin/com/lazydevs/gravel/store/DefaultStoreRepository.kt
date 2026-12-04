@@ -1,6 +1,5 @@
 package com.lazydevs.gravel.store
 
-import android.content.Context
 import com.lazydevs.gravel.apps.InstallResult
 import com.lazydevs.gravel.apps.LockerAppKind
 import com.lazydevs.gravel.apps.LockerRepository
@@ -10,20 +9,22 @@ import io.rebble.libpebblecommon.connection.KnownPebbleDevice
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import java.io.File
+import kotlinx.io.files.Path
 
-class AndroidStoreRepository(
-    private val context: Context,
+class DefaultStoreRepository(
+    /** Where downloaded .pbw files are kept until installed. */
+    private val cacheDir: Path,
+    private val savedSource: () -> String?,
+    private val saveSource: (String) -> Unit,
     private val connection: GravelConnection,
     private val locker: LockerRepository,
 ) : StoreRepository {
-    private val prefs = context.getSharedPreferences("store", Context.MODE_PRIVATE)
     override val sources: List<StoreSource> = StoreSource.ALL
-    private val selected = MutableStateFlow(sources.firstOrNull { it.id == prefs.getString("source", null) } ?: StoreSource.CORE)
+    private val selected = MutableStateFlow(sources.firstOrNull { it.id == savedSource() } ?: StoreSource.CORE)
     override val source: Flow<StoreSource> = selected
 
     override fun selectSource(id: String) {
-        sources.firstOrNull { it.id == id }?.let { selected.value = it; prefs.edit().putString("source", id).apply() }
+        sources.firstOrNull { it.id == id }?.let { selected.value = it; saveSource(id) }
     }
 
     /** The connected (or last known) watch's platform codename, so listings are filtered to what it can run. */
@@ -59,14 +60,14 @@ class AndroidStoreRepository(
     override suspend fun install(app: StoreApp): InstallResult {
         val full = if (app.pbwUrl != null) app else (app(app.id) ?: return InstallResult.Failed("not found in store"))
         val url = full.pbwUrl ?: return InstallResult.Failed("no download available")
-        val file = File(File(context.cacheDir, "store"), "${app.id}.pbw")
+        val file = Path(Path(cacheDir, "store"), "${app.id}.pbw")
         return try {
             Http.download(url, file)
-            locker.install(kotlinx.io.files.Path(file.absolutePath))
-        } catch (e: java.io.IOException) {
+            locker.install(file)
+        } catch (e: kotlinx.io.IOException) {
             InstallResult.Failed(e.message ?: "download failed")
         } finally {
-            file.delete()
+            kotlinx.io.files.SystemFileSystem.delete(file, mustExist = false)
         }
     }
 }

@@ -92,7 +92,7 @@ class LanguageViewModel(private val repository: LanguageRepository) : ViewModel(
         when {
             file == null -> message.value = unreadable
             !file.name.endsWith(".pbl", ignoreCase = true) -> message.value = notPbl
-            else -> viewModelScope.launch { repository.install(file) }
+            else -> viewModelScope.launch { repository.install(kotlinx.io.files.Path(file.absolutePath)) }
         }
     }
 

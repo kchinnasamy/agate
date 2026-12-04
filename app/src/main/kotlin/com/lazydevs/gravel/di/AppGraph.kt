@@ -38,7 +38,7 @@ import com.lazydevs.gravel.settings.LibPebblePhoneSettings
 import com.lazydevs.gravel.settings.LibPebbleWatchSettingsRepository
 import com.lazydevs.gravel.settings.PhoneSettings
 import com.lazydevs.gravel.settings.WatchSettingsRepository
-import com.lazydevs.gravel.store.AndroidStoreRepository
+import com.lazydevs.gravel.store.DefaultStoreRepository
 import com.lazydevs.gravel.store.StoreRepository
 import com.lazydevs.gravel.weather.AndroidWeatherAccess
 import com.lazydevs.gravel.weather.AndroidWeatherRepository
@@ -122,7 +122,12 @@ class AppGraph(context: Context) {
     val phoneSettings: PhoneSettings by lazy { LibPebblePhoneSettings(libPebble) }
     val languageRepository: LanguageRepository by lazy { LibPebbleLanguageRepository(connection) }
     val weatherAccess: WeatherAccess = AndroidWeatherAccess(appContext)
-    val storeRepository: StoreRepository by lazy { AndroidStoreRepository(appContext, connection, lockerRepository) }
+    val storeRepository: StoreRepository by lazy { DefaultStoreRepository(
+            cacheDir = kotlinx.io.files.Path(appContext.cacheDir.absolutePath),
+            savedSource = { appContext.getSharedPreferences("store", android.content.Context.MODE_PRIVATE).getString("source", null) },
+            saveSource = { id -> appContext.getSharedPreferences("store", android.content.Context.MODE_PRIVATE).edit().putString("source", id).apply() },
+            connection = connection, locker = lockerRepository,
+        ) }
     val weatherRepository: WeatherRepository by lazy { AndroidWeatherRepository(appContext, connection, weatherAccess) }
     val healthRepository: HealthRepository by lazy { LibPebbleHealthRepository(libPebble, libPebble, connection) }
     val contactsRepository: ContactsRepository by lazy { LibPebbleContactsRepository(libPebble, libPebble, granted = { appContext.checkSelfPermission(android.Manifest.permission.READ_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED }) }

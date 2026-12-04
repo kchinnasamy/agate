@@ -10,7 +10,7 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import java.net.URLEncoder
+import com.lazydevs.gravel.util.urlEncode
 
 /**
  * URL builders and parsers for the Pebble appstore API (served by Rebble and Core Devices) and
@@ -67,9 +67,9 @@ object StoreApi {
             kind?.let { add("""["${if (it == LockerAppKind.Watchface) "watchface" else "watchapp"}"]""") }
         }
         val params = buildString {
-            append("query=").append(URLEncoder.encode(query, "UTF-8"))
+            append("query=").append(urlEncode(query))
             append("&hitsPerPage=").append(limit)
-            if (tags.isNotEmpty()) append("&tagFilters=").append(URLEncoder.encode("[${tags.joinToString(",")}]", "UTF-8"))
+            if (tags.isNotEmpty()) append("&tagFilters=").append(urlEncode("[${tags.joinToString(",")}]"))
         }
         return SearchRequest(
             url = "https://${source.algoliaAppId}-dsn.algolia.net/1/indexes/${source.algoliaIndex}/query",

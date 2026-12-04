@@ -37,14 +37,14 @@ class AppsViewModelTest {
     fun `install reports success or failure once and clears the progress marker`() = runTest(main.dispatcher) {
         val vm = AppsViewModel(repo, strings)
         vm.state.launchIn(backgroundScope)
-        vm.install(File("x.pbw"))
+        vm.install(kotlinx.io.files.Path("x.pbw"))
         assertEquals("ok x.pbw", vm.state.value.message)
         assertNull(vm.state.value.installing)
         vm.messageShown()
         assertNull(vm.state.value.message)
 
         repo.installResult = InstallResult.Failed("bad zip")
-        vm.install(File("y.pbw"))
+        vm.install(kotlinx.io.files.Path("y.pbw"))
         assertEquals("fail bad zip", vm.state.value.message)
         assertEquals(listOf("install:x.pbw", "install:y.pbw"), repo.calls)
     }
@@ -56,7 +56,7 @@ class AppsViewModelTest {
         vm.installFrom { null }
         assertEquals("unreadable", vm.state.value.message)
         assertEquals(emptyList<String>(), repo.calls)
-        vm.installFrom { File("z.pbw") }
+        vm.installFrom { kotlinx.io.files.Path("z.pbw") }
         assertEquals("ok z.pbw", vm.state.value.message)
         assertEquals(listOf("install:z.pbw"), repo.calls)
     }

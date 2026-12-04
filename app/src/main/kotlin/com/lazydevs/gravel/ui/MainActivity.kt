@@ -580,7 +580,7 @@ private fun AppsEntry(
         val uri = pendingPbw ?: return@LaunchedEffect
         // Hand the work to the view model before clearing the trigger: clearing recomposes and
         // cancels this effect, which must not take the install down with it.
-        viewModel.installFrom { graph.pbwFiles.copyToCache(uri) }
+        viewModel.installFrom { graph.pbwFiles.copyToCache(uri)?.let { kotlinx.io.files.Path(it.absolutePath) } }
         onPbwConsumed()
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -675,11 +675,11 @@ private fun FirmwareEntry(graph: AppGraph, pendingPbz: Uri?, onPbzConsumed: () -
     val notPbz = context.getString(R.string.firmware_not_pbz)
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri ?: return@rememberLauncherForActivityResult
-        viewModel.offerFrom({ graph.pbwFiles.copyToCache(uri) }, unreadable, notPbz)
+        viewModel.offerFrom({ graph.pbwFiles.copyToCache(uri)?.let { kotlinx.io.files.Path(it.absolutePath) } }, unreadable, notPbz)
     }
     LaunchedEffect(pendingPbz) {
         val uri = pendingPbz ?: return@LaunchedEffect
-        viewModel.offerFrom({ graph.pbwFiles.copyToCache(uri) }, unreadable, notPbz)
+        viewModel.offerFrom({ graph.pbwFiles.copyToCache(uri)?.let { kotlinx.io.files.Path(it.absolutePath) } }, unreadable, notPbz)
         onPbzConsumed()
     }
     val state by viewModel.state.collectAsStateWithLifecycle()

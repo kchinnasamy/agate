@@ -5,12 +5,10 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import java.net.URI
-import java.net.URLDecoder
-import java.time.Instant
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.util.Locale
+import com.lazydevs.gravel.util.urlDecode
+import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 /**
  * OpenWeatherMap 2.5 as many old watchfaces still call it, answered from Open-Meteo data. Only
@@ -35,17 +33,18 @@ object OpenWeatherMapCompat {
 
     /** Null when this is not a 2.5 `weather` or `forecast` call Gravel knows how to answer. */
     fun parseRequest(url: String): Request? {
-        val uri = runCatching { URI(url) }.getOrNull() ?: return null
-        if (!uri.host.equals("api.openweathermap.org", ignoreCase = true)) return null
-        val kind = when (uri.path?.lowercase()) {
+        val afterScheme = url.substringAfter("://", "")
+        val host = afterScheme.substringBefore('/').substringBefore('?').substringBefore(':')
+        if (!host.equals("api.openweathermap.org", ignoreCase = true)) return null
+        val path = "/" + afterScheme.substringAfter('/', "").substringBefore('?').substringBefore('#')
+        val kind = when (path.lowercase()) {
             "/data/2.5/weather" -> Kind.Weather
             "/data/2.5/forecast" -> Kind.Forecast
             else -> return null
         }
-        val params = (uri.rawQuery ?: "").split('&').filter { it.isNotEmpty() }.associate { part ->
-            val key = part.substringBefore('=').lowercase()
-            val value = runCatching { URLDecoder.decode(part.substringAfter('=', ""), "UTF-8") }.getOrDefault("")
-            key to value
+        val rawQuery = url.substringAfter('?', "").substringBefore('#')
+        val params = rawQuery.split('&').filter { it.isNotEmpty() }.associate { part ->
+            part.substringBefore('=').lowercase() to urlDecode(part.substringAfter('=', ""))
         }
         if (params["mode"] != null && !params["mode"].equals("json", ignoreCase = true)) return null
         val lat = params["lat"]?.toDoubleOrNull()
@@ -96,7 +95,7 @@ object OpenWeatherMapCompat {
                     put("visibility", 10000)
                     put("pop", 0.0)
                     put("sys", buildJsonObject { put("pod", if (isNight(h.epoch, forecast)) "n" else "d") })
-                    put("dt_txt", UTC_TEXT.format(Instant.ofEpochSecond(h.epoch)))
+                    put("dt_txt", utcText(h.epoch))
                 })
             }
         }
@@ -152,10 +151,15 @@ object OpenWeatherMapCompat {
         }
         return buildJsonObject {
             put("id", id); put("main", main)
-            put("description", WmoCode.describe(wmo).lowercase(Locale.ROOT))
+            put("description", WmoCode.describe(wmo).lowercase())
             put("icon", icon + if (night) "n" else "d")
         }
     }
 
-    private val UTC_TEXT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss", Locale.ROOT).withZone(ZoneOffset.UTC)
+    /** "2026-12-03 15:00:00" in UTC, the format old faces parse. */
+    private fun utcText(epoch: Long): String {
+        val t = Instant.fromEpochSeconds(epoch).toLocalDateTime(TimeZone.UTC)
+        fun p(n: Int) = n.toString().padStart(2, '0')
+        return "${t.year}-${p(t.month.ordinal + 1)}-${p(t.day)} ${p(t.hour)}:${p(t.minute)}:${p(t.second)}"
+    }
 }

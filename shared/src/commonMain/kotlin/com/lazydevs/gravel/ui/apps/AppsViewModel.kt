@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.io.files.Path
-import java.io.File
 
 class AppsViewModel(
     private val repository: LockerRepository,
@@ -69,22 +68,21 @@ class AppsViewModel(
         }
     }
 
-    fun install(pbw: File) = installFrom { pbw }
+    fun install(pbw: Path) = installFrom { pbw }
 
     /**
      * Resolve the file (e.g. copy a content URI into the cache) and install it. Runs in the
      * view-model scope so it survives the UI consuming the pending intent that triggered it.
      */
-    fun installFrom(source: suspend () -> File?) {
+    fun installFrom(source: suspend () -> Path?) {
         viewModelScope.launch {
             installing.value = "…"
-            val pbwFile = source()
-            if (pbwFile == null) {
+            val pbw = source()
+            if (pbw == null) {
                 message.value = strings.unreadable()
                 installing.value = null
                 return@launch
             }
-            val pbw = Path(pbwFile.absolutePath)
             val asks = repository.review(pbw)
             if (asks.isNotEmpty()) {
                 // Hold the install until the user has answered the permission questions.

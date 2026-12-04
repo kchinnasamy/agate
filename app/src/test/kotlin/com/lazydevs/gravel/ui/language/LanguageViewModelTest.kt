@@ -25,7 +25,7 @@ class LanguageViewModelTest {
         override suspend fun packs() = packList
         override suspend fun activate(slot: Int?): Boolean { calls += "activate:$slot"; packList = packList.map { it.copy(active = it.slot == slot) }; return true }
         override suspend fun remove(slot: Int): Boolean { calls += "remove:$slot"; packList = packList.filter { it.slot != slot }; return true }
-        override suspend fun install(pbl: File) { calls += "install:${pbl.name}" }
+        override suspend fun install(pbl: kotlinx.io.files.Path) { calls += "install:${pbl.name}" }
     }
 
     @Test

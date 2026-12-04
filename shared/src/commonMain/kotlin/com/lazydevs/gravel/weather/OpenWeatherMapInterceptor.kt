@@ -1,6 +1,6 @@
 package com.lazydevs.gravel.weather
 
-import android.util.Log
+import co.touchlab.kermit.Logger
 import io.rebble.libpebblecommon.js.HttpInterceptor
 import io.rebble.libpebblecommon.js.InterceptResponse
 import kotlin.uuid.Uuid
@@ -19,7 +19,7 @@ class OpenWeatherMapInterceptor(
     /** Coordinates for a `q=` city text; null when nothing matched. */
     private val geocode: suspend (query: String) -> WeatherPlace?,
     private val placeName: suspend (latitude: Double, longitude: Double) -> String?,
-    private val now: () -> Long = { System.currentTimeMillis() / 1000 },
+    private val now: () -> Long = { kotlin.time.Clock.System.now().epochSeconds },
 ) : HttpInterceptor {
 
     override fun shouldIntercept(url: String): Boolean = enabled() && OpenWeatherMapCompat.parseRequest(url) != null
@@ -29,12 +29,12 @@ class OpenWeatherMapInterceptor(
         val real = runCatching { realGet(url) }.getOrNull()
         if (real != null && real.first in 200..299) return InterceptResponse(real.second, real.first)
         if (real != null && real.first != 401) {
-            Log.d(TAG, "OpenWeatherMap answered ${real.first}; not replacing")
+            Logger.withTag(TAG).d("OpenWeatherMap answered ${real.first}; not replacing")
             return InterceptResponse(real.second, real.first)
         }
-        Log.i(TAG, "OpenWeatherMap refused (${real?.first ?: "no answer"}); answering ${request.kind} from Open-Meteo")
+        Logger.withTag(TAG).i("OpenWeatherMap refused (${real?.first ?: "no answer"}); answering ${request.kind} from Open-Meteo")
         return runCatching { answer(request) }.getOrElse {
-            Log.w(TAG, "could not answer weather request: $it"); InterceptResponse.ERROR
+            Logger.withTag(TAG).w("could not answer weather request: $it"); InterceptResponse.ERROR
         }
     }
 

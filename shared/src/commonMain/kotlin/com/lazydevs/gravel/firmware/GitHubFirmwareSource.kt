@@ -11,7 +11,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import java.io.IOException
+import kotlinx.io.IOException
 import kotlin.time.Instant
 
 /**
@@ -65,7 +65,7 @@ object GitHubReleases {
  */
 class GitHubFirmwareSource(
     private val fetch: suspend (String) -> String = { Http.get(it, mapOf("Accept" to "application/vnd.github+json")) },
-    private val now: () -> Long = System::currentTimeMillis,
+    private val now: () -> Long = { kotlin.time.Clock.System.now().toEpochMilliseconds() },
 ) : FirmwareUpdateSource {
     private var cached: Pair<Long, String>? = null
 

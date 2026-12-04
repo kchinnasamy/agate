@@ -30,7 +30,7 @@ private val SCHEDULE_FOR_TOGGLE = mapOf<WatchPref<*>, WatchPref<*>>(
     EnumWatchPref.DarkMode to ScheduleWatchPref.DarkModeSchedule,
 )
 
-internal fun List<WatchPreference<*>>.visibleToTheUser(): List<WatchPreference<*>> {
+fun List<WatchPreference<*>>.visibleToTheUser(): List<WatchPreference<*>> {
     val preset = firstOrNull { it.pref == EnumWatchPref.BacklightPreset }?.valueOrDefault()
     val touch = firstOrNull { it.pref == BoolWatchPref.TouchEnabled }?.valueOrDefault()
     val night = firstOrNull { it.pref == BoolWatchPref.BacklightColorDayNightEnabled }?.valueOrDefault() == true

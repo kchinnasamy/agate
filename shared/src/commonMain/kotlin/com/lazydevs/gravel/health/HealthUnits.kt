@@ -1,6 +1,7 @@
 package com.lazydevs.gravel.health
 
-import java.util.Locale
+import com.lazydevs.gravel.util.decimal
+import com.lazydevs.gravel.util.localizedDecimal
 import kotlin.math.roundToInt
 
 /** Metric/imperial conversions for the profile editor and the summary cards. Pure, so unit-tested. */
@@ -19,13 +20,13 @@ object HealthUnits {
     fun formatWeight(weightDag: Int, imperial: Boolean): String = if (imperial) {
         "${(weightDag / DAG_PER_LB).roundToInt()} lb"
     } else {
-        String.format(Locale.getDefault(), "%.1f kg", weightDag / 100.0)
+        "${localizedDecimal(weightDag / 100.0, 1)} kg"
     }
 
     fun formatDistance(distanceCm: Long, imperial: Boolean): String = if (imperial) {
-        String.format(Locale.getDefault(), "%.2f mi", distanceCm / CM_PER_MILE)
+        "${localizedDecimal(distanceCm / CM_PER_MILE, 2)} mi"
     } else {
-        String.format(Locale.getDefault(), "%.2f km", distanceCm / 100_000.0)
+        "${localizedDecimal(distanceCm / 100_000.0, 2)} km"
     }
 
     /** Height typed by the user: centimetres, or total inches when imperial. */
@@ -41,7 +42,7 @@ object HealthUnits {
 
     fun weightInput(weightDag: Int, imperial: Boolean): String =
         if (imperial) (weightDag / DAG_PER_LB).roundToInt().toString()
-        else String.format(Locale.ROOT, "%.1f", weightDag / 100.0).removeSuffix(".0")
+        else decimal(weightDag / 100.0, 1).removeSuffix(".0")
 
     fun formatDuration(seconds: Long): String {
         val h = seconds / 3600
