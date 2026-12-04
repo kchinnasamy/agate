@@ -162,7 +162,7 @@ private fun GravelNavHost(graph: GravelGraph, platform: GravelPlatform, openedFi
                     factory = viewModelFactory { initializer { ConfigViewModel(route.appId, graph.lockerRepository) } },
                 )
                 val state by viewModel.state.collectAsStateWithLifecycle()
-                platform.ConfigPage(title = route.title, state = state, onBack = back, onPageClosed = viewModel::pageClosed)
+                ConfigScreen(title = route.title, state = state, onBack = back, onPageClosed = viewModel::pageClosed)
             }
             entry<DeveloperRoute> {
                 val viewModel: DeveloperViewModel = viewModel(

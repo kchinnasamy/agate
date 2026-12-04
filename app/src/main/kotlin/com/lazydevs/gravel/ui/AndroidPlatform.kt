@@ -14,8 +14,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import com.lazydevs.gravel.companion.SystemDialog
 import com.lazydevs.gravel.core.Screenshot
 import com.lazydevs.gravel.di.AppGraph
-import com.lazydevs.gravel.ui.config.ConfigScreen
-import com.lazydevs.gravel.ui.config.ConfigState
 import com.lazydevs.gravel.ui.watches.ScreenshotSaver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -87,10 +85,6 @@ class AndroidPlatform(private val activity: Activity, private val graph: AppGrap
         }
         return { launcher.launch(arrayOf("application/json", "text/plain", "*/*")) }
     }
-
-    @Composable
-    override fun ConfigPage(title: String, state: ConfigState, onBack: () -> Unit, onPageClosed: (String) -> Unit) =
-        ConfigScreen(title = title, state = state, onBack = onBack, onPageClosed = onPageClosed)
 
     /** Plays a watch vibration pattern on the phone so the user can judge it before saving. */
     override fun previewVibration(timings: List<Long>) {

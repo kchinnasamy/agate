@@ -3,7 +3,6 @@ package com.lazydevs.gravel.ui
 import androidx.compose.runtime.Composable
 import com.lazydevs.gravel.companion.SystemDialog
 import com.lazydevs.gravel.core.Screenshot
-import com.lazydevs.gravel.ui.config.ConfigState
 import kotlinx.io.files.Path
 
 /** A .pbw, .pbz or .pbl another app handed to Gravel; [load] copies it somewhere readable. */
@@ -36,10 +35,6 @@ interface GravelPlatform {
     /** Reads a text file the user chooses; null when nothing usable was picked. */
     @Composable
     fun rememberTextImport(onText: (String?) -> Unit): () -> Unit
-
-    /** The watch-app settings page an app provides (a web view). */
-    @Composable
-    fun ConfigPage(title: String, state: ConfigState, onBack: () -> Unit, onPageClosed: (String) -> Unit)
 
     fun previewVibration(timings: List<Long>)
     fun saveScreenshot(shot: Screenshot): String?

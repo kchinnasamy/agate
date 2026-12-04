@@ -5,7 +5,7 @@ libpebble3 and Gravel's shared code on iOS, and as the starting point for an emb
 
 ```
 brew install xcodegen
-cd ios && xcodegen generate && open GravelDemo.xcodeproj
+cd ios && xcodegen generate && open Gravel.xcodeproj
 ```
 
 The build runs `./gradlew :gravel-core:embedAndSignAppleFrameworkForXcode` first, so the Kotlin
