@@ -55,6 +55,7 @@ class GravelConnectionService : LifecycleService() {
             conn.connectNeverConnectedWatches(lifecycleScope)
             graph.weatherRepository.start(lifecycleScope)
             graph.healthRepository.start(lifecycleScope)
+            graph.notificationSettings.startMuteExpiry(lifecycleScope)
             lifecycleScope.launch {
                 combine(conn.watches, graph.voiceStatus.isActive) { watches, voiceActive ->
                     connectionNotificationText(watches, dictationWanted = graph.voiceStatus.isWanted, dictationActive = voiceActive)

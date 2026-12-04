@@ -10,6 +10,7 @@ import com.lazydevs.gravel.calendar.CalendarRepository
 import com.lazydevs.gravel.calendar.LibPebbleCalendarRepository
 import com.lazydevs.gravel.calls.AndroidCallAccess
 import com.lazydevs.gravel.calls.CallAccess
+import com.lazydevs.gravel.notifications.PrefsTempMuteStore
 import com.lazydevs.gravel.weather.OpenWeatherMapInterceptor
 import com.lazydevs.gravel.weather.Nominatim
 import com.lazydevs.gravel.net.Http
@@ -104,7 +105,7 @@ class AppGraph(context: Context) {
     private val calendar: Calendar get() = connection.lib
 
     /** Library-free repositories the view models depend on (and tests fake). */
-    val notificationSettings: NotificationSettings by lazy { LibPebbleNotificationSettings(notificationApps, libPebble, SystemAppClassifier(appContext)) }
+    val notificationSettings: NotificationSettings by lazy { LibPebbleNotificationSettings(notificationApps, libPebble, SystemAppClassifier(appContext), vibrations = libPebble, tempMutes = PrefsTempMuteStore(appContext)) }
     val calendarRepository: CalendarRepository by lazy { LibPebbleCalendarRepository(calendar, libPebble) }
     val lockerRepository: LockerRepository by lazy { LibPebbleLockerRepository(libPebble, connection) }
     val pbwFiles: PbwFiles by lazy { PbwFiles(appContext) }

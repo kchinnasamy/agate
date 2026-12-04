@@ -1,5 +1,6 @@
 package com.lazydevs.gravel.notifications
 
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 
 /** Global notification switches kept in libpebble3's config. */
@@ -22,6 +23,18 @@ data class NotificationPrefs(
 )
 
 enum class RuleField { Both, Title, Body }
+
+/** How an app is muted: never, always, or on a weekly schedule the watch itself honours. */
+enum class AppMute { Normal, Always, Weekdays, Weekends }
+
+/** Why a notification did or did not reach the watch. */
+enum class Decision { Sent, LocalOnly, GroupSummary, AppMuted, ChannelMuted, ContactMuted, Duplicate, ScreenOn, RuleFiltered, Empty }
+
+data class RecentNotification(val timestamp: Long, val title: String?, val body: String?, val decision: Decision)
+
+data class IconOption(val code: String, val label: String)
+
+data class ColorOption(val name: String, val label: String)
 
 /** Drops an app's notification when [pattern] is found in the chosen field. */
 data class MuteRule(
@@ -53,6 +66,12 @@ data class AppChannels(
     val allowDuplicates: Boolean,
     val sendImages: Boolean,
     val groups: List<ChannelGroupRow>,
+    val mute: AppMute = if (enabled) AppMute.Normal else AppMute.Always,
+    /** Set while a temporary mute is running; epoch millis when it ends. */
+    val mutedUntil: Long? = null,
+    val vibePattern: String? = null,
+    val color: String? = null,
+    val icon: String? = null,
 )
 
 data class ChannelGroupRow(val id: String, val name: String?, val channels: List<ChannelRow>)
@@ -85,4 +104,15 @@ interface NotificationSettings {
     fun rules(packageName: String): Flow<List<MuteRule>>
     fun addRule(packageName: String, rule: MuteRule)
     fun deleteRule(packageName: String, rule: MuteRule)
+
+    fun setAppMute(packageName: String, mute: AppMute)
+    /** Mute now and lift it again at [untilEpochMillis]; needs [startMuteExpiry] running. */
+    fun muteAppUntil(packageName: String, untilEpochMillis: Long)
+    fun setAppLook(packageName: String, vibePattern: String?, color: String?, icon: String?)
+    fun recent(packageName: String, limit: Int = 30): Flow<List<RecentNotification>>
+    val vibePatternNames: Flow<List<String>>
+    val iconOptions: List<IconOption>
+    val colorOptions: List<ColorOption>
+    /** Lifts temporary mutes when their time is up; call once from the long-lived service. */
+    fun startMuteExpiry(scope: CoroutineScope)
 }

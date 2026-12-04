@@ -106,6 +106,7 @@ import com.lazydevs.gravel.ui.navigation.WatchesRoute
 import com.lazydevs.gravel.ui.watches.WatchesScreen
 import com.lazydevs.gravel.ui.watches.WatchesViewModel
 import com.lazydevs.gravel.ui.notificationapps.AppDetailScreen
+import com.lazydevs.gravel.ui.notificationapps.MuteChoice
 import com.lazydevs.gravel.ui.notificationapps.AppDetailViewModel
 import com.lazydevs.gravel.ui.notificationapps.NotificationAppsScreen
 import com.lazydevs.gravel.ui.notificationapps.NotificationAppsViewModel
@@ -341,8 +342,8 @@ private fun GravelNavHost(graph: AppGraph, pendingPbw: Uri?, onPbwConsumed: () -
                     onUseCurrentLocation = viewModel::setUseCurrentLocation, onRefreshMinutes = viewModel::setRefreshMinutes,
                     onRemovePlace = viewModel::removePlace, onSearchPlaces = viewModel::searchPlaces,
                     onAddPlace = viewModel::addPlace, onClearSearch = viewModel::clearSearch,
-                )
                     onAnswerBrokenApps = viewModel::setAnswerBrokenApps,
+                )
             }
             entry<HealthRoute> {
                 val viewModel: HealthViewModel = viewModel(
@@ -694,6 +695,8 @@ private fun AppDetailEntry(graph: AppGraph, packageName: String, onBack: () -> U
         onOnlyNotifiedChange = viewModel::setOnlyNotified,
         onAddRule = viewModel::addRule,
         onDeleteRule = viewModel::deleteRule,
+        onMute = { viewModel.setMute(it) },
+        onVibePattern = viewModel::setVibePattern, onIcon = viewModel::setIcon, onColor = viewModel::setColor,
     )
 }
 

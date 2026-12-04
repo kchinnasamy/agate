@@ -2,6 +2,7 @@ package com.lazydevs.gravel.ui.notificationapps
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lazydevs.gravel.notifications.AppMute
 import com.lazydevs.gravel.notifications.MuteRule
 import com.lazydevs.gravel.notifications.NotificationSettings
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,8 +19,10 @@ class AppDetailViewModel(
 
     private val onlyNotified = MutableStateFlow(false)
 
-    val state: StateFlow<AppDetailState> = combine(settings.channels(packageName), onlyNotified, settings.rules(packageName)) { app, notifiedOnly, rules ->
-        if (app == null) AppDetailState(loading = false, packageName = packageName, rules = rules)
+    val state: StateFlow<AppDetailState> = combine(
+        settings.channels(packageName), onlyNotified, settings.rules(packageName), settings.recent(packageName), settings.vibePatternNames,
+    ) { app, notifiedOnly, rules, recent, patterns ->
+        if (app == null) AppDetailState(loading = false, packageName = packageName, rules = rules, recent = recent)
         else AppDetailState(
             loading = false,
             packageName = packageName,
@@ -30,6 +33,15 @@ class AppDetailViewModel(
             onlyNotified = notifiedOnly,
             groups = app.groups,
             rules = rules,
+            mute = app.mute,
+            mutedUntil = app.mutedUntil,
+            vibePattern = app.vibePattern,
+            color = app.color,
+            icon = app.icon,
+            vibePatterns = patterns,
+            icons = settings.iconOptions,
+            colors = settings.colorOptions,
+            recent = recent,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppDetailState(packageName = packageName))
 
@@ -43,4 +55,24 @@ class AppDetailViewModel(
     fun setOnlyNotified(value: Boolean) {
         onlyNotified.value = value
     }
+
+    /** [MuteChoice.OneHour] and [MuteChoice.UntilTomorrow] are timed; the rest are plain states. */
+    fun setMute(choice: MuteChoice, now: Long = System.currentTimeMillis()) = when (choice) {
+        MuteChoice.Off -> settings.setAppMute(packageName, AppMute.Normal)
+        MuteChoice.Always -> settings.setAppMute(packageName, AppMute.Always)
+        MuteChoice.Weekdays -> settings.setAppMute(packageName, AppMute.Weekdays)
+        MuteChoice.Weekends -> settings.setAppMute(packageName, AppMute.Weekends)
+        MuteChoice.OneHour -> settings.muteAppUntil(packageName, now + 60 * 60 * 1000L)
+        MuteChoice.UntilTomorrow -> settings.muteAppUntil(packageName, nextLocalMidnight(now))
+    }
+
+    fun setVibePattern(pattern: String?) = state.value.let { settings.setAppLook(packageName, pattern, it.color, it.icon) }
+    fun setColor(color: String?) = state.value.let { settings.setAppLook(packageName, it.vibePattern, color, it.icon) }
+    fun setIcon(icon: String?) = state.value.let { settings.setAppLook(packageName, it.vibePattern, it.color, icon) }
 }
+
+enum class MuteChoice { Off, OneHour, UntilTomorrow, Weekdays, Weekends, Always }
+
+/** The first instant of the next local day. */
+internal fun nextLocalMidnight(nowMillis: Long, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): Long =
+    java.time.Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate().plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()

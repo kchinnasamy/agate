@@ -388,6 +388,32 @@
     <string name="vibe_patterns_preview">Try on phone</string>
 
     <!-- Settings phase -->
+    <string name="app_detail_mute">Mute</string>
+    <string name="app_detail_muted_until">Muted until %s</string>
+    <string name="mute_off">Not muted</string>
+    <string name="mute_one_hour">For 1 hour</string>
+    <string name="mute_until_tomorrow">Until tomorrow</string>
+    <string name="mute_weekdays">On weekdays</string>
+    <string name="mute_weekends">At weekends</string>
+    <string name="mute_always">Always</string>
+    <string name="app_detail_vibration">Vibration</string>
+    <string name="app_detail_icon">Icon on the watch</string>
+    <string name="app_detail_color">Colour on the watch</string>
+    <string name="option_watch_default">Watch default</string>
+    <string name="option_none">None</string>
+    <string name="app_detail_recent">Recent notifications</string>
+    <string name="app_detail_recent_empty">Nothing from this app yet.</string>
+    <string name="app_detail_recent_no_text">(no text)</string>
+    <string name="notif_decision_sent">Sent to the watch</string>
+    <string name="notif_decision_local_only">Phone only</string>
+    <string name="notif_decision_group_summary">Group summary</string>
+    <string name="notif_decision_app_muted">App muted</string>
+    <string name="notif_decision_channel_muted">Channel muted</string>
+    <string name="notif_decision_contact_muted">Contact muted</string>
+    <string name="notif_decision_duplicate">Duplicate</string>
+    <string name="notif_decision_screen_on">Screen was on</string>
+    <string name="notif_decision_rule_filtered">Blocked by a rule</string>
+    <string name="notif_decision_empty">Empty</string>
     <string name="notification_options_title">More options</string>
     <string name="notification_options_summary">Sounds, pictures, vibration, quick replies</string>
     <string name="notification_options_mute_sounds">Silence the phone while connected</string>

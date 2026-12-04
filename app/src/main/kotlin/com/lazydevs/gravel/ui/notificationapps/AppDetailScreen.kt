@@ -45,6 +45,12 @@ import com.lazydevs.gravel.ui.components.SettingRow
 import com.lazydevs.gravel.R
 import com.lazydevs.gravel.ui.components.GravelTopBar
 import com.lazydevs.gravel.ui.components.Hint
+import com.lazydevs.gravel.notifications.AppMute
+import com.lazydevs.gravel.notifications.Decision
+import com.lazydevs.gravel.ui.components.ChoiceDialog
+import com.lazydevs.gravel.ui.components.ChoiceItem
+import java.text.DateFormat
+import java.util.Date
 import com.lazydevs.gravel.ui.components.SectionHeader
 import com.lazydevs.gravel.ui.components.SwitchRow
 import com.lazydevs.gravel.ui.theme.GravelTheme
@@ -60,9 +66,38 @@ fun AppDetailScreen(
     onOnlyNotifiedChange: (Boolean) -> Unit,
     onAddRule: (MuteRule) -> Unit = {},
     onDeleteRule: (MuteRule) -> Unit = {},
+    onMute: (MuteChoice) -> Unit = {},
+    onVibePattern: (String?) -> Unit = {},
+    onIcon: (String?) -> Unit = {},
+    onColor: (String?) -> Unit = {},
 ) {
     var addingRule by remember { mutableStateOf(false) }
     if (addingRule) RuleDialog(onConfirm = onAddRule, onDismiss = { addingRule = false })
+    var dialog by remember { mutableStateOf<String?>(null) }
+    val watchDefault = stringResource(R.string.option_watch_default)
+    val none = stringResource(R.string.option_none)
+    when (dialog) {
+        "mute" -> ChoiceDialog(
+            stringResource(R.string.app_detail_mute),
+            MuteChoice.entries.map { ChoiceItem(it, stringResource(it.label())) },
+            state.currentMuteChoice(), { onMute(it) },
+        ) { dialog = null }
+        "vibe" -> ChoiceDialog(
+            stringResource(R.string.app_detail_vibration),
+            listOf(ChoiceItem<String?>(null, watchDefault)) + state.vibePatterns.map { ChoiceItem<String?>(it, it) },
+            state.vibePattern, { onVibePattern(it) },
+        ) { dialog = null }
+        "icon" -> ChoiceDialog(
+            stringResource(R.string.app_detail_icon),
+            listOf(ChoiceItem<String?>(null, none)) + state.icons.map { ChoiceItem<String?>(it.code, it.label) },
+            state.icon, { onIcon(it) },
+        ) { dialog = null }
+        "color" -> ChoiceDialog(
+            stringResource(R.string.app_detail_color),
+            listOf(ChoiceItem<String?>(null, none)) + state.colors.map { ChoiceItem<String?>(it.name, it.label) },
+            state.color, { onColor(it) },
+        ) { dialog = null }
+    }
     Scaffold(topBar = { GravelTopBar(state.name.ifBlank { state.packageName }, onBack) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
@@ -79,6 +114,31 @@ fun AppDetailScreen(
             }
             item {
                 SwitchRow(stringResource(R.string.app_detail_send_images), state.sendImages, onSendImagesChange, enabled = state.enabled)
+            }
+            item {
+                SettingRow(
+                    headline = stringResource(R.string.app_detail_mute),
+                    supporting = state.mutedUntil?.let { stringResource(R.string.app_detail_muted_until, DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it))) }
+                        ?: stringResource(state.currentMuteChoice().label()),
+                    onClick = { dialog = "mute" },
+                )
+            }
+            item {
+                SettingRow(headline = stringResource(R.string.app_detail_vibration), supporting = state.vibePattern ?: watchDefault, onClick = { dialog = "vibe" }, enabled = state.enabled)
+            }
+            item {
+                SettingRow(
+                    headline = stringResource(R.string.app_detail_icon),
+                    supporting = state.icons.firstOrNull { it.code == state.icon }?.label ?: none,
+                    onClick = { dialog = "icon" }, enabled = state.enabled,
+                )
+            }
+            item {
+                SettingRow(
+                    headline = stringResource(R.string.app_detail_color),
+                    supporting = state.colors.firstOrNull { it.name == state.color }?.label ?: none,
+                    onClick = { dialog = "color" }, enabled = state.enabled,
+                )
             }
             if (state.groups.isNotEmpty()) {
                 item {
@@ -114,6 +174,21 @@ fun AppDetailScreen(
                 if (state.visibleGroups.isEmpty()) {
                     item { Hint(stringResource(R.string.app_detail_no_notified_channels)) }
                 }
+            }
+            item { SectionHeader(stringResource(R.string.app_detail_recent)) }
+            if (state.recent.isEmpty()) {
+                item { Hint(stringResource(R.string.app_detail_recent_empty)) }
+            }
+            items(state.recent.size, key = { "recent:${state.recent[it].timestamp}:$it" }) { i ->
+                val n = state.recent[i]
+                SettingRow(
+                    headline = (n.title?.takeIf { it.isNotBlank() } ?: n.body?.takeIf { it.isNotBlank() } ?: stringResource(R.string.app_detail_recent_no_text)).lineSequence().first(),
+                    supporting = listOfNotNull(
+                        DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(n.timestamp)),
+                        stringResource(n.decision.label()),
+                        n.body?.takeIf { n.title != null && it.isNotBlank() }?.lineSequence()?.first(),
+                    ).joinToString(" · "),
+                )
             }
             item { SectionHeader(stringResource(R.string.app_detail_rules)) }
             items(state.rules.size, key = { "rule:${state.rules[it].id}" }) { i ->
@@ -197,4 +272,35 @@ private fun AppDetailScreenPreview() = GravelTheme {
         onBack = {}, onEnabledChange = {}, onChannelEnabledChange = { _, _ -> },
         onAllowDuplicatesChange = {}, onSendImagesChange = {}, onOnlyNotifiedChange = {},
     )
+}
+
+
+private fun AppDetailState.currentMuteChoice(): MuteChoice = when {
+    mutedUntil != null -> MuteChoice.OneHour
+    mute == AppMute.Always -> MuteChoice.Always
+    mute == AppMute.Weekdays -> MuteChoice.Weekdays
+    mute == AppMute.Weekends -> MuteChoice.Weekends
+    else -> MuteChoice.Off
+}
+
+private fun MuteChoice.label(): Int = when (this) {
+    MuteChoice.Off -> R.string.mute_off
+    MuteChoice.OneHour -> R.string.mute_one_hour
+    MuteChoice.UntilTomorrow -> R.string.mute_until_tomorrow
+    MuteChoice.Weekdays -> R.string.mute_weekdays
+    MuteChoice.Weekends -> R.string.mute_weekends
+    MuteChoice.Always -> R.string.mute_always
+}
+
+private fun Decision.label(): Int = when (this) {
+    Decision.Sent -> R.string.notif_decision_sent
+    Decision.LocalOnly -> R.string.notif_decision_local_only
+    Decision.GroupSummary -> R.string.notif_decision_group_summary
+    Decision.AppMuted -> R.string.notif_decision_app_muted
+    Decision.ChannelMuted -> R.string.notif_decision_channel_muted
+    Decision.ContactMuted -> R.string.notif_decision_contact_muted
+    Decision.Duplicate -> R.string.notif_decision_duplicate
+    Decision.ScreenOn -> R.string.notif_decision_screen_on
+    Decision.RuleFiltered -> R.string.notif_decision_rule_filtered
+    Decision.Empty -> R.string.notif_decision_empty
 }

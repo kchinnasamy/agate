@@ -102,6 +102,15 @@ class FakeNotificationSettings : NotificationSettings {
     override fun setAndroidVibePatterns(use: Boolean) { calls += "androidvibes:$use"; prefsFlow.value = prefsFlow.value.copy(androidVibePatterns = use) }
     override fun setNewAppsEnabled(enabled: Boolean) { calls += "newapps:$enabled"; prefsFlow.value = prefsFlow.value.copy(newAppsEnabled = enabled) }
     override fun setHideContentInLogs(hide: Boolean) { calls += "hidelogs:$hide"; prefsFlow.value = prefsFlow.value.copy(hideContentInLogs = hide) }
+    val recentFlow = MutableStateFlow<Map<String, List<com.lazydevs.gravel.notifications.RecentNotification>>>(emptyMap())
+    override fun setAppMute(packageName: String, mute: com.lazydevs.gravel.notifications.AppMute) { calls += "mute:$packageName:$mute" }
+    override fun muteAppUntil(packageName: String, untilEpochMillis: Long) { calls += "muteuntil:$packageName:$untilEpochMillis" }
+    override fun setAppLook(packageName: String, vibePattern: String?, color: String?, icon: String?) { calls += "look:$packageName:$vibePattern:$color:$icon" }
+    override fun recent(packageName: String, limit: Int): Flow<List<com.lazydevs.gravel.notifications.RecentNotification>> = recentFlow.map { it[packageName].orEmpty() }
+    override val vibePatternNames: Flow<List<String>> = MutableStateFlow(listOf("Pulses", "SOS"))
+    override val iconOptions = listOf(com.lazydevs.gravel.notifications.IconOption("system://images/GENERIC_EMAIL", "Generic Email"))
+    override val colorOptions = listOf(com.lazydevs.gravel.notifications.ColorOption("Red", "Red"))
+    override fun startMuteExpiry(scope: kotlinx.coroutines.CoroutineScope) {}
     val rulesFlow = MutableStateFlow<Map<String, List<com.lazydevs.gravel.notifications.MuteRule>>>(emptyMap())
     override fun rules(packageName: String): Flow<List<com.lazydevs.gravel.notifications.MuteRule>> = rulesFlow.map { it[packageName].orEmpty() }
     override fun addRule(packageName: String, rule: com.lazydevs.gravel.notifications.MuteRule) {
@@ -241,6 +250,7 @@ class FakeWeatherRepository : com.lazydevs.gravel.weather.WeatherRepository {
     override fun addPlace(place: com.lazydevs.gravel.weather.WeatherPlace) { stateFlow.value = stateFlow.value.copy(places = stateFlow.value.places.filterNot { it.id == place.id } + place) }
     override fun removePlace(id: String) { stateFlow.value = stateFlow.value.copy(places = stateFlow.value.places.filterNot { it.id == id }) }
     override fun setRefreshMinutes(minutes: Int) { stateFlow.value = stateFlow.value.copy(refreshMinutes = minutes) }
+    override fun setAnswerBrokenApps(answer: Boolean) { stateFlow.value = stateFlow.value.copy(answerBrokenApps = answer) }
     override suspend fun searchPlaces(query: String): List<com.lazydevs.gravel.weather.WeatherPlace> { searches += query; return searchResults }
 }
 
@@ -250,7 +260,6 @@ class FakeStoreRepository : com.lazydevs.gravel.store.StoreRepository {
     val sourceFlow = MutableStateFlow(com.lazydevs.gravel.store.StoreSource.CORE)
     override val source: Flow<com.lazydevs.gravel.store.StoreSource> = sourceFlow
     var homes = mutableMapOf<com.lazydevs.gravel.apps.LockerAppKind, com.lazydevs.gravel.store.StoreHome>()
-    override fun setAnswerBrokenApps(answer: Boolean) { stateFlow.value = stateFlow.value.copy(answerBrokenApps = answer) }
     var searchHits = listOf<com.lazydevs.gravel.store.StoreApp>()
     var searches = mutableListOf<String>()
     var apps = mutableMapOf<String, com.lazydevs.gravel.store.StoreApp>()
