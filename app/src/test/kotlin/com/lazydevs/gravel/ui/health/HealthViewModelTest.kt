@@ -8,6 +8,8 @@ import com.lazydevs.gravel.testing.MainDispatcherRule
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
+import com.lazydevs.gravel.health.HealthRange
+import kotlinx.coroutines.test.advanceUntilIdle
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -45,5 +47,19 @@ class HealthViewModelTest {
         vm.sync()
         assertEquals(1, repo.syncs)
         assertFalse(vm.state.value.syncing)
+    }
+
+    @Test
+    fun `range and period navigation drive the report`() = runTest(main.dispatcher) {
+        val repo = FakeHealthRepository()
+        val vm = HealthViewModel(repo)
+        vm.state.launchIn(backgroundScope)
+        advanceUntilIdle()
+        assertEquals(listOf(HealthRange.Day to 0), repo.reports)
+        vm.previous(); advanceUntilIdle()
+        vm.setRange(HealthRange.Month); advanceUntilIdle()
+        vm.next(); advanceUntilIdle()
+        assertEquals(listOf(HealthRange.Day to 0, HealthRange.Day to 1, HealthRange.Month to 0), repo.reports, "next at offset 0 does nothing")
+        assertEquals(HealthRange.Month, vm.state.value.report?.range)
     }
 }

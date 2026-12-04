@@ -374,7 +374,7 @@ private fun GravelNavHost(graph: AppGraph, pendingPbw: Uri?, onPbwConsumed: () -
                     factory = viewModelFactory { initializer { HealthViewModel(graph.healthRepository) } },
                 )
                 val state by viewModel.state.collectAsStateWithLifecycle()
-                HealthScreen(state, onBack = { backStack.removeLastOrNull() }, onSync = viewModel::sync, onEdit = viewModel::edit)
+                HealthScreen(state, onBack = { backStack.removeLastOrNull() }, onSync = viewModel::sync, onEdit = viewModel::edit, onRange = viewModel::setRange, onPrevious = viewModel::previous, onNext = viewModel::next)
             }
             entry<FirmwareRoute> {
                 FirmwareEntry(graph, pendingPbw, onPbwConsumed, onBack = { backStack.removeLastOrNull() })

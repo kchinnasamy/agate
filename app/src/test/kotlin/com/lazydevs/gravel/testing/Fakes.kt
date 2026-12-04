@@ -300,4 +300,9 @@ class FakeHealthRepository : com.lazydevs.gravel.health.HealthRepository {
     override suspend fun updateProfile(profile: com.lazydevs.gravel.health.HealthProfile) { profileFlow.value = profile }
     override suspend fun sync() { syncs++ }
     override fun start(scope: kotlinx.coroutines.CoroutineScope) {}
+    val reports = mutableListOf<Pair<com.lazydevs.gravel.health.HealthRange, Int>>()
+    override suspend fun report(range: com.lazydevs.gravel.health.HealthRange, offset: Int): com.lazydevs.gravel.health.RangeReport {
+        reports += range to offset
+        return com.lazydevs.gravel.health.RangeReport(range, offset, "2026-12-01", "2026-12-07")
+    }
 }

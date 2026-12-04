@@ -3,12 +3,16 @@ package com.lazydevs.gravel.ui.health
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lazydevs.gravel.health.HealthProfile
+import com.lazydevs.gravel.health.HealthRange
 import com.lazydevs.gravel.health.HealthRepository
 import com.lazydevs.gravel.health.HealthSummary
+import com.lazydevs.gravel.health.RangeReport
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -17,15 +21,30 @@ data class HealthUiState(
     val summary: HealthSummary = HealthSummary(),
     val connected: Boolean = false,
     val syncing: Boolean = false,
+    val range: HealthRange = HealthRange.Day,
+    val offset: Int = 0,
+    /** Null while the period is being read. */
+    val report: RangeReport? = null,
 )
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class HealthViewModel(private val repository: HealthRepository) : ViewModel() {
     private val syncing = MutableStateFlow(false)
+    /** Range and offset move together, so a range change is one update, not two. */
+    private val period = MutableStateFlow(HealthRange.Day to 0)
 
-    val state: StateFlow<HealthUiState> =
+    /** Recomputed when the period changes and whenever new data arrives from the watch. */
+    private val report = combine(period, repository.summary) { p, _ -> p }
+        .mapLatest { (r, o) -> repository.report(r, o) }
+
+    val state: StateFlow<HealthUiState> = combine(
         combine(repository.profile, repository.summary, repository.connected, syncing) { profile, summary, connected, syncing ->
             HealthUiState(profile, summary, connected, syncing)
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HealthUiState())
+        },
+        period, report,
+    ) { base, (r, o), rep ->
+        base.copy(range = r, offset = o, report = rep?.takeIf { it.range == r && it.offset == o })
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HealthUiState())
 
     fun sync() {
         if (syncing.value) return
@@ -34,6 +53,13 @@ class HealthViewModel(private val repository: HealthRepository) : ViewModel() {
             try { repository.sync() } finally { syncing.value = false }
         }
     }
+
+    fun setRange(r: HealthRange) {
+        if (period.value.first != r) period.value = r to 0
+    }
+
+    fun previous() { period.value = period.value.let { (r, o) -> r to o + 1 } }
+    fun next() { period.value = period.value.let { (r, o) -> r to (o - 1).coerceAtLeast(0) } }
 
     /** Applies [change] to the current profile and saves it; the watch picks it up over BlobDB. */
     fun edit(change: (HealthProfile) -> HealthProfile) {
