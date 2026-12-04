@@ -26,11 +26,12 @@ class AndroidVoiceStatus(
     }
 
     /**
-     * Restore after a reboot/update. Android only allows a microphone service to start from the
-     * background for companion apps; anywhere else this throws and the user re-enables by hand.
+     * Restarts dictation after a reboot, update or process death. Android refuses a microphone
+     * service started from the background (even for companion apps), so call this only while
+     * Gravel is in the foreground.
      */
     override fun restoreIfWanted(): Boolean {
-        if (!preferences.dictationWanted || !isPermissionGranted) return false
+        if (!preferences.dictationWanted || !isPermissionGranted || VoiceService.active.value) return false
         return try {
             startService()
             true

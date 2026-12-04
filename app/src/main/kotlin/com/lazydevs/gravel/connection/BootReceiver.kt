@@ -28,10 +28,6 @@ class BootReceiver : BroadcastReceiver() {
                 if (graph.connection.hasKnownWatch(DB_LOAD_TIMEOUT)) {
                     Log.i(TAG, "${intent.action}: known watch found, starting connection service")
                     GravelConnectionService.start(appContext)
-                    // Allowed from the background only once the watch is a companion device.
-                    if (graph.companionLink.isLinked) {
-                        Log.i(TAG, "dictation restored: ${graph.voiceStatus.restoreIfWanted()}")
-                    }
                 } else {
                     Log.i(TAG, "${intent.action}: no known watch, not starting")
                 }

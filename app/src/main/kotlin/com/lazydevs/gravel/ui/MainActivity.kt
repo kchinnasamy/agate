@@ -43,6 +43,13 @@ class MainActivity : ComponentActivity() {
         permissionLauncher.launch(requiredPermissions())
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Android only lets the microphone service start while Gravel is visible; the connection
+        // notification asks the user to open Gravel when dictation is off.
+        appGraph.voiceStatus.restoreIfWanted()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.openedFile()?.let { openedFile = it }

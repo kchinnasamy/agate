@@ -5,7 +5,6 @@ import android.companion.CompanionDeviceService
 import android.os.Build
 import android.util.Log
 import androidx.annotation.RequiresApi
-import com.lazydevs.gravel.appGraph
 import com.lazydevs.gravel.connection.GravelConnectionService
 
 /**
@@ -39,9 +38,7 @@ class GravelCompanionService : CompanionDeviceService() {
     }
 
     private fun restore() {
-        val graph = appGraph
         GravelConnectionService.start(this)
-        Log.i(TAG, "dictation restored on presence: ${graph.voiceStatus.restoreIfWanted()}")
     }
 
     private companion object {
