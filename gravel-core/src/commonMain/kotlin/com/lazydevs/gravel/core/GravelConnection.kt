@@ -14,6 +14,7 @@ import io.rebble.libpebblecommon.connection.FirmwareUpdateCheckResult
 import io.rebble.libpebblecommon.connection.LibPebble
 import io.rebble.libpebblecommon.connection.LibPebble3
 import io.rebble.libpebblecommon.connection.TokenProvider
+import io.rebble.libpebblecommon.connection.UserFacingError
 import io.rebble.libpebblecommon.connection.WebServices
 import io.rebble.libpebblecommon.connection.bt.BluetoothState
 import io.rebble.libpebblecommon.js.HttpInterceptor
@@ -123,6 +124,19 @@ class GravelConnection(val lib: LibPebble) : WatchRepository {
             .stateIn(scope, SharingStarted.Eagerly, lib.bluetoothEnabled.value == BluetoothState.Enabled)
 
     override fun connect(id: String) = withDevice(id) { it.connect() }
+    override fun rename(id: String, nickname: String?) = withDevice(id) { (it as? KnownPebbleDevice)?.setNickname(nickname?.trim()?.takeIf { n -> n.isNotEmpty() }) }
+
+    override suspend fun screenshot(id: String): Screenshot? {
+        val device = lib.watches.first().firstOrNull { it.identifier.asString == id } as? ConnectedPebbleDevice ?: return null
+        val bitmap = device.takeScreenshot() ?: return null
+        return Screenshot(bitmap.width, bitmap.height, bitmap.pixels)
+    }
+
+    override val otherCompanionApps: Flow<List<String>> = lib.otherPebbleCompanionAppsInstalled().map { apps -> apps.map { it.name } }
+
+    override val errors: Flow<UserError> = lib.userFacingErrors.map {
+        UserError(it.message, (it as? UserFacingError.MissingCompanionApp)?.downloadUrl)
+    }
     override fun disconnect(id: String) = withDevice(id) { (it as? ActiveDevice)?.disconnect() }
     override fun forget(id: String) = withDevice(id) { (it as? KnownPebbleDevice)?.forget() }
 
@@ -210,6 +224,8 @@ internal fun PebbleDevice.toInfo(): WatchSummary = WatchSummary(
     failure = connectionFailureInfo?.let { "${it.reason} (${it.times}x)" },
     battery = (this as? ConnectedPebbleDevice)?.batteryLevel,
     pairingLost = connectionFailureInfo?.reason in PAIRING_FAILURES,
+    failures = if (this is ActiveDevice) 0 else connectionFailureInfo?.times ?: 0,
+    nickname = nickname,
 )
 
 /** Failures that mean the bond is gone on one side; retrying cannot fix them. */

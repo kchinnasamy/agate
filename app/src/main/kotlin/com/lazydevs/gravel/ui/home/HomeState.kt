@@ -15,6 +15,10 @@ data class HomeState(
     val bluetoothGranted: Boolean = true,
     /** e.g. "21°C · Berkeley" once a forecast has been pushed. */
     val weatherSummary: String? = null,
+    /** Other installed apps that would compete for the watch connection. */
+    val otherCompanions: List<String> = emptyList(),
+    /** A newer PebbleOS the Firmware screen can install, e.g. "v4.47.3". */
+    val firmwareAvailable: String? = null,
 )
 
 sealed interface WatchStatus {

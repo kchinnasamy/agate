@@ -21,6 +21,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.Composable
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.lazydevs.gravel.ui.watches.ScreenshotSaver
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
@@ -129,7 +141,19 @@ class MainActivity : ComponentActivity() {
         pendingPbw = intent?.pbwUri()
         setContent {
             GravelTheme {
-                GravelNavHost(appGraph, pendingPbw = pendingPbw, onPbwConsumed = { pendingPbw = null })
+                val errors = remember { SnackbarHostState() }
+                val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+                val getLabel = stringResource(R.string.action_get)
+                LaunchedEffect(Unit) {
+                    appGraph.connection.errors.collect { e ->
+                        val result = errors.showSnackbar(e.message, actionLabel = e.downloadUrl?.let { getLabel }, duration = SnackbarDuration.Long)
+                        if (result == SnackbarResult.ActionPerformed) e.downloadUrl?.let { runCatching { uriHandler.openUri(it) } }
+                    }
+                }
+                Box(Modifier.fillMaxSize()) {
+                    GravelNavHost(appGraph, pendingPbw = pendingPbw, onPbwConsumed = { pendingPbw = null })
+                    SnackbarHost(errors, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp))
+                }
             }
         }
         permissionLauncher.launch(requiredPermissions())
@@ -381,7 +405,7 @@ private fun HomeEntry(
                 HomeViewModel(
                     graph.connection, graph.notificationsStatus, graph.calendarAccess,
                     graph.voiceStatus, graph.companionLink, graph.callAccess,
-                    graph.weatherAccess, graph.weatherRepository, graph.bluetoothAccess,
+                    graph.weatherAccess, graph.weatherRepository, graph.bluetoothAccess, graph.firmwareRepository,
                 )
             }
         },
@@ -573,8 +597,9 @@ private fun ConfigEntry(graph: AppGraph, route: ConfigRoute, onBack: () -> Unit)
 
 @Composable
 private fun WatchesEntry(graph: AppGraph, onBack: () -> Unit, onSettings: () -> Unit, onFirmware: () -> Unit) {
+    val context = LocalContext.current
     val viewModel: WatchesViewModel = viewModel(
-        factory = viewModelFactory { initializer { WatchesViewModel(graph.connection) } },
+        factory = viewModelFactory { initializer { WatchesViewModel(graph.connection, ScreenshotSaver(context.applicationContext)::save) } },
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
     WatchesScreen(
@@ -585,6 +610,9 @@ private fun WatchesEntry(graph: AppGraph, onBack: () -> Unit, onSettings: () -> 
         onDisconnect = viewModel::disconnect,
         onForget = viewModel::forget,
         onPair = viewModel::connect,
+        onRename = viewModel::rename,
+        onScreenshot = viewModel::screenshot,
+        messages = viewModel.messages,
         onSettings = onSettings,
         onFirmware = onFirmware,
     )
@@ -593,7 +621,7 @@ private fun WatchesEntry(graph: AppGraph, onBack: () -> Unit, onSettings: () -> 
 @Composable
 private fun WatchSettingsEntry(graph: AppGraph, onBack: () -> Unit, onOpenVibePatterns: () -> Unit, onOpenLanguage: () -> Unit) {
     val viewModel: WatchSettingsViewModel = viewModel(
-        factory = viewModelFactory { initializer { WatchSettingsViewModel(graph.watchSettingsRepository) } },
+        factory = viewModelFactory { initializer { WatchSettingsViewModel(graph.watchSettingsRepository, graph.alertPrefs) } },
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
     WatchSettingsScreen(
@@ -603,6 +631,7 @@ private fun WatchSettingsEntry(graph: AppGraph, onBack: () -> Unit, onOpenVibePa
         onOpenVibePatterns = onOpenVibePatterns,
         onOpenLanguage = onOpenLanguage,
         onShortcut = viewModel::setShortcut, onSchedule = viewModel::setSchedule, onReset = viewModel::resetToDefaults,
+        onNotifyFullCharge = viewModel::setNotifyFullCharge,
     )
 }
 

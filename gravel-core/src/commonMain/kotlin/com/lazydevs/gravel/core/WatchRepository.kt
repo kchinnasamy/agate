@@ -15,7 +15,16 @@ data class WatchSummary(
     val battery: Int? = null,
     /** The last attempt failed at pairing: the watch no longer trusts this phone. Forget and pair again. */
     val pairingLost: Boolean = false,
+    /** Consecutive failed connection attempts; 0 once connected. */
+    val failures: Int = 0,
+    val nickname: String? = null,
 )
+
+/** A watch screen capture, ARGB pixels row by row. */
+class Screenshot(val width: Int, val height: Int, val pixels: IntArray)
+
+/** Something libpebble3 wants the user to see, e.g. a failed install; [downloadUrl] for a missing companion app. */
+data class UserError(val message: String, val downloadUrl: String? = null)
 
 enum class WatchLink { Connected, Connecting, Disconnected }
 
@@ -35,4 +44,12 @@ interface WatchRepository {
     fun connect(id: String)
     fun disconnect(id: String)
     fun forget(id: String)
+
+    /** A name of the user's choosing; null restores the watch's own. */
+    fun rename(id: String, nickname: String?)
+    /** Null unless the watch is connected and answered. */
+    suspend fun screenshot(id: String): Screenshot?
+    /** Other installed apps that would fight Gravel for the Bluetooth connection, by name. */
+    val otherCompanionApps: Flow<List<String>>
+    val errors: Flow<UserError>
 }

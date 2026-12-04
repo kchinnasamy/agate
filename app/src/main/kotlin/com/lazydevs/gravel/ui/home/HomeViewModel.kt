@@ -4,6 +4,10 @@ import android.content.IntentSender
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lazydevs.gravel.calendar.CalendarAccess
+import com.lazydevs.gravel.firmware.FirmwareRepository
+import com.lazydevs.gravel.firmware.FirmwareState
+import com.lazydevs.gravel.firmware.UpdateCheck
+import kotlinx.coroutines.flow.flowOf
 import com.lazydevs.gravel.weather.WeatherAccess
 import com.lazydevs.gravel.weather.WeatherRepository
 import com.lazydevs.gravel.calls.CallAccess
@@ -34,6 +38,7 @@ class HomeViewModel(
     private val weather: WeatherAccess,
     private val weatherRepository: WeatherRepository,
     private val bluetooth: BluetoothAccess,
+    private val firmware: FirmwareRepository? = null,
 ) : ViewModel() {
 
     /** System consent dialogs the UI must launch (Companion Device Manager). */
@@ -61,7 +66,11 @@ class HomeViewModel(
         )
     }
 
-    val state: StateFlow<HomeState> = combine(base, weatherGranted, weatherBackgroundGranted, bluetoothGranted, weatherRepository.state) { home, wx, wxBg, bt, weather ->
+    private val extras = combine(watches.otherCompanionApps, firmware?.state ?: flowOf(FirmwareState())) { others, fw ->
+        others to (fw.update as? UpdateCheck.Available)?.version
+    }
+
+    private val main = combine(base, weatherGranted, weatherBackgroundGranted, bluetoothGranted, weatherRepository.state) { home, wx, wxBg, bt, weather ->
         home.copy(
             // libpebble3 keeps trying without the grant; the hero should not promise a connection.
             watch = if (!bt && home.watch is WatchStatus.Connecting) WatchStatus.Paired(home.pairedCount) else home.watch,
@@ -72,6 +81,10 @@ class HomeViewModel(
                 listOfNotNull("$t°${if (weather.fahrenheit) "F" else "C"}", weather.locationName).joinToString(" · ")
             },
         )
+    }
+
+    val state: StateFlow<HomeState> = combine(main, extras) { home, (others, fw) ->
+        home.copy(otherCompanions = others, firmwareAvailable = fw)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeState())
 
     /** Grants are changed outside the app (Settings / system dialog); re-read on every resume. */

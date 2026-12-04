@@ -206,6 +206,17 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `other companion apps and an available firmware show on home`() = runTest(main.dispatcher) {
+        val firmware = com.lazydevs.gravel.testing.FakeFirmwareRepository()
+        val vm = HomeViewModel(watches, notifications, calendar, voice, companion, calls, weather, weatherRepo, bluetooth, firmware)
+        vm.state.launchIn(backgroundScope)
+        watches.otherApps.value = listOf("Core Devices")
+        firmware.stateFlow.value = com.lazydevs.gravel.firmware.FirmwareState(watchName = "Pebble", version = "v4.46.0", update = com.lazydevs.gravel.firmware.UpdateCheck.Available("v4.47.3", ""))
+        assertEquals(listOf("Core Devices"), vm.state.value.otherCompanions)
+        assertEquals("v4.47.3", vm.state.value.firmwareAvailable)
+    }
+
+    @Test
     fun `weather summary and grant surface on home`() = runTest(main.dispatcher) {
         weather.granted = true
         val vm = vm()

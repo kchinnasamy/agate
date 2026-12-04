@@ -174,6 +174,29 @@ private fun WatchTab(
             }
         }
         item { WatchHero(state.watch, state.bluetoothGranted, onPair) }
+        if (state.otherCompanions.isNotEmpty()) {
+            item {
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text(stringResource(R.string.home_other_companions_title), style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            stringResource(R.string.home_other_companions_body, state.otherCompanions.joinToString()),
+                            style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
+                }
+            }
+        }
+        state.firmwareAvailable?.let { version ->
+            item {
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
+                    NavRow(
+                        stringResource(R.string.home_firmware_available, version), onFirmware, icon = Icons.Outlined.SystemUpdate,
+                        supporting = stringResource(R.string.home_firmware_available_hint),
+                    )
+                }
+            }
+        }
         if (state.watch !is WatchStatus.None) {
             item {
                 Card(Modifier.fillMaxWidth()) {

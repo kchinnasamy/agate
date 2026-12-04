@@ -30,6 +30,13 @@ class FakeWatchRepository : WatchRepository {
     override fun connect(id: String) { calls += "connect:$id" }
     override fun disconnect(id: String) { calls += "disconnect:$id" }
     override fun forget(id: String) { calls += "forget:$id" }
+    override fun rename(id: String, nickname: String?) { calls += "rename:$id:$nickname" }
+    var screenshotResult: com.lazydevs.gravel.core.Screenshot? = null
+    override suspend fun screenshot(id: String): com.lazydevs.gravel.core.Screenshot? { calls += "screenshot:$id"; return screenshotResult }
+    val otherApps = MutableStateFlow<List<String>>(emptyList())
+    override val otherCompanionApps: Flow<List<String>> = otherApps
+    val errorFlow = kotlinx.coroutines.flow.MutableSharedFlow<com.lazydevs.gravel.core.UserError>()
+    override val errors: Flow<com.lazydevs.gravel.core.UserError> = errorFlow
 }
 
 class FakeNotificationsStatus(var granted: Boolean = false) : NotificationsStatus {

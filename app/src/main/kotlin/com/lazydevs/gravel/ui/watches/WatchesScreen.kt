@@ -45,6 +45,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import android.content.Intent
+import android.provider.Settings
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import com.lazydevs.gravel.R
 import com.lazydevs.gravel.core.WatchLink
 import com.lazydevs.gravel.core.WatchSummary
@@ -67,7 +78,23 @@ fun WatchesScreen(
     onPair: (id: String) -> Unit,
     onSettings: () -> Unit = {},
     onFirmware: () -> Unit = {},
+    onRename: (id: String, nickname: String?) -> Unit = { _, _ -> },
+    onScreenshot: (id: String) -> Unit = {},
+    messages: Flow<WatchesMessage> = emptyFlow(),
 ) {
+    val snackbar = remember { SnackbarHostState() }
+    val savedText = stringResource(R.string.watches_screenshot_saved)
+    val failedText = stringResource(R.string.watches_screenshot_failed)
+    LaunchedEffect(messages) {
+        messages.collect { m ->
+            snackbar.showSnackbar(when (m) { is WatchesMessage.ScreenshotSaved -> String.format(savedText, m.path); WatchesMessage.ScreenshotFailed -> failedText })
+        }
+    }
+    var renameTarget by rememberSaveable { mutableStateOf<String?>(null) }
+    state.known.firstOrNull { it.id == renameTarget }?.let { row ->
+        RenameDialog(row, onSave = { onRename(row.id, it); renameTarget = null }) { renameTarget = null }
+    }
+    val context = LocalContext.current
     var forgetTarget by rememberSaveable { mutableStateOf<String?>(null) }
     val forgetRow = state.known.firstOrNull { it.id == forgetTarget }
     if (forgetRow != null) {
@@ -81,12 +108,27 @@ fun WatchesScreen(
             dismissButton = { TextButton(onClick = { forgetTarget = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
-    Scaffold(topBar = { GravelTopBar(stringResource(R.string.watches_title), onBack) }) { padding ->
+    Scaffold(topBar = { GravelTopBar(stringResource(R.string.watches_title), onBack) }, snackbarHost = { SnackbarHost(snackbar) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = ScreenPadding) {
             if (!state.bluetoothOn) {
                 item {
                     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
                         SettingRow(headline = stringResource(R.string.watches_bluetooth_off), icon = Icons.Outlined.BluetoothDisabled)
+                    }
+                }
+            }
+            val struggling = state.known.firstOrNull { it.failures >= 3 && !it.pairingLost && it.link != WatchLink.Connected }
+            if (struggling != null) {
+                item {
+                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text(stringResource(R.string.watches_trouble_title, struggling.name), style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.watches_trouble_body), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+                            FilledTonalButton(
+                                onClick = { runCatching { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
+                                modifier = Modifier.padding(top = 8.dp),
+                            ) { Text(stringResource(R.string.watches_open_bluetooth_settings)) }
+                        }
                     }
                 }
             }
@@ -97,7 +139,7 @@ fun WatchesScreen(
                         if (state.known.isEmpty()) Hint(stringResource(R.string.watches_none_paired))
                         state.known.forEachIndexed { i, w ->
                             if (i > 0) HorizontalDivider()
-                            KnownWatchRow(w, onConnect, onDisconnect, onForget = { forgetTarget = w.id })
+                            KnownWatchRow(w, onConnect, onDisconnect, onForget = { forgetTarget = w.id }, onRename = { renameTarget = w.id }, onScreenshot = { onScreenshot(w.id) })
                             if (w.link == WatchLink.Connected) {
                                 NavRow(stringResource(R.string.action_watch_settings), onSettings, icon = Icons.Outlined.Tune)
                                 NavRow(
@@ -153,7 +195,7 @@ fun WatchesScreen(
 }
 
 @Composable
-private fun KnownWatchRow(w: WatchSummary, onConnect: (String) -> Unit, onDisconnect: (String) -> Unit, onForget: () -> Unit) {
+private fun KnownWatchRow(w: WatchSummary, onConnect: (String) -> Unit, onDisconnect: (String) -> Unit, onForget: () -> Unit, onRename: () -> Unit = {}, onScreenshot: () -> Unit = {}) {
     var menu by remember { mutableStateOf(false) }
     val pairingLost = w.link == WatchLink.Disconnected && w.pairingLost
     Column {
@@ -188,6 +230,18 @@ private fun KnownWatchRow(w: WatchSummary, onConnect: (String) -> Unit, onDiscon
                         )
                     }
                     DropdownMenuItem(
+                        text = { Text(stringResource(R.string.action_rename)) },
+                        leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
+                        onClick = { menu = false; onRename() },
+                    )
+                    if (w.link == WatchLink.Connected) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_screenshot)) },
+                            leadingIcon = { Icon(Icons.Outlined.PhotoCamera, contentDescription = null) },
+                            onClick = { menu = false; onScreenshot() },
+                        )
+                    }
+                    DropdownMenuItem(
                         text = { Text(stringResource(R.string.action_forget)) },
                         leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
                         onClick = { menu = false; onForget() },
@@ -214,5 +268,24 @@ private fun WatchesScreenPreview() = GravelTheme {
             nearby = listOf(WatchSummary("b", "Pebble 1234", paired = false, link = WatchLink.Disconnected)),
         ),
         onBack = {}, onToggleScan = {}, onConnect = {}, onDisconnect = {}, onForget = {}, onPair = {},
+    )
+}
+
+
+@Composable
+private fun RenameDialog(row: WatchSummary, onSave: (String?) -> Unit, onDismiss: () -> Unit) {
+    var text by rememberSaveable { mutableStateOf(row.nickname.orEmpty()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.watches_rename_title)) },
+        text = {
+            OutlinedTextField(
+                value = text, onValueChange = { text = it }, singleLine = true,
+                label = { Text(stringResource(R.string.watches_rename_hint, row.name)) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        confirmButton = { TextButton(onClick = { onSave(text.trim().ifEmpty { null }) }) { Text(stringResource(R.string.action_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }

@@ -94,6 +94,7 @@ fun WatchSettingsScreen(
     onShortcut: (String, String?) -> Unit = { _, _ -> },
     onSchedule: (String, Int, Int, Int, Int) -> Unit = { _, _, _, _, _ -> },
     onReset: () -> Unit = {},
+    onNotifyFullCharge: (Boolean) -> Unit = {},
 ) {
     var dialogFor by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmReset by rememberSaveable { mutableStateOf(false) }
@@ -123,6 +124,14 @@ fun WatchSettingsScreen(
     val grouped = state.prefs.groupBy { groupFor(it.id) }
     Scaffold(topBar = { GravelTopBar(stringResource(R.string.watch_settings_title), onBack) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
+            item { SectionHeader(stringResource(R.string.ws_group_phone)) }
+            item {
+                SwitchRow(
+                    headline = stringResource(R.string.alert_full_charge),
+                    supporting = stringResource(R.string.alert_full_charge_hint),
+                    checked = state.notifyFullCharge, onCheckedChange = onNotifyFullCharge,
+                )
+            }
             item { SectionHeader(stringResource(R.string.watch_settings_vibration)) }
             item {
                 SettingRow(

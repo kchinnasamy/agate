@@ -2,7 +2,9 @@ package com.lazydevs.gravel.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lazydevs.gravel.settings.AlertPrefs
 import com.lazydevs.gravel.settings.PrefRow
+import kotlinx.coroutines.flow.flowOf
 import com.lazydevs.gravel.settings.VibeOverrides
 import com.lazydevs.gravel.settings.WatchSettingsRepository
 import kotlinx.coroutines.flow.SharingStarted
@@ -15,13 +17,21 @@ data class WatchSettingsState(
     val loading: Boolean = true,
     val prefs: List<PrefRow> = emptyList(),
     val vibes: VibeOverrides = VibeOverrides(emptyList(), null, null),
+    val notifyFullCharge: Boolean = true,
 )
 
-class WatchSettingsViewModel(private val repository: WatchSettingsRepository) : ViewModel() {
+class WatchSettingsViewModel(
+    private val repository: WatchSettingsRepository,
+    private val alerts: AlertPrefs? = null,
+) : ViewModel() {
 
-    val state: StateFlow<WatchSettingsState> = combine(repository.prefs, repository.vibes) { prefs, vibes ->
-        WatchSettingsState(loading = false, prefs = prefs, vibes = vibes)
+    val state: StateFlow<WatchSettingsState> = combine(
+        repository.prefs, repository.vibes, alerts?.notifyFullCharge ?: flowOf(true),
+    ) { prefs, vibes, fullCharge ->
+        WatchSettingsState(loading = false, prefs = prefs, vibes = vibes, notifyFullCharge = fullCharge)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WatchSettingsState())
+
+    fun setNotifyFullCharge(enabled: Boolean) { alerts?.setNotifyFullCharge(enabled) }
 
     fun setToggle(id: String, value: Boolean) = repository.setToggle(id, value)
     fun setChoice(id: String, code: Int) = repository.setChoice(id, code)

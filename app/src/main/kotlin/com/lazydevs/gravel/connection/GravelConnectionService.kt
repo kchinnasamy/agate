@@ -15,6 +15,7 @@ import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import com.lazydevs.gravel.R
 import com.lazydevs.gravel.appGraph
+import com.lazydevs.gravel.di.AppGraph
 import com.lazydevs.gravel.ui.MainActivity
 import com.lazydevs.gravel.core.WatchLink
 import com.lazydevs.gravel.core.WatchSummary
@@ -56,6 +57,7 @@ class GravelConnectionService : LifecycleService() {
             graph.weatherRepository.start(lifecycleScope)
             graph.healthRepository.start(lifecycleScope)
             graph.notificationSettings.startMuteExpiry(lifecycleScope)
+            watchFullCharge(graph)
             lifecycleScope.launch {
                 combine(conn.watches, graph.voiceStatus.isActive) { watches, voiceActive ->
                     connectionNotificationText(watches, dictationWanted = graph.voiceStatus.isWanted, dictationActive = voiceActive)
@@ -67,6 +69,33 @@ class GravelConnectionService : LifecycleService() {
     }
 
     /** False when the system refuses the foreground start (permission revoked meanwhile). */
+    /** One "fully charged" notification per charge, per connected watch, when the user wants it. */
+    private fun watchFullCharge(graph: AppGraph) {
+        val notifier = BatteryChargedNotifier { name -> postFullCharge(name) }
+        lifecycleScope.launch {
+            graph.connection.watches.collect { list ->
+                list.filter { it.paired }.forEach { w ->
+                    if (w.link == WatchLink.Connected) notifier.onBatteryLevel(w.id, w.name, w.battery) else notifier.forget(w.id)
+                }
+            }
+        }
+    }
+
+    private fun postFullCharge(watchName: String) {
+        if (!appGraph.alertPrefs.isNotifyFullCharge()) return
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            nm.createNotificationChannel(NotificationChannel(ALERTS_CHANNEL_ID, getString(R.string.notification_channel_alerts), NotificationManager.IMPORTANCE_DEFAULT))
+        }
+        val notif = NotificationCompat.Builder(this, ALERTS_CHANNEL_ID)
+            .setContentTitle(getString(R.string.notification_full_charge_title, watchName))
+            .setContentText(getString(R.string.notification_full_charge_text))
+            .setSmallIcon(R.drawable.ic_notification)
+            .setAutoCancel(true)
+            .build()
+        nm.notify(FULL_CHARGE_NOTIF_ID, notif)
+    }
+
     private fun startForegroundNotification(text: String): Boolean {
         val notif = buildNotification(text)
         return try {
@@ -120,7 +149,9 @@ class GravelConnectionService : LifecycleService() {
 
     companion object {
         private const val CHANNEL_ID = "gravel_connection"
+        private const val ALERTS_CHANNEL_ID = "gravel_alerts"
         private const val NOTIF_ID = 1
+        private const val FULL_CHARGE_NOTIF_ID = 2
 
         /** Bluetooth permission is what the connectedDevice service type is granted on. */
         fun hasBluetoothPermission(context: Context): Boolean =

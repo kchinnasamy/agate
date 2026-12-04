@@ -10,6 +10,8 @@ import com.lazydevs.gravel.calendar.CalendarRepository
 import com.lazydevs.gravel.calendar.LibPebbleCalendarRepository
 import com.lazydevs.gravel.calls.AndroidCallAccess
 import com.lazydevs.gravel.calls.CallAccess
+import com.lazydevs.gravel.settings.PrefsAlertPrefs
+import com.lazydevs.gravel.settings.AlertPrefs
 import com.lazydevs.gravel.notifications.PrefsTempMuteStore
 import com.lazydevs.gravel.weather.OpenWeatherMapInterceptor
 import com.lazydevs.gravel.weather.Nominatim
@@ -97,6 +99,7 @@ class AppGraph(context: Context) {
     val notificationsStatus: NotificationsStatus = AndroidNotificationsStatus(appContext)
     val callAccess: CallAccess = AndroidCallAccess(appContext, connection.lib)
     val bluetoothAccess: BluetoothAccess = AndroidBluetoothAccess(appContext)
+    val alertPrefs: AlertPrefs by lazy { PrefsAlertPrefs(appContext) }
     val calendarAccess: CalendarAccess = AndroidCalendarAccess(appContext, connection.lib)
 
     /** libpebble3's facade, narrowed to the capability each consumer needs (as microPebble binds them). */
