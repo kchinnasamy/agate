@@ -49,9 +49,9 @@ class LanguageViewModelTest {
         val repo = FakeLanguageRepository()
         val vm = LanguageViewModel(repo)
         vm.state.launchIn(backgroundScope)
-        vm.install(File("x.pbw"), "unreadable", "not a pack")
+        vm.install(kotlinx.io.files.Path("x.pbw"), "unreadable", "not a pack")
         assertEquals("not a pack", vm.state.value.message)
-        vm.install(File("de.pbl"), "unreadable", "not a pack")
+        vm.install(kotlinx.io.files.Path("de.pbl"), "unreadable", "not a pack")
         assertEquals(listOf("install:de.pbl"), repo.calls)
     }
 }

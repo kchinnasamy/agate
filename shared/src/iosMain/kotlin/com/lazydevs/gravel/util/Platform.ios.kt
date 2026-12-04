@@ -14,5 +14,5 @@ actual fun localizedDecimal(value: Double, places: Int): String {
     f.numberStyle = NSNumberFormatterDecimalStyle
     f.minimumFractionDigits = places.toULong()
     f.maximumFractionDigits = places.toULong()
-    return f.stringFromNumber(NSNumber(value)) ?: decimal(value, places)
+    return f.stringFromNumber(NSNumber(double = value)) ?: decimal(value, places)
 }

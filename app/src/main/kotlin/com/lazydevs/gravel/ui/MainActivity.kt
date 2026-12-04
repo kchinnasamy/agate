@@ -819,7 +819,7 @@ private fun LanguageEntry(graph: AppGraph, onBack: () -> Unit) {
     val failed = context.getString(R.string.language_change_failed)
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri ?: return@rememberLauncherForActivityResult
-        scope.launch { viewModel.install(graph.pbwFiles.copyToCache(uri), unreadable, notPbl) }
+        scope.launch { viewModel.install(graph.pbwFiles.copyToCache(uri)?.let { kotlinx.io.files.Path(it.absolutePath) }, unreadable, notPbl) }
     }
     val ui by viewModel.state.collectAsStateWithLifecycle()
     LanguageScreen(

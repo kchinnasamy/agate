@@ -13,6 +13,8 @@ kotlin {
         namespace = "com.lazydevs.gravel.shared"
         compileSdk = libs.versions.compileSdk.get().toInt()
         minSdk = libs.versions.minSdk.get().toInt()
+        // Packages composeResources (strings) into the APK; off by default for KMP Android libraries.
+        androidResources { enable = true }
     }
 
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
@@ -30,6 +32,7 @@ kotlin {
                 optIn("kotlin.time.ExperimentalTime")
                 optIn("kotlinx.coroutines.ExperimentalCoroutinesApi")
                 optIn("kotlinx.coroutines.FlowPreview")
+                optIn("androidx.compose.material3.ExperimentalMaterial3Api")
             }
         }
         commonMain.dependencies {
@@ -45,6 +48,7 @@ kotlin {
             implementation(libs.cmp.material3)
             implementation(libs.cmp.material.icons.extended)
             implementation(libs.cmp.components.resources)
+            implementation(libs.cmp.ui.tooling.preview)
             implementation(libs.kmp.lifecycle.viewmodel.compose)
             implementation(libs.kmp.lifecycle.runtime.compose)
             implementation(libs.androidx.navigation3.runtime)
@@ -52,6 +56,8 @@ kotlin {
             implementation(libs.koin.core)
             implementation(libs.ktor.client.core)
             implementation(libs.kermit)
+            implementation(libs.coil.compose)
+            implementation(libs.coil.network.ktor3)
         }
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)
@@ -60,4 +66,10 @@ kotlin {
             implementation(libs.ktor.client.darwin)
         }
     }
+}
+
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "com.lazydevs.gravel.res"
+    generateResClass = always
 }
