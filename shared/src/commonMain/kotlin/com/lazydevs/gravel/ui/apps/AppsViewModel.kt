@@ -1,5 +1,7 @@
 package com.lazydevs.gravel.ui.apps
 
+import org.jetbrains.compose.resources.getString
+import com.lazydevs.gravel.res.*
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lazydevs.gravel.apps.AppVersions
@@ -23,12 +25,23 @@ class AppsViewModel(
 
     /** Host-provided texts so this stays free of Android resources (and testable). */
     data class Strings(
-        val installed: (String) -> String,
-        val installFailed: (String) -> String,
-        val removed: (String) -> String,
-        val removeFailed: (String) -> String,
-        val unreadable: () -> String,
-    )
+        val installed: suspend (String) -> String,
+        val installFailed: suspend (String) -> String,
+        val removed: suspend (String) -> String,
+        val removeFailed: suspend (String) -> String,
+        val unreadable: suspend () -> String,
+    ) {
+        companion object {
+            /** The app's own translated messages. */
+            val Default = Strings(
+                installed = { getString(Res.string.apps_installed, it) },
+                installFailed = { getString(Res.string.apps_install_failed, it) },
+                removed = { getString(Res.string.apps_removed, it) },
+                removeFailed = { getString(Res.string.apps_remove_failed, it) },
+                unreadable = { getString(Res.string.apps_unreadable) },
+            )
+        }
+    }
 
     private val installing = MutableStateFlow<String?>(null)
     private val message = MutableStateFlow<String?>(null)
