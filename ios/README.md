@@ -24,9 +24,9 @@ background relaunch through Bluetooth state restoration.
 
 ## TestFlight
 
-Needs a paid Apple Developer Program membership, and Xcode 26 or later: App Store Connect refuses
-builds made with an older SDK (from April 2027, Xcode 27). With several Xcodes installed, run the
-command-line steps with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
+Needs a paid Apple Developer Program membership, and Xcode 27 or later (from April 2027 App Store
+Connect refuses builds made with an older SDK). Xcode 27 needs macOS 26.6 or later, and downloads
+the iOS platform separately: `xcodebuild -downloadPlatform iOS`.
 
 1. In App Store Connect, create the app with bundle ID `com.lazydevs.gravel.ios`.
 2. Raise `CURRENT_PROJECT_VERSION` in `project.yml` for every upload (and `MARKETING_VERSION` for
