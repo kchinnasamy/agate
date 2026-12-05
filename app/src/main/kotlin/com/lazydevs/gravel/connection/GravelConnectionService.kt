@@ -17,6 +17,7 @@ import com.lazydevs.gravel.R
 import com.lazydevs.gravel.appGraph
 import com.lazydevs.gravel.di.AppGraph
 import com.lazydevs.gravel.ui.MainActivity
+import com.lazydevs.gravel.voice.VoiceService
 import com.lazydevs.gravel.core.WatchLink
 import com.lazydevs.gravel.core.WatchSummary
 import kotlinx.coroutines.flow.combine
@@ -61,7 +62,7 @@ class GravelConnectionService : LifecycleService() {
             lifecycleScope.launch {
                 combine(conn.watches, graph.voiceStatus.isActive) { watches, voiceActive ->
                     connectionNotificationText(watches, dictationWanted = graph.voiceStatus.isWanted, dictationActive = voiceActive)
-                }.collect { updateNotification(it.render()) }
+                }.collect { updateNotification(it.render(), dictationAction = it is ConnectionNotice.DictationOff) }
             }
             Log.i("Gravel", "service started")
         }
@@ -111,12 +112,12 @@ class GravelConnectionService : LifecycleService() {
         }
     }
 
-    private fun updateNotification(text: String) {
+    private fun updateNotification(text: String, dictationAction: Boolean = false) {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.notify(NOTIF_ID, buildNotification(text))
+        nm.notify(NOTIF_ID, buildNotification(text, dictationAction))
     }
 
-    private fun buildNotification(text: String): android.app.Notification {
+    private fun buildNotification(text: String, dictationAction: Boolean = false): android.app.Notification {
         val tap = PendingIntent.getActivity(
             this, 0,
             Intent(this, MainActivity::class.java),
@@ -128,6 +129,13 @@ class GravelConnectionService : LifecycleService() {
             .setSmallIcon(R.drawable.ic_notification)
             .setOngoing(true)
             .setContentIntent(tap)
+            .apply {
+                // A tap on a notification action may start the microphone service from the background.
+                if (dictationAction) addAction(
+                    0, getString(R.string.notification_action_dictation_on),
+                    PendingIntent.getForegroundService(this@GravelConnectionService, 0, Intent(this@GravelConnectionService, VoiceService::class.java), PendingIntent.FLAG_IMMUTABLE),
+                )
+            }
             .build()
     }
 

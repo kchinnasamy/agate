@@ -180,7 +180,8 @@
     <string name="notification_starting">Starting…</string>
     <string name="notification_connected">Connected: %s</string>
     <string name="notification_searching">Searching for your watch…</string>
-    <string name="notification_dictation_off">Connected: %s. Dictation is off, open Gravel to turn it back on.</string>
+    <string name="notification_dictation_off">Connected: %s. Dictation is off.</string>
+    <string name="notification_action_dictation_on">Turn dictation on</string>
     <string name="action_more">More</string>
     <string name="action_export">Export</string>
     <string name="action_open_on_watch">Open on watch</string>
