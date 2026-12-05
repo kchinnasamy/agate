@@ -24,13 +24,21 @@ background relaunch through Bluetooth state restoration.
 
 ## TestFlight
 
-Needs a paid Apple Developer Program membership.
+Needs a paid Apple Developer Program membership, and Xcode 26 or later: App Store Connect refuses
+builds made with an older SDK (from April 2027, Xcode 27). With several Xcodes installed, run the
+command-line steps with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
 
 1. In App Store Connect, create the app with bundle ID `com.lazydevs.gravel.ios`.
 2. Raise `CURRENT_PROJECT_VERSION` in `project.yml` for every upload (and `MARKETING_VERSION` for
    a new release), then `xcodegen generate`.
 3. Choose the **Any iOS Device** destination, then Product › Archive, and in the Organizer:
-   Distribute App › TestFlight & App Store.
+   Distribute App › TestFlight & App Store. From the command line:
+   ```
+   xcodebuild -project Gravel.xcodeproj -scheme Gravel -configuration Release \
+     -destination 'generic/platform=iOS' -archivePath build/Gravel.xcarchive -allowProvisioningUpdates archive
+   xcodebuild -exportArchive -archivePath build/Gravel.xcarchive -exportOptionsPlist ExportOptions.plist \
+     -exportPath build/export -allowProvisioningUpdates
+   ```
 4. Internal testers (your team) can install as soon as processing finishes. External testers,
    through a public link, need a short beta review first.
 
