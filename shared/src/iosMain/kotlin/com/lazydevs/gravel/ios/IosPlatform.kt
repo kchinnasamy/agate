@@ -12,7 +12,7 @@ import platform.UIKit.UIApplicationOpenSettingsURLString
 
 /**
  * The iOS side of [GravelPlatform]. iOS asks for permissions when a feature is first used, so
- * a permission request asks for it then (or opens Settings once refused). File pickers, exports and log sharing come later.
+ * a permission request asks for it then (or opens Settings once refused). File pickers and exports come later.
  */
 class IosPlatform internal constructor(private val graph: IosGraph) : GravelPlatform {
     override val version: String =
@@ -45,5 +45,5 @@ class IosPlatform internal constructor(private val graph: IosGraph) : GravelPlat
     override fun openBluetoothSettings() = openAppSettings()
 
     override fun showMessage(text: String) = Unit
-    override suspend fun shareLogs() = Unit
+    override suspend fun shareLogs() = graph.logs.share()
 }

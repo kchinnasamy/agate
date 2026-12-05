@@ -58,6 +58,7 @@ kotlin {
             implementation(libs.koin.core)
             implementation(libs.ktor.client.core)
             implementation(libs.kermit)
+            implementation(libs.kotlinx.atomicfu)
             implementation(libs.coil.compose)
             implementation(libs.coil.network.ktor3)
         }

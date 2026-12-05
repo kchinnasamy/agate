@@ -7,6 +7,9 @@ import com.lazydevs.gravel.calendar.LibPebbleCalendarRepository
 import com.lazydevs.gravel.contacts.LibPebbleContactsRepository
 import com.lazydevs.gravel.core.GravelConnection
 import com.lazydevs.gravel.core.createGravelConnection
+import com.lazydevs.gravel.core.forGravelIos
+import com.lazydevs.gravel.logging.FileLogWriter
+import co.touchlab.kermit.Logger
 import com.lazydevs.gravel.firmware.LibPebbleFirmwareRepository
 import com.lazydevs.gravel.health.LibPebbleHealthRepository
 import com.lazydevs.gravel.language.LibPebbleLanguageRepository
@@ -41,12 +44,20 @@ import platform.Foundation.NSUserDefaults
 
 /** The iOS dependency graph: libpebble3-backed repositories plus the iOS stand-ins. */
 class IosGraph : GravelGraph {
-    override val connection: GravelConnection = createGravelConnection()
-    private val lib get() = connection.lib
-    private val defaults = NSUserDefaults.standardUserDefaults
     private val cacheDir: Path = Path(
         (NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, true).firstOrNull() as? String) ?: "/tmp",
     )
+    private val fileLogWriter = FileLogWriter(Path(cacheDir, "logs"))
+    internal val logs = IosLogs(fileLogWriter, Path(cacheDir, "logs", "export"))
+
+    init {
+        // Capture libpebble3's logs to a rolling file before it logs anything (for 'Share logs').
+        Logger.addLogWriter(fileLogWriter)
+    }
+
+    override val connection: GravelConnection = createGravelConnection()
+    private val lib get() = connection.lib
+    private val defaults = NSUserDefaults.standardUserDefaults
 
     override val notificationsStatus: NotificationsStatus = IosNotificationsStatus
     internal val location = IosLocation()
@@ -90,10 +101,11 @@ class IosGraph : GravelGraph {
 
     /** Starts the connection; call once at launch. */
     fun start() {
-        // Read the watch's own data channel, as Android does. libpebble3 defaults iOS to hosting the
-        // channel on the phone, which the watch fails to reopen after the app restarts.
+        // Installs from before these settings keep libpebble3's persisted config; bring it up to
+        // date. State restoration only takes effect from the next launch.
         val config = lib.config.value
-        if (!config.bleConfig.useReversedPpogV2) lib.updateConfig(config.copy(bleConfig = config.bleConfig.copy(useReversedPpogV2 = true)))
+        val ble = config.bleConfig.forGravelIos()
+        if (ble != config.bleConfig) lib.updateConfig(config.copy(bleConfig = ble))
         connection.init()
         weatherRepository.start(scope)
     }

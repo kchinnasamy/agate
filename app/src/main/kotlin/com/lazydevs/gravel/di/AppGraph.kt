@@ -140,6 +140,6 @@ class AppGraph(context: Context) : GravelGraph {
     override val healthRepository: HealthRepository by lazy { LibPebbleHealthRepository(libPebble, libPebble, connection) }
     override val contactsRepository: ContactsRepository by lazy { LibPebbleContactsRepository(libPebble, libPebble, granted = { appContext.checkSelfPermission(android.Manifest.permission.READ_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED }) }
 
-    val fileLogWriter: FileLogWriter = FileLogWriter(java.io.File(appContext.cacheDir, "logs"))
+    val fileLogWriter: FileLogWriter = FileLogWriter(kotlinx.io.files.Path(appContext.cacheDir.path, "logs"))
     val logExporter: LogExporter by lazy { LogExporter(appContext, fileLogWriter) }
 }

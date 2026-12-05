@@ -105,8 +105,8 @@ class AndroidPlatform(private val activity: Activity, private val graph: AppGrap
     }
 
     override suspend fun shareLogs() {
-        val zip = graph.logExporter.export()
-        activity.startActivity(graph.logExporter.shareIntent(zip))
+        val report = graph.logExporter.export()
+        activity.startActivity(graph.logExporter.shareIntent(report))
     }
 
     /**

@@ -40,7 +40,7 @@
     <string name="developer_listening">Listening on %s — use: pebble install --phone &lt;ip&gt;</string>
     <string name="developer_no_wifi">Listening, but the phone is not on Wi-Fi.</string>
     <string name="developer_logs">Logs</string>
-    <string name="developer_logs_description">Bundle Gravel\'s recent logs and device details into a zip to attach to a bug report. Notification contents are not included in full.</string>
+    <string name="developer_logs_description">Bundle Gravel\'s recent logs and device details into one text file to attach to a bug report. Notification contents are not included in full.</string>
     <string name="action_export_logs">Export logs</string>
     <string name="developer_exporting">Preparing…</string>
     <string name="action_watch_settings">Watch settings</string>

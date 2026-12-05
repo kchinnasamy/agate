@@ -98,9 +98,11 @@ class GravelConnection(val lib: LibPebble) : WatchRepository {
         firmwareUpdates: FirmwareUpdateSource? = null,
         /** Answer selected PebbleKit JS HTTP calls on the phone (e.g. dead weather APIs). */
         httpInterceptors: List<HttpInterceptor> = emptyList(),
+        /** Used on first launch only; libpebble3 persists its config after that. */
+        defaultConfig: LibPebbleConfig = LibPebbleConfig(),
     ) : this(
         LibPebble3.create(
-            defaultConfig = LibPebbleConfig(),
+            defaultConfig = defaultConfig,
             webServices = NoBackendWebServices(firmwareUpdates),
             appContext = appContext,
             tokenProvider = NoBackendTokenProvider(),
