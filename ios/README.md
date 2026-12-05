@@ -1,28 +1,37 @@
-# Gravel on iOS (demo)
+# Gravel on iOS
 
-A small SwiftUI app on `gravel-core`: scan, pair, connect, and show the watch. It exists to prove
-libpebble3 and Gravel's shared code on iOS, and as the starting point for an embeddable framework.
+The iOS app runs the same Compose Multiplatform UI as Android, from the `shared` module, inside a
+small SwiftUI host. The Xcode project is generated from `project.yml`:
 
 ```
 brew install xcodegen
 cd ios && xcodegen generate && open Gravel.xcodeproj
 ```
 
-The build runs `./gradlew :gravel-core:embedAndSignAppleFrameworkForXcode` first, so the Kotlin
-framework is always current.
+Each build first runs `./gradlew :shared:embedAndSignAppleFrameworkForXcode`, so the Kotlin
+framework is always current. Put your Apple team ID in `ios/Local.xcconfig` (not committed):
+`DEVELOPMENT_TEAM = ABCDE12345`.
 
 ## Running against a real watch without an iPhone
 
 On an Apple Silicon Mac, pick the **My Mac (Designed for iPad)** destination. The iOS binary runs
-natively with the Mac's Bluetooth. Xcode needs an Apple ID for signing (a free one is enough):
-Xcode › Settings › Accounts. Then put your team ID in `ios/Local.xcconfig` (not committed):
-`DEVELOPMENT_TEAM = ABCDE12345`, or pick the team under Signing & Capabilities.
+natively with the Mac's Bluetooth; a free Apple ID is enough to sign it. Only one host can hold
+the watch, so disconnect it from the phone first. If the watch stays on "Looking for your watch",
+remove it in the Mac's Bluetooth settings and pair again.
 
-Only one host can hold the watch, so disconnect it on the phone first.
+The simulator has no Bluetooth. Not covered off an iPhone: ANCS notifications, phone calls, and
+background relaunch through Bluetooth state restoration.
 
-## Without Bluetooth
+## TestFlight
 
-The simulator has no Bluetooth. Start the Pebble emulator (`pebble install --emulator basalt` or
-similar) and use **Connect to emulator** with its address.
+Needs a paid Apple Developer Program membership.
 
-Not covered off-device: ANCS notifications, phone calls, and iOS background restoration.
+1. In App Store Connect, create the app with bundle ID `com.lazydevs.gravel.ios`.
+2. Raise `CURRENT_PROJECT_VERSION` in `project.yml` for every upload (and `MARKETING_VERSION` for
+   a new release), then `xcodegen generate`.
+3. Choose the **Any iOS Device** destination, then Product › Archive, and in the Organizer:
+   Distribute App › TestFlight & App Store.
+4. Internal testers (your team) can install as soon as processing finishes. External testers,
+   through a public link, need a short beta review first.
+
+Testers can send logs from More › Developer & diagnostics › Export logs.

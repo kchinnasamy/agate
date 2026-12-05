@@ -5,6 +5,7 @@ data class HomeState(
     val watch: WatchStatus = WatchStatus.None,
     val pairedCount: Int = 0,
     val notificationsGranted: Boolean = false,
+    val canSendTestNotification: Boolean = true,
     val calendarGranted: Boolean = false,
     val dictationActive: Boolean = false,
     val dictationSupported: Boolean = true,

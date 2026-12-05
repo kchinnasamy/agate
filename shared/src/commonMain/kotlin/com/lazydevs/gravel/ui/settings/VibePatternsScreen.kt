@@ -59,14 +59,14 @@ class VibePatternsViewModel(private val repository: WatchSettingsRepository) : V
     fun delete(name: String) = repository.deleteVibePattern(name)
 }
 
-/** Bundled patterns for reference, custom ones editable; the phone can preview any of them. */
+/** Bundled patterns for reference, custom ones editable; the phone can preview any of them, unless [onPreview] is null. */
 @Composable
 fun VibePatternsScreen(
     patterns: List<VibePatternRow>,
     onBack: () -> Unit,
     onAdd: (name: String, timings: String) -> Boolean,
     onDelete: (String) -> Unit,
-    onPreview: (List<Long>) -> Unit,
+    onPreview: ((List<Long>) -> Unit)?,
 ) {
     var adding by remember { mutableStateOf(false) }
     if (adding) PatternDialog(onAdd = onAdd, onPreview = onPreview, onDismiss = { adding = false })
@@ -95,7 +95,7 @@ fun VibePatternsScreen(
 }
 
 @Composable
-private fun PatternCard(rows: List<VibePatternRow>, onPreview: (List<Long>) -> Unit, onDelete: ((String) -> Unit)?) {
+private fun PatternCard(rows: List<VibePatternRow>, onPreview: ((List<Long>) -> Unit)?, onDelete: ((String) -> Unit)?) {
     Card(Modifier.fillMaxWidth()) {
         Column {
             rows.forEachIndexed { index, row ->
@@ -105,7 +105,9 @@ private fun PatternCard(rows: List<VibePatternRow>, onPreview: (List<Long>) -> U
                     supporting = VibeTimings.format(row.timings) + " ms",
                     trailing = {
                         Row {
-                            IconButton(onClick = { onPreview(row.timings) }) { Icon(Icons.Outlined.PlayArrow, contentDescription = stringResource(Res.string.vibe_patterns_preview)) }
+                            if (onPreview != null) {
+                                IconButton(onClick = { onPreview(row.timings) }) { Icon(Icons.Outlined.PlayArrow, contentDescription = stringResource(Res.string.vibe_patterns_preview)) }
+                            }
                             if (onDelete != null) {
                                 IconButton(onClick = { onDelete(row.name) }) { Icon(Icons.Outlined.Delete, contentDescription = stringResource(Res.string.action_remove)) }
                             }
@@ -118,7 +120,7 @@ private fun PatternCard(rows: List<VibePatternRow>, onPreview: (List<Long>) -> U
 }
 
 @Composable
-private fun PatternDialog(onAdd: (String, String) -> Boolean, onPreview: (List<Long>) -> Unit, onDismiss: () -> Unit) {
+private fun PatternDialog(onAdd: (String, String) -> Boolean, onPreview: ((List<Long>) -> Unit)?, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf("") }
     var timings by remember { mutableStateOf("200, 75, 200") }
     var rejected by remember { mutableStateOf(false) }
@@ -137,9 +139,11 @@ private fun PatternDialog(onAdd: (String, String) -> Boolean, onPreview: (List<L
                     label = { Text(stringResource(Res.string.vibe_patterns_timings)) }, isError = timings.isNotBlank() && parsed == null,
                     supportingText = { Text(stringResource(Res.string.vibe_patterns_timings_hint)) },
                 )
-                TextButton(onClick = { parsed?.let(onPreview) }, enabled = parsed != null) {
-                    Icon(Icons.Outlined.PlayArrow, contentDescription = null)
-                    Text(stringResource(Res.string.vibe_patterns_preview), Modifier.padding(start = 4.dp))
+                if (onPreview != null) {
+                    TextButton(onClick = { parsed?.let(onPreview) }, enabled = parsed != null) {
+                        Icon(Icons.Outlined.PlayArrow, contentDescription = null)
+                        Text(stringResource(Res.string.vibe_patterns_preview), Modifier.padding(start = 4.dp))
+                    }
                 }
             }
         },

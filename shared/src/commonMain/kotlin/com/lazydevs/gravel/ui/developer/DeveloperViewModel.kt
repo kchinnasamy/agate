@@ -22,6 +22,7 @@ class DeveloperViewModel(
         developer.watchConnected, developer.active, developer.error, developer.phoneAddress, exporting,
     ) { connected, active, error, address, exp ->
         DeveloperState(
+            devConnectionSupported = developer.isSupported,
             watchConnected = connected,
             devConnectionActive = active,
             devConnectionError = error,

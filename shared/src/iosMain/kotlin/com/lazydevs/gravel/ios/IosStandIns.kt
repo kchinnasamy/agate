@@ -30,6 +30,7 @@ import platform.Foundation.NSUserDefaults
 
 internal object IosNotificationsStatus : NotificationsStatus {
     override val isAccessGranted: Boolean = true
+    override val canSendTest: Boolean = false
     override fun requestAccess() = Unit
     override fun sendTestNotification() = Unit
 }
@@ -66,6 +67,7 @@ internal object IosVoiceStatus : VoiceStatus {
 }
 
 internal object IosDeveloperRepository : DeveloperRepository {
+    override val isSupported: Boolean = false
     override val watchConnected: Flow<Boolean> = flowOf(false)
     override val active: Flow<Boolean> = flowOf(false)
     override val error: Flow<String?> = flowOf(null)

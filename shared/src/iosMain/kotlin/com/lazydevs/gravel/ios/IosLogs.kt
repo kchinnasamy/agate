@@ -7,22 +7,15 @@ import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.toKString
-import kotlinx.cinterop.useContents
 import kotlinx.io.files.Path
 import platform.Foundation.NSBundle
 import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSURL
 import platform.Foundation.iOSAppOnMac
 import platform.UIKit.UIActivityViewController
-import platform.UIKit.UIApplication
 import platform.UIKit.UIDevice
-import platform.UIKit.UIViewController
-import platform.UIKit.UIWindow
-import platform.UIKit.UIWindowScene
-import platform.UIKit.popoverPresentationController
 import platform.posix.uname
 import platform.posix.utsname
-import platform.CoreGraphics.CGRectMake
 
 /** Writes the shared log report with iOS device info and offers it through the share sheet. */
 @OptIn(ExperimentalForeignApi::class)
@@ -30,14 +23,7 @@ internal class IosLogs(private val writer: FileLogWriter, private val directory:
 
     suspend fun share() {
         val report = writeLogReport(writer, directory, deviceInfo())
-        val root = topController() ?: return
-        val sheet = UIActivityViewController(listOf(NSURL.fileURLWithPath(report.toString())), null)
-        // iPads and Macs show the sheet as a popover, which needs an anchor or UIKit throws.
-        sheet.popoverPresentationController?.let { popover ->
-            popover.sourceView = root.view
-            root.view.bounds.useContents { popover.sourceRect = CGRectMake(size.width / 2, size.height / 2, 0.0, 0.0) }
-        }
-        root.presentViewController(sheet, animated = true, completion = null)
+        presentOnTop(UIActivityViewController(listOf(NSURL.fileURLWithPath(report.toString())), null))
     }
 
     private fun deviceInfo(): String {
@@ -58,15 +44,5 @@ internal class IosLogs(private val writer: FileLogWriter, private val directory:
         val info = alloc<utsname>()
         uname(info.ptr)
         info.machine.toKString()
-    }
-
-    private fun topController(): UIViewController? {
-        val window = UIApplication.sharedApplication.connectedScenes
-            .filterIsInstance<UIWindowScene>()
-            .flatMap { it.windows.filterIsInstance<UIWindow>() }
-            .firstOrNull { it.isKeyWindow() }
-        var top = window?.rootViewController
-        while (top?.presentedViewController != null) top = top.presentedViewController
-        return top
     }
 }

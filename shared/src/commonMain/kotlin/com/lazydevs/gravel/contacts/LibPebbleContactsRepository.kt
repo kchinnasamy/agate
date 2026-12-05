@@ -12,6 +12,7 @@ class LibPebbleContactsRepository(
     private val contacts: Contacts,
     vibrations: Vibrations,
     private val granted: () -> Boolean,
+    override val isSupported: Boolean = true,
 ) : ContactsRepository {
 
     override val isGranted: Boolean get() = granted()

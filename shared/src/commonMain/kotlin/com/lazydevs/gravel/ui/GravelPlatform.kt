@@ -3,6 +3,8 @@ package com.lazydevs.gravel.ui
 import androidx.compose.runtime.Composable
 import com.lazydevs.gravel.companion.SystemDialog
 import com.lazydevs.gravel.core.Screenshot
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.io.files.Path
 
 /** A .pbw, .pbz or .pbl another app handed to Gravel; [load] copies it somewhere readable. */
@@ -36,9 +38,19 @@ interface GravelPlatform {
     @Composable
     fun rememberTextImport(onText: (String?) -> Unit): () -> Unit
 
+    /** False where the phone cannot play a vibration pattern (iOS, Macs); the preview is hidden. */
+    val canPreviewVibration: Boolean get() = true
     fun previewVibration(timings: List<Long>)
+
+    /**
+     * Saves a watch screenshot and returns where, for a "Saved to" message; an empty string when the
+     * platform hands it to its own UI instead (the iOS share sheet), null when it could not.
+     */
     fun saveScreenshot(shot: Screenshot): String?
     fun openBluetoothSettings()
     fun showMessage(text: String)
+
+    /** [showMessage] texts the app shows itself, for platforms without system toasts. */
+    val messages: Flow<String> get() = emptyFlow()
     suspend fun shareLogs()
 }

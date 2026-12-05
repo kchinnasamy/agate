@@ -40,7 +40,7 @@ class PhoneSettingsViewModel(private val settings: PhoneSettings) : ViewModel() 
 }
 
 @Composable
-fun CallsScreen(prefs: PhonePrefs, onBack: () -> Unit, onEdit: ((PhonePrefs) -> PhonePrefs) -> Unit, onOpenContacts: () -> Unit) {
+fun CallsScreen(prefs: PhonePrefs, onBack: () -> Unit, onEdit: ((PhonePrefs) -> PhonePrefs) -> Unit, onOpenContacts: (() -> Unit)?) {
     Scaffold(topBar = { GravelTopBar(stringResource(Res.string.calls_title), onBack) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp)) {
             Card(Modifier.fillMaxWidth()) {
@@ -57,8 +57,10 @@ fun CallsScreen(prefs: PhonePrefs, onBack: () -> Unit, onEdit: ((PhonePrefs) -> 
                         checked = prefs.answerOnSpeaker,
                         onCheckedChange = { on -> onEdit { it.copy(answerOnSpeaker = on) } },
                     )
-                    InsetDivider()
-                    NavRow(stringResource(Res.string.contacts_title), onOpenContacts, icon = Icons.Outlined.Contacts, supporting = stringResource(Res.string.contacts_summary))
+                    if (onOpenContacts != null) {
+                        InsetDivider()
+                        NavRow(stringResource(Res.string.contacts_title), onOpenContacts, icon = Icons.Outlined.Contacts, supporting = stringResource(Res.string.contacts_summary))
+                    }
                 }
             }
             Hint(stringResource(Res.string.calls_hint), Modifier.padding(top = 12.dp))

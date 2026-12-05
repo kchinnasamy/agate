@@ -5,7 +5,9 @@ options:
     iOS: "16.0"
 settings:
   base:
-    MARKETING_VERSION: "0.1.0"
+    # Keep in step with versionName in app/build.gradle.kts. Raise the build number for every
+    # TestFlight upload; App Store Connect refuses a build number it has seen for this version.
+    MARKETING_VERSION: "0.4.0"
     CURRENT_PROJECT_VERSION: "1"
 targets:
   Gravel:
@@ -16,11 +18,24 @@ targets:
       path: Gravel/Info.plist
       properties:
         CFBundleDisplayName: Gravel
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.utilities
+        # Only HTTPS from the system, which is exempt; saves the export question on every upload.
+        ITSAppUsesNonExemptEncryption: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # iPad multitasking requires every orientation.
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
         UILaunchScreen: {}
         CADisableMinimumFrameDurationOnPhone: true
         NSBluetoothAlwaysUsageDescription: Gravel connects to your Pebble watch over Bluetooth.
         NSCalendarsFullAccessUsageDescription: Gravel puts your upcoming events on the watch timeline.
         NSCalendarsUsageDescription: Gravel puts your upcoming events on the watch timeline.
+        NSPhotoLibraryAddUsageDescription: Gravel saves watch screenshots to your photos when you choose Save Image.
         NSLocationWhenInUseUsageDescription: Gravel uses your approximate location for the watch's weather.
         NSLocalNetworkUsageDescription: Gravel can reach a Pebble emulator on this network for testing.
         UIBackgroundModes: [bluetooth-central]
@@ -31,6 +46,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.lazydevs.gravel.ios
         TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
         SUPPORTS_MACCATALYST: NO
         CODE_SIGN_STYLE: Automatic

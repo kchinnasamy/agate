@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.stateIn
  */
 class WatchesViewModel(
     private val watches: WatchRepository,
-    /** Where a screenshot went, or null when saving failed; injected so the view model stays testable. */
+    /** Where a screenshot went ("" when the platform shows its own UI), null when saving failed; injected for tests. */
     private val saveScreenshot: (Screenshot) -> String? = { null },
     private val companion: CompanionLink? = null,
 ) : ViewModel() {
@@ -79,6 +79,7 @@ class WatchesViewModel(
         viewModelScope.launch {
             val shot = watches.screenshot(id)
             val path = shot?.let(saveScreenshot)
+            if (path?.isEmpty() == true) return@launch // The platform's own UI took over.
             _messages.emit(if (path != null) WatchesMessage.ScreenshotSaved(path) else WatchesMessage.ScreenshotFailed)
         }
     }

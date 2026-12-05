@@ -61,6 +61,7 @@ class HomeViewModel(
             watch = list.toStatus(),
             pairedCount = list.count { it.paired },
             notificationsGranted = notif,
+            canSendTestNotification = notifications.canSendTest,
             calendarGranted = cal,
             dictationActive = dictation,
             dictationSupported = voice.isSupported,

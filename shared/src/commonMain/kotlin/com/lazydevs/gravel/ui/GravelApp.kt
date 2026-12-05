@@ -66,6 +66,7 @@ fun GravelApp(graph: GravelGraph, platform: GravelPlatform, openedFile: OpenedFi
             if (result == SnackbarResult.ActionPerformed) e.downloadUrl?.let { runCatching { uriHandler.openUri(it) } }
         }
     }
+    LaunchedEffect(Unit) { platform.messages.collect { errors.showSnackbar(it) } }
     Box(Modifier.fillMaxSize()) {
         GravelNavHost(graph, platform, openedFile, onOpenedFileConsumed)
         SnackbarHost(errors, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp))
@@ -145,7 +146,7 @@ private fun GravelNavHost(graph: GravelGraph, platform: GravelPlatform, openedFi
                     onBack = back,
                     onAppClick = { backStack.add(NotificationAppDetailRoute(it)) },
                     onOpenOptions = { backStack.add(NotificationOptionsRoute) },
-                    onOpenContacts = { backStack.add(ContactsRoute) },
+                    onOpenContacts = { backStack += ContactsRoute }.takeIf { graph.contactsRepository.isSupported },
                 )
             }
             entry<NotificationAppDetailRoute> { route -> AppDetailEntry(graph, route.packageName, onBack = back) }
@@ -179,7 +180,10 @@ private fun GravelNavHost(graph: GravelGraph, platform: GravelPlatform, openedFi
                     factory = viewModelFactory { initializer { VibePatternsViewModel(graph.watchSettingsRepository) } },
                 )
                 val patterns by viewModel.patterns.collectAsStateWithLifecycle()
-                VibePatternsScreen(patterns, onBack = back, onAdd = viewModel::add, onDelete = viewModel::delete, onPreview = platform::previewVibration)
+                VibePatternsScreen(
+                    patterns, onBack = back, onAdd = viewModel::add, onDelete = viewModel::delete,
+                    onPreview = if (platform.canPreviewVibration) platform::previewVibration else null,
+                )
             }
             entry<NotificationOptionsRoute> {
                 val viewModel: NotificationOptionsViewModel = viewModel(
@@ -199,7 +203,7 @@ private fun GravelNavHost(graph: GravelGraph, platform: GravelPlatform, openedFi
                     factory = viewModelFactory { initializer { PhoneSettingsViewModel(graph.phoneSettings) } },
                 )
                 val prefs by viewModel.prefs.collectAsStateWithLifecycle()
-                CallsScreen(prefs, onBack = back, onEdit = viewModel::edit, onOpenContacts = { backStack.add(ContactsRoute) })
+                CallsScreen(prefs, onBack = back, onEdit = viewModel::edit, onOpenContacts = { backStack += ContactsRoute }.takeIf { graph.contactsRepository.isSupported })
             }
             entry<AppOptionsRoute> { AppOptionsEntry(graph, platform, onBack = back) }
             entry<LanguageRoute> { LanguageEntry(graph, platform, onBack = back) }
@@ -463,7 +467,7 @@ private fun CalendarEntry(graph: GravelGraph, onBack: () -> Unit) {
 }
 
 @Composable
-private fun NotificationAppsEntry(graph: GravelGraph, onBack: () -> Unit, onAppClick: (String) -> Unit, onOpenOptions: () -> Unit, onOpenContacts: () -> Unit) {
+private fun NotificationAppsEntry(graph: GravelGraph, onBack: () -> Unit, onAppClick: (String) -> Unit, onOpenOptions: () -> Unit, onOpenContacts: (() -> Unit)?) {
     val viewModel: NotificationAppsViewModel = viewModel(
         factory = viewModelFactory { initializer { NotificationAppsViewModel(graph.notificationSettings) } },
     )

@@ -18,6 +18,9 @@ data class ContactRow(
 interface ContactsRepository {
     /** Whether the contacts permission has been granted (it comes with the Calls access). */
     val isGranted: Boolean
+
+    /** False where per-contact settings have no source (iOS: no contacts access); the rows are hidden. */
+    val isSupported: Boolean get() = true
     val vibePatterns: Flow<List<String>>
     suspend fun contacts(query: String, onlyNotified: Boolean): List<ContactRow>
     fun update(id: String, mute: ContactMute, vibePattern: String?)

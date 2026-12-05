@@ -1,6 +1,7 @@
 package com.lazydevs.gravel.ui.developer
 
 data class DeveloperState(
+    val devConnectionSupported: Boolean = true,
     val watchConnected: Boolean = false,
     val devConnectionActive: Boolean = false,
     val devConnectionError: String? = null,

@@ -65,7 +65,8 @@ fun NotificationAppsScreen(
     onShowSystemChange: (Boolean) -> Unit = {},
     onSortChange: (AppSort) -> Unit = {},
     onOpenOptions: () -> Unit = {},
-    onOpenContacts: () -> Unit = {},
+    /** Null hides the Contacts row. */
+    onOpenContacts: (() -> Unit)? = {},
 ) {
     Scaffold(
         topBar = {
@@ -104,7 +105,7 @@ fun NotificationAppsScreen(
                 NavRow(stringResource(Res.string.notification_options_title), onOpenOptions, icon = Icons.Outlined.Tune,
                     supporting = stringResource(Res.string.notification_options_summary))
             }
-            item {
+            if (onOpenContacts != null) item {
                 NavRow(stringResource(Res.string.contacts_title), onOpenContacts, icon = Icons.Outlined.Contacts,
                     supporting = stringResource(Res.string.contacts_summary))
             }

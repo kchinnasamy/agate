@@ -97,7 +97,7 @@ class IosGraph : GravelGraph {
         )
     }
     override val healthRepository by lazy { LibPebbleHealthRepository(lib, lib, connection) }
-    override val contactsRepository by lazy { LibPebbleContactsRepository(lib, lib, granted = { false }) }
+    override val contactsRepository by lazy { LibPebbleContactsRepository(lib, lib, granted = { false }, isSupported = false) }
 
     /** Starts the connection; call once at launch. */
     fun start() {

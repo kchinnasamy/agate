@@ -17,4 +17,7 @@ interface NotificationsStatus {
      * mute it by default the way it mutes system packages.
      */
     fun sendTestNotification()
+
+    /** False where [sendTestNotification] cannot reach the watch (iOS); the button is hidden. */
+    val canSendTest: Boolean get() = true
 }

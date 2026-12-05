@@ -1,18 +1,33 @@
 package com.lazydevs.gravel.ios
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import com.lazydevs.gravel.companion.SystemDialog
 import com.lazydevs.gravel.core.Screenshot
 import com.lazydevs.gravel.ui.GravelPlatform
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.io.files.Path
 import platform.Foundation.NSBundle
 import platform.Foundation.NSURL
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationOpenSettingsURLString
+import platform.UniformTypeIdentifiers.UTTypeData
+import platform.UniformTypeIdentifiers.UTTypeItem
+import platform.UniformTypeIdentifiers.UTTypeJSON
+import platform.UniformTypeIdentifiers.UTTypePlainText
 
 /**
  * The iOS side of [GravelPlatform]. iOS asks for permissions when a feature is first used, so
- * a permission request asks for it then (or opens Settings once refused). File pickers and exports come later.
+ * a permission request asks for it then (or opens Settings once refused). Files go through document
+ * pickers and the share sheet ([IosFiles]).
  */
 class IosPlatform internal constructor(private val graph: IosGraph) : GravelPlatform {
     override val version: String =
@@ -31,19 +46,43 @@ class IosPlatform internal constructor(private val graph: IosGraph) : GravelPlat
     override fun rememberSystemDialog(onClosed: () -> Unit): (SystemDialog) -> Unit = { onClosed() }
 
     @Composable
-    override fun rememberFilePicker(onPicked: suspend (Path?) -> Unit): () -> Unit = {}
+    override fun rememberFilePicker(onPicked: suspend (Path?) -> Unit): () -> Unit {
+        val scope = rememberCoroutineScope()
+        val latest by rememberUpdatedState(onPicked)
+        return { IosFiles.pick(listOf(UTTypeItem)) { path -> scope.launch { latest(path) } } }
+    }
+
+    /** Like Android, a cancelled picker reports nothing; only a failed save reports false. */
+    @Composable
+    override fun rememberTextExport(onDone: (Boolean) -> Unit): (String, String) -> Unit {
+        val latest by rememberUpdatedState(onDone)
+        return { fileName, text -> IosFiles.export(fileName, text) { ok -> ok?.let(latest) } }
+    }
 
     @Composable
-    override fun rememberTextExport(onDone: (Boolean) -> Unit): (String, String) -> Unit = { _, _ -> onDone(false) }
+    override fun rememberTextImport(onText: (String?) -> Unit): () -> Unit {
+        val scope = rememberCoroutineScope()
+        val latest by rememberUpdatedState(onText)
+        return {
+            IosFiles.pick(listOf(UTTypeJSON, UTTypePlainText, UTTypeData)) { path ->
+                scope.launch { latest(withContext(Dispatchers.IO) { IosFiles.readText(path) }) }
+            }
+        }
+    }
 
-    @Composable
-    override fun rememberTextImport(onText: (String?) -> Unit): () -> Unit = {}
-
+    /** iOS cannot reliably play a watch pattern on the phone, and Macs have no motor; the preview is hidden. */
+    override val canPreviewVibration: Boolean = false
     override fun previewVibration(timings: List<Long>) = Unit
-    override fun saveScreenshot(shot: Screenshot): String? = null
+
+    /** The share sheet is its own feedback, so there is no "Saved to" path to report. */
+    override fun saveScreenshot(shot: Screenshot): String? = if (IosFiles.shareScreenshot(shot)) "" else null
 
     override fun openBluetoothSettings() = openAppSettings()
 
-    override fun showMessage(text: String) = Unit
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    override val messages: Flow<String> = _messages.asSharedFlow()
+
+    /** iOS has no toasts; the app shows these in its snackbar. */
+    override fun showMessage(text: String) { _messages.tryEmit(text) }
     override suspend fun shareLogs() = graph.logs.share()
 }

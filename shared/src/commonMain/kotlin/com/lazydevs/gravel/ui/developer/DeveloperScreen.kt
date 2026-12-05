@@ -33,7 +33,7 @@ fun DeveloperScreen(
 ) {
     Scaffold(topBar = { GravelTopBar(stringResource(Res.string.developer_title), onBack) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Card(Modifier.fillMaxWidth()) {
+            if (state.devConnectionSupported) Card(Modifier.fillMaxWidth()) {
                 Column {
                     SwitchRow(
                         headline = stringResource(Res.string.developer_connection),

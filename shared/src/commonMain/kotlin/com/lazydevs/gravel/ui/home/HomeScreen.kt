@@ -259,11 +259,13 @@ private fun PhoneTab(
                         onText = stringResource(Res.string.capability_notifications_granted_hint),
                         onGrant = onGrantNotifications,
                         onOpen = onManageNotifications,
-                        extra = {
-                            IconButton(onClick = onSendTestNotification) {
-                                Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = stringResource(Res.string.action_send_test))
+                        extra = if (state.canSendTestNotification) {
+                            {
+                                IconButton(onClick = onSendTestNotification) {
+                                    Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = stringResource(Res.string.action_send_test))
+                                }
                             }
-                        },
+                        } else null,
                     )
                     InsetDivider()
                     CapabilityRow(
