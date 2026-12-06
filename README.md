@@ -6,11 +6,12 @@
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/lazydevs)
 [![Liberapay](https://img.shields.io/badge/Liberapay-donate-f6c915?logo=liberapay&logoColor=black)](https://liberapay.com/lazydevs/donate)
 
-An account-free, open-source companion app for Pebble watches.
+An account-free, open-source companion app for Pebble watches, for Android, with an iOS version
+in public beta.
 
 Gravel owns the Bluetooth connection to your Pebble and exposes the standard **PebbleKit2**
 interface, so apps like [Wristotle](https://codeberg.org/wristotle/wristotle-companion) ride it
-unchanged — no sign-in, no cloud, no proprietary companion required. It's the same role
+unchanged: no sign-in, no cloud, no proprietary companion required. It's the same role
 microPebble and the Core Devices app play, built as a minimal FOSS alternative.
 
 > *Gravel* is the layer of small stones that quietly makes a path walkable. That's the job: stay
@@ -18,13 +19,18 @@ microPebble and the Core Devices app play, built as a minimal FOSS alternative.
 
 ## Install
 
-- **GitHub Releases**: [latest release](https://github.com/kchinnasamy/gravel/releases/latest)
-  — a signed APK plus its SHA-256, published by the release workflow for every `vX.Y.Z` tag.
-- **F-Droid**: submission in progress; the recipe is in [`fdroid/`](fdroid/). F-Droid signs
-  with its own key, so pick one source and stay with it.
+- **Android, GitHub Releases**: [latest release](https://github.com/kchinnasamy/gravel/releases/latest),
+  a signed APK plus its SHA-256, published by the release workflow for every `vX.Y.Z` tag.
+- **Android, F-Droid**: submission in progress; the recipe is in [`fdroid/`](fdroid/). F-Droid
+  signs with its own key, so pick one source and stay with it.
+- **iOS, TestFlight**: public beta; the join link goes here once Apple's beta review finishes.
 
-Requirements: Android 8.0 or newer on a 64-bit ARM phone, and a Pebble that connects over
-Bluetooth LE. Developed and tested on a Pixel running GrapheneOS with a Core Time 2.
+Requirements: Android 8.0 or newer on a 64-bit ARM phone, or iOS 16 or newer (also runs on Apple
+Silicon Macs), and a Pebble that connects over Bluetooth LE. Developed on a Pixel running
+GrapheneOS with a Core Time 2; the iOS version has so far been tested on a Mac.
+
+Only one app can hold the watch connection. Disconnect the watch in the Core Devices app,
+microPebble or any other companion before pairing it with Gravel.
 
 ## What it does
 
@@ -48,6 +54,20 @@ Everything a Pebble companion normally needs, with no account and no cloud of it
 - **Dictation** through whichever speech recognizer the phone uses by default, so on-device
   recognizers work too.
 
+## On iOS
+
+The iOS app runs the same code and screens as Android, with these differences:
+
+- iPhone sends notifications and calls to the watch itself (Apple Notification Center Service);
+  Gravel does not read them. Per-contact settings are not available on iOS.
+- Dictation is not available on iOS yet.
+- iOS can relaunch Gravel in the background to restore the watch connection (Bluetooth state
+  restoration). If you swipe Gravel away yourself, iOS does not relaunch it until you open it.
+- Installing from a file, backups and watch screenshots go through the iOS document picker and
+  share sheet.
+
+Build and TestFlight steps are in [`ios/README.md`](ios/README.md).
+
 ## Permissions and network
 
 Gravel asks for what each feature needs and nothing up front except Bluetooth. Every row
@@ -66,7 +86,11 @@ re-asks on tap, and once Android stops showing a dialog the same tap opens Grave
 It talks to these hosts only: the Core Devices and Rebble app store APIs for browsing and
 installing apps, `api.github.com` and `github.com` for PebbleOS firmware releases,
 `api.open-meteo.com` and `nominatim.openstreetmap.org` for weather and place names, and the
-app-store CDN for icons and screenshots. No analytics, no crash reporting, no account.
+app-store CDN for icons and screenshots. No analytics, no crash reporting, no account. The full
+[privacy policy](PRIVACY.md) covers Android and iOS.
+
+On iOS, Gravel asks for Bluetooth, calendar and location in the same way, and for adding to
+Photos only when you save a watch screenshot.
 
 ## Building
 
@@ -94,6 +118,8 @@ To pull the latest libpebble3 from upstream Core Devices: update the fork's `gra
 1. Bump `versionCode` and `versionName` in `app/build.gradle.kts`.
 2. Add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (under 500 characters).
 3. Commit, then push the commit and a `v<versionName>` tag.
+4. For iOS, set `MARKETING_VERSION` to the same version and raise `CURRENT_PROJECT_VERSION` in
+   `ios/project.yml`, then archive and upload as described in [`ios/README.md`](ios/README.md).
 
 The `release` workflow checks that the tag matches `versionName`, runs the tests, builds the
 APK signed with the key held in repository secrets, verifies the signature, and attaches the
