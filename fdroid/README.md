@@ -19,7 +19,8 @@ builds. The submodule is a fork of the whole Core Devices app repository, and it
 paths hold prebuilt native libraries (Android `.so`, iOS `.a`), an ML model, and the app modules
 that use Firebase and Google Play libraries, which F-Droid's scanner rejects. The `prebuild` step
 removes the `publishing {}` block from `libpebble3/build.gradle.kts`, since the scanner rejects
-its GitHub Packages repository and Gravel never publishes. Neither step changes the APK. Comments
+its GitHub Packages repository and Gravel never publishes. The submodule dropped that block after 0.4.1, so for later versions
+the `sed` finds nothing to remove and the step can go once 0.4.1 is out of the recipe. Neither step changes the APK. Comments
 in the recipe are stripped by `fdroid rewritemeta`, which fdroiddata's CI enforces, so the
 reasons live here. The recipe keeps only the latest build, as fdroiddata asks.
 
