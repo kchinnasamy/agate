@@ -106,6 +106,8 @@ fun HomeScreen(
     onOpenHealth: () -> Unit,
     onOpenDeveloper: () -> Unit,
     onOpenSource: () -> Unit,
+    /** False hides the developer connection from the More tab's description (iOS). */
+    developerConnection: Boolean = true,
     onGrantNotifications: () -> Unit,
     onManageNotifications: () -> Unit,
     onSendTestNotification: () -> Unit,
@@ -154,7 +156,7 @@ fun HomeScreen(
                     onGrantCalendar, onManageCalendar, onEnableDictation, onGrantCalls, onGrantWeather, onOpenWeather, onOpenCalls,
                     onGrantWeatherBackground, onLinkCompanion,
                 )
-                HomeTab.More -> MoreTab(version, onOpenDeveloper, onOpenSource)
+                HomeTab.More -> MoreTab(version, developerConnection, onOpenDeveloper, onOpenSource)
             }
         }
     }
@@ -328,13 +330,13 @@ private fun PhoneTab(
 }
 
 @Composable
-private fun MoreTab(version: String, onOpenDeveloper: () -> Unit, onOpenSource: () -> Unit) {
+private fun MoreTab(version: String, developerConnection: Boolean, onOpenDeveloper: () -> Unit, onOpenSource: () -> Unit) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Card(Modifier.fillMaxWidth()) {
                 NavRow(
                     headline = stringResource(Res.string.home_developer_title),
-                    supporting = stringResource(Res.string.home_developer_description),
+                    supporting = stringResource(if (developerConnection) Res.string.home_developer_description else Res.string.home_developer_description_logs),
                     icon = Icons.Outlined.Code,
                     onClick = onOpenDeveloper,
                 )

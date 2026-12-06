@@ -33,6 +33,7 @@
     <string name="config_unavailable">Could not open the settings page: %1$s</string>
     <string name="home_developer_title">Developer &amp; diagnostics</string>
     <string name="home_developer_description">Developer connection for the Pebble SDK, and log export for bug reports.</string>
+    <string name="home_developer_description_logs">Log export for bug reports.</string>
     <string name="developer_title">Developer &amp; diagnostics</string>
     <string name="developer_connection">Developer connection</string>
     <string name="developer_connection_description">Lets the Pebble SDK (pebble tool) install and debug apps over Wi-Fi.</string>

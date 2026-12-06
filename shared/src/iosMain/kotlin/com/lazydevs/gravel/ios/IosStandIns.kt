@@ -31,6 +31,7 @@ import platform.Foundation.NSUserDefaults
 internal object IosNotificationsStatus : NotificationsStatus {
     override val isAccessGranted: Boolean = true
     override val canSendTest: Boolean = false
+    override val readsPhoneNotifications: Boolean = false
     override fun requestAccess() = Unit
     override fun sendTestNotification() = Unit
 }

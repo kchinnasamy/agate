@@ -190,10 +190,11 @@ private fun GravelNavHost(graph: GravelGraph, platform: GravelPlatform, openedFi
                     factory = viewModelFactory { initializer { NotificationOptionsViewModel(graph.notificationSettings) } },
                 )
                 val prefs by viewModel.prefs.collectAsStateWithLifecycle()
+                val reads = graph.notificationsStatus.readsPhoneNotifications
                 NotificationOptionsScreen(
                     prefs, onBack = back,
-                    onMuteSounds = viewModel::setMuteSounds, onSendImages = viewModel::setSendImages,
-                    onAndroidVibePatterns = viewModel::setAndroidVibePatterns, onNewAppsEnabled = viewModel::setNewAppsEnabled,
+                    onMuteSounds = viewModel::setMuteSounds.takeIf { reads }, onSendImages = viewModel::setSendImages.takeIf { reads },
+                    onAndroidVibePatterns = viewModel::setAndroidVibePatterns.takeIf { reads }, onNewAppsEnabled = viewModel::setNewAppsEnabled,
                     onOpenQuickReplies = { backStack.add(QuickRepliesRoute) },
                     onHideContentInLogs = viewModel::setHideContentInLogs,
                 )
@@ -318,6 +319,7 @@ private fun HomeEntry(
     val uriHandler = LocalUriHandler.current
     HomeScreen(
         version = platform.version,
+        developerConnection = graph.developerRepository.isSupported,
         state = state,
         onManageWatches = onManageWatches,
         onOpenSettings = onOpenSettings,

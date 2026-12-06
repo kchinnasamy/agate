@@ -20,4 +20,10 @@ interface NotificationsStatus {
 
     /** False where [sendTestNotification] cannot reach the watch (iOS); the button is hidden. */
     val canSendTest: Boolean get() = true
+
+    /**
+     * False where Gravel never sees the phone's notifications (iOS, where the iPhone sends them to
+     * the watch itself); the options that act on them (sounds, pictures, app vibrations) are hidden.
+     */
+    val readsPhoneNotifications: Boolean get() = true
 }

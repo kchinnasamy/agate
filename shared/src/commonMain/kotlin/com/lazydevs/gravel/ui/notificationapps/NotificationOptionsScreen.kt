@@ -45,9 +45,10 @@ class NotificationOptionsViewModel(private val settings: NotificationSettings) :
 fun NotificationOptionsScreen(
     prefs: NotificationPrefs,
     onBack: () -> Unit,
-    onMuteSounds: (Boolean) -> Unit,
-    onSendImages: (Boolean) -> Unit,
-    onAndroidVibePatterns: (Boolean) -> Unit,
+    /** Null for the three below hides those rows (iOS, where Gravel does not read notifications). */
+    onMuteSounds: ((Boolean) -> Unit)?,
+    onSendImages: ((Boolean) -> Unit)?,
+    onAndroidVibePatterns: ((Boolean) -> Unit)?,
     onNewAppsEnabled: (Boolean) -> Unit,
     onOpenQuickReplies: () -> Unit,
     onHideContentInLogs: (Boolean) -> Unit = {},
@@ -56,17 +57,17 @@ fun NotificationOptionsScreen(
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp)) {
             Card(Modifier.fillMaxWidth()) {
                 Column {
-                    SwitchRow(
+                    if (onMuteSounds != null) SwitchRow(
                         headline = stringResource(Res.string.notification_options_mute_sounds),
                         supporting = stringResource(Res.string.notification_options_mute_sounds_hint),
                         checked = prefs.muteSoundsWhenConnected, onCheckedChange = onMuteSounds,
                     )
-                    SwitchRow(
+                    if (onSendImages != null) SwitchRow(
                         headline = stringResource(Res.string.notification_options_images),
                         supporting = stringResource(Res.string.notification_options_images_hint),
                         checked = prefs.sendImages, onCheckedChange = onSendImages,
                     )
-                    SwitchRow(
+                    if (onAndroidVibePatterns != null) SwitchRow(
                         headline = stringResource(Res.string.notification_options_android_vibes),
                         supporting = stringResource(Res.string.notification_options_android_vibes_hint),
                         checked = prefs.androidVibePatterns, onCheckedChange = onAndroidVibePatterns,
