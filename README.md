@@ -21,9 +21,11 @@ microPebble and the Core Devices app play, built as a minimal FOSS alternative.
 
 - **Android, GitHub Releases**: [latest release](https://github.com/kchinnasamy/gravel/releases/latest),
   a signed APK plus its SHA-256, published by the release workflow for every `vX.Y.Z` tag.
-- **Android, F-Droid**: submission in progress; the recipe is in [`fdroid/`](fdroid/). F-Droid
-  signs with its own key, so pick one source and stay with it.
-- **iOS, TestFlight**: public beta; the join link goes here once Apple's beta review finishes.
+- **Android, F-Droid**: in review ([fdroiddata !60945](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/60945));
+  the recipe is in [`fdroid/`](fdroid/). The build is reproducible, so F-Droid ships the same APK
+  with the same signature as GitHub, and you can switch between the two without reinstalling.
+- **iOS, TestFlight**: [join the public beta](https://testflight.apple.com/join/7w1VsNYx). Install
+  Apple's TestFlight app first, then open the link on your iPhone, iPad or Apple Silicon Mac.
 
 Requirements: Android 8.0 or newer on a 64-bit ARM phone, or iOS 16 or newer (also runs on Apple
 Silicon Macs), and a Pebble that connects over Bluetooth LE. Developed on a Pixel running
