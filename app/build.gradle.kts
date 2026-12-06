@@ -80,6 +80,16 @@ android {
 
     packaging {
         resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/versions/9/OSGI-INF/MANIFEST.MF")
+        // Reproducible builds: every .so comes prebuilt from a Maven artifact, and AGP strips
+        // them on macOS but not on Linux. Packaging them as shipped gives the same APK on both.
+        jniLibs.keepDebugSymbols += "**/*.so"
+    }
+
+    // Reproducible builds: F-Droid rejects the encrypted dependency list AGP adds to the
+    // APK signing block, and it would differ between F-Droid's build and ours anyway.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     compileOptions {
