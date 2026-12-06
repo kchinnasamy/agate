@@ -91,9 +91,6 @@
     <string name="ws_group_phone">On the phone</string>
     <string name="alert_full_charge">Notify when fully charged</string>
     <string name="alert_full_charge_hint">A phone notification once the watch reaches 100%</string>
-    <string name="notification_channel_alerts">Watch alerts</string>
-    <string name="notification_full_charge_title">%1$s is fully charged</string>
-    <string name="notification_full_charge_text">You can take it off the charger.</string>
     <string name="watches_paired">Paired</string>
     <string name="watches_none_paired">No watch paired yet. Scan below and tap Pair.</string>
     <string name="watches_nearby">Nearby</string>
@@ -115,7 +112,6 @@
     <string name="action_scan">Scan</string>
     <string name="action_stop_scan">Stop</string>
     <string name="action_cancel">Cancel</string>
-    <string name="notification_disconnected">Watch not connected</string>
     <string name="watch_connecting">Connecting…</string>
     <string name="watch_connected">Connected: %1$s</string>
 
@@ -134,16 +130,6 @@
     <string name="capability_dictation_active">Ready</string>
     <string name="action_enable">Enable</string>
 
-    <string name="voice_channel">Watch dictation</string>
-    <string name="voice_notification_title">Watch dictation ready</string>
-    <string name="voice_notification_text">Android requires this notification while dictation is enabled. You can silence it.</string>
-    <string name="voice_setup_channel">Dictation setup</string>
-    <string name="voice_setup_title">Dictation needs setup</string>
-    <string name="voice_setup_text">No voice input app is set as the phone default. Tap to choose one.</string>
-    <string name="voice_error_android_version">Dictation needs Android 13 or newer</string>
-    <string name="voice_error_no_recognizer">No voice recognition app installed on the phone</string>
-    <string name="voice_error_no_default">No default voice input app on the phone, see phone notifications</string>
-    <string name="voice_error_not_enabled">Open Gravel on the phone and tap Enable under Watch dictation</string>
 
     <string name="calendar_title">Calendar</string>
     <string name="calendar_reminders">Show event reminders on the watch</string>
@@ -170,18 +156,8 @@
         <item quantity="one">%1$d recent notification</item>
         <item quantity="other">%1$d recent notifications</item>
     </plurals>
-    <string name="notification_channel_test">Test notifications</string>
-    <string name="test_notification_title">Gravel test</string>
-    <string name="test_notification_body">If you can read this on your watch, notifications work. Reply by voice to test dictation.</string>
-    <string name="test_notification_reply_label">Reply</string>
-    <string name="test_notification_reply_received">Reply from the watch</string>
 
-    <string name="notification_channel_connection">Watch connection</string>
-    <string name="notification_channel_connection_description">Keeps your Pebble connected in the background</string>
-    <string name="notification_starting">Starting…</string>
-    <string name="notification_connected">Connected: %1$s</string>
     <string name="notification_searching">Searching for your watch…</string>
-    <string name="notification_dictation_off">Connected: %1$s. Dictation is off, open Gravel to turn it back on.</string>
     <string name="action_more">More</string>
     <string name="action_export">Export</string>
     <string name="action_open_on_watch">Open on watch</string>
@@ -204,7 +180,6 @@
     <string name="apps_sideloaded">sideloaded</string>
     <string name="notification_apps_section_apps">Apps</string>
     <string name="ws_group_quick_launch">Quick Launch</string>
-    <string name="shortcut_none">None</string>
     <string name="schedule_from">From</string>
     <string name="schedule_to">To</string>
     <string name="schedule_overnight_hint">An end before the start runs overnight.</string>
