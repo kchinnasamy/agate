@@ -53,7 +53,9 @@ jobs:
           fi
           sdk=$(grep -oE '^compileSdk = "[0-9]+"' gradle/libs.versions.toml | cut -d'"' -f2)
           yes | "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null || true
-          "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager "platforms;android-$sdk" >/dev/null
+          # Newer platforms are published as android-<n>.0.
+          "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager "platforms;android-$sdk.0" >/dev/null \
+            || "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager "platforms;android-$sdk" >/dev/null
       - name: Versions
         run: |
           xcodebuild -version
