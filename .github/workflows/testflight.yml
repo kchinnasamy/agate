@@ -1,0 +1,117 @@
+name: testflight
+
+# Builds the iOS app and uploads it to TestFlight for a version tag (v0.4.0), next to the
+# Android release workflow. Signing is cloud-managed: Xcode signs with an App Store Connect API
+# key, so no certificate or profile is stored here. Repository secrets:
+#   APPLE_TEAM_ID          the 10-character team ID
+#   ASC_KEY_ID             App Store Connect API key ID (Admin role, needed for cloud signing)
+#   ASC_ISSUER_ID          the issuer ID shown above the key list
+#   ASC_KEY_P8_BASE64      base64 of the downloaded AuthKey_<id>.p8
+# The marketing version comes from the tag; the build number is the commit count, so every
+# upload is higher than the one before.
+
+on:
+  push:
+    tags: ["v*"]
+  # Manual dry run: archives and signs an .ipa as a workflow artifact, no upload.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testflight:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          submodules: recursive
+          fetch-depth: 0 # the build number counts commits
+      - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654 # v5.2.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Gradle cache
+        uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.konan
+          key: gradle-ios-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', '**/gradle-wrapper.properties', '**/libs.versions.toml', '.gitmodules') }}
+          restore-keys: gradle-ios-${{ runner.os }}-
+      # The shared module is also an Android library, so Gradle needs an Android SDK to configure it.
+      - name: Android SDK
+        run: |
+          if [ -z "$ANDROID_HOME" ] || [ ! -d "$ANDROID_HOME/platforms" ]; then
+            export ANDROID_HOME="$RUNNER_TEMP/android-sdk"
+            mkdir -p "$ANDROID_HOME/cmdline-tools"
+            curl -sSLo "$RUNNER_TEMP/tools.zip" https://dl.google.com/android/repository/commandlinetools-mac-13114758_latest.zip
+            unzip -q "$RUNNER_TEMP/tools.zip" -d "$ANDROID_HOME/cmdline-tools"
+            mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+            echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          fi
+          sdk=$(grep -oE '^compileSdk = "[0-9]+"' gradle/libs.versions.toml | cut -d'"' -f2)
+          yes | "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null || true
+          "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager "platforms;android-$sdk" >/dev/null
+      - name: Versions
+        run: |
+          xcodebuild -version
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then version="${GITHUB_REF_NAME#v}"
+          else version=$(grep -oE 'MARKETING_VERSION: "[^"]+"' ios/project.yml | cut -d'"' -f2); fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "BUILD=$(git rev-list --count HEAD)" >> "$GITHUB_ENV"
+          echo "Gravel $version ($(git rev-list --count HEAD))"
+      - name: App Store Connect key
+        env:
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          [ -n "$ASC_KEY_P8_BASE64" ] && [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$APPLE_TEAM_ID" ] \
+            || { echo "A secret is empty: ASC_KEY_P8_BASE64 / ASC_KEY_ID / ASC_ISSUER_ID / APPLE_TEAM_ID"; exit 1; }
+          echo "$ASC_KEY_P8_BASE64" | base64 -d > "$RUNNER_TEMP/AuthKey.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/AuthKey.p8" >> "$GITHUB_ENV"
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen generate
+      - name: Archive
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        working-directory: ios
+        # Unsigned archive; the export step signs it with cloud-managed distribution signing.
+        run: |
+          xcodebuild -project Gravel.xcodeproj -scheme Gravel -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Gravel.xcarchive" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" \
+            CODE_SIGNING_ALLOWED=NO archive | tail -20
+          test -d "$RUNNER_TEMP/Gravel.xcarchive"
+      - name: Sign and upload (or export on a dry run)
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        working-directory: ios
+        run: |
+          cp ExportOptions.plist "$RUNNER_TEMP/ExportOptions.plist"
+          plutil -replace teamID -string "$APPLE_TEAM_ID" "$RUNNER_TEMP/ExportOptions.plist"
+          if [[ "$GITHUB_REF" != refs/tags/v* ]]; then
+            plutil -replace destination -string export "$RUNNER_TEMP/ExportOptions.plist"
+          fi
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Gravel.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+      - name: Remove key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
+      - name: Upload .ipa (dry run)
+        if: "!startsWith(github.ref, 'refs/tags/')"
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gravel-ios-ipa
+          path: ${{ runner.temp }}/export/*.ipa

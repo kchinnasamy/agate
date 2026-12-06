@@ -43,3 +43,23 @@ the iOS platform separately: `xcodebuild -downloadPlatform iOS`.
    through a public link, need a short beta review first.
 
 Testers can send logs from More › Developer & diagnostics › Export logs.
+
+### Uploading from GitHub Actions
+
+The `testflight` workflow (`.github/workflows/testflight.yml`) archives on GitHub's `xcode-27`
+runner and uploads to TestFlight for every `v*` tag, alongside the Android release. The version
+comes from the tag and the build number is the commit count, so `project.yml` needs no edits
+for a release. Running it by hand (Actions › testflight › Run workflow) signs an .ipa without
+uploading it.
+
+It signs with Apple's cloud-managed certificates through an App Store Connect API key:
+
+1. App Store Connect › Users and Access › Integrations › App Store Connect API: generate a team
+   key with the **Admin** role (cloud signing needs it) and download the `.p8` file. Apple lets
+   you download it once.
+2. Add four repository secrets (Settings › Secrets and variables › Actions):
+   `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID` (shown above the key list), and
+   `ASC_KEY_P8_BASE64` (`base64 -i AuthKey_XXXX.p8 | pbcopy`).
+
+Uploads from a Mac by hand still work; use a `CURRENT_PROJECT_VERSION` above the latest
+commit count so Apple accepts the build number.
