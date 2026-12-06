@@ -14,9 +14,14 @@ To submit or update:
    the auto-update check picks up the next `vX.Y.Z` tag.
 
 Each build entry's `scandelete` removes paths in the libpebble3 submodule that Gravel never
-builds: the submodule is a fork of the whole Core Devices app repository, and those paths hold
-prebuilt native libraries (Android `.so`, iOS `.a`) and an ML model. Comments in the recipe are
-stripped by `fdroid rewritemeta`, which fdroiddata's CI enforces, so the reason lives here.
+builds. The submodule is a fork of the whole Core Devices app repository, and its
+`settings.gradle.kts` includes only `libpebble3`, `blobdbgen` and `blobannotations`. The deleted
+paths hold prebuilt native libraries (Android `.so`, iOS `.a`), an ML model, and the app modules
+that use Firebase and Google Play libraries, which F-Droid's scanner rejects. The `prebuild` step
+removes the `publishing {}` block from `libpebble3/build.gradle.kts`, since the scanner rejects
+its GitHub Packages repository and Gravel never publishes. Neither step changes the APK. Comments
+in the recipe are stripped by `fdroid rewritemeta`, which fdroiddata's CI enforces, so the
+reasons live here. The recipe keeps only the latest build, as fdroiddata asks.
 
 From 0.4.1 the build is reproducible: F-Droid builds the tagged commit, checks it is
 byte-identical to the GitHub release APK (`Binaries`) apart from the signature, and ships the

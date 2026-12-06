@@ -13,69 +13,28 @@ Repo: https://github.com/kchinnasamy/gravel.git
 Binaries: https://github.com/kchinnasamy/gravel/releases/download/v%v/gravel-v%v.apk
 
 Builds:
-  - versionName: 0.1.0
-    versionCode: 1
-    commit: v0.1.0
-    subdir: app
-    submodules: true
-    gradle:
-      - yes
-    scandelete:
-      - libs/libpebble3/cactus-native/src/main/jniLibs/
-      - libs/libpebble3/cactus/src/commonMain/resources/ios/lib/
-      - libs/libpebble3/models/
-
-  - versionName: 0.2.0
-    versionCode: 2
-    commit: v0.2.0
-    subdir: app
-    submodules: true
-    gradle:
-      - yes
-    scandelete:
-      - libs/libpebble3/cactus-native/src/main/jniLibs/
-      - libs/libpebble3/cactus/src/commonMain/resources/ios/lib/
-      - libs/libpebble3/models/
-
-  - versionName: 0.3.0
-    versionCode: 3
-    commit: v0.3.0
-    subdir: app
-    submodules: true
-    gradle:
-      - yes
-    scandelete:
-      - libs/libpebble3/cactus-native/src/main/jniLibs/
-      - libs/libpebble3/cactus/src/commonMain/resources/ios/lib/
-      - libs/libpebble3/models/
-
-  - versionName: 0.4.0
-    versionCode: 4
-    commit: v0.4.0
-    subdir: app
-    submodules: true
-    gradle:
-      - yes
-    scandelete:
-      - libs/libpebble3/cactus-native/src/main/jniLibs/
-      - libs/libpebble3/cactus/src/commonMain/resources/ios/lib/
-      - libs/libpebble3/models/
-
   - versionName: 0.4.1
     versionCode: 5
-    commit: v0.4.1
+    commit: 931a78aafca677959c5197eb892aac2840ff1eb3
     subdir: app
     submodules: true
     gradle:
       - yes
+    prebuild: sed -i -e '/^publishing {/,/^}/d' ../libs/libpebble3/libpebble3/build.gradle.kts
     scandelete:
+      - libs/libpebble3/androidApp/
       - libs/libpebble3/cactus-native/src/main/jniLibs/
       - libs/libpebble3/cactus/src/commonMain/resources/ios/lib/
+      - libs/libpebble3/composeApp/
+      - libs/libpebble3/experimental/
+      - libs/libpebble3/index-ai/
       - libs/libpebble3/models/
+      - libs/libpebble3/pebble/
+      - libs/libpebble3/util/
 
 AllowedAPKSigningKeys: b2312ec6767a28db57eb4bf78033274d83df81fcdac7e968ebaaea5efb69aea5
 
-AutoUpdateMode: Version v%v
+AutoUpdateMode: Version
 UpdateCheckMode: Tags
 CurrentVersion: 0.4.1
 CurrentVersionCode: 5
