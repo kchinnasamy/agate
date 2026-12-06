@@ -20,10 +20,11 @@ Builds:
     gradle:
       - yes
     # The libpebble3 submodule is a fork of the whole Core Devices app repository; only its
-    # libpebble3 modules are built. These paths hold a prebuilt native library and an ML model
-    # that Gravel never uses.
+    # libpebble3 modules are built. These paths hold prebuilt native libraries (Android and iOS)
+    # and an ML model that Gravel never uses.
     scandelete:
       - libs/libpebble3/cactus-native/src/main/jniLibs/
+      - libs/libpebble3/cactus/src/commonMain/resources/ios/lib/
       - libs/libpebble3/models/
 
   - versionName: 0.2.0
@@ -35,6 +36,7 @@ Builds:
       - yes
     scandelete:
       - libs/libpebble3/cactus-native/src/main/jniLibs/
+      - libs/libpebble3/cactus/src/commonMain/resources/ios/lib/
       - libs/libpebble3/models/
 
   - versionName: 0.3.0
@@ -46,9 +48,22 @@ Builds:
       - yes
     scandelete:
       - libs/libpebble3/cactus-native/src/main/jniLibs/
+      - libs/libpebble3/cactus/src/commonMain/resources/ios/lib/
+      - libs/libpebble3/models/
+
+  - versionName: 0.4.0
+    versionCode: 4
+    commit: v0.4.0
+    subdir: app
+    submodules: true
+    gradle:
+      - yes
+    scandelete:
+      - libs/libpebble3/cactus-native/src/main/jniLibs/
+      - libs/libpebble3/cactus/src/commonMain/resources/ios/lib/
       - libs/libpebble3/models/
 
 AutoUpdateMode: Version v%v
 UpdateCheckMode: Tags
-CurrentVersion: 0.3.0
-CurrentVersionCode: 3
+CurrentVersion: 0.4.0
+CurrentVersionCode: 4
