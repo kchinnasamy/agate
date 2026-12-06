@@ -13,6 +13,11 @@ To submit or update:
 4. Open a merge request. New versions only need a new `Builds:` entry, or none at all once
    the auto-update check picks up the next `vX.Y.Z` tag.
 
+Each build entry's `scandelete` removes paths in the libpebble3 submodule that Gravel never
+builds: the submodule is a fork of the whole Core Devices app repository, and those paths hold
+prebuilt native libraries (Android `.so`, iOS `.a`) and an ML model. Comments in the recipe are
+stripped by `fdroid rewritemeta`, which fdroiddata's CI enforces, so the reason lives here.
+
 Release builds are unsigned unless signing secrets are present, which is what F-Droid wants:
 it signs with its own key, so an F-Droid install cannot be updated with the GitHub APK or the
 other way round.
