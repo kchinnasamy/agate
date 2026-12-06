@@ -18,6 +18,10 @@ builds: the submodule is a fork of the whole Core Devices app repository, and th
 prebuilt native libraries (Android `.so`, iOS `.a`) and an ML model. Comments in the recipe are
 stripped by `fdroid rewritemeta`, which fdroiddata's CI enforces, so the reason lives here.
 
-Release builds are unsigned unless signing secrets are present, which is what F-Droid wants:
-it signs with its own key, so an F-Droid install cannot be updated with the GitHub APK or the
-other way round.
+From 0.4.1 the build is reproducible: F-Droid builds the tagged commit, checks it is
+byte-identical to the GitHub release APK (`Binaries`) apart from the signature, and ships the
+GitHub APK signed with our key (`AllowedAPKSigningKeys`). So F-Droid and GitHub installs update
+each other. Two settings in `app/build.gradle.kts` make this work: `keepDebugSymbols` for every
+`.so` (AGP strips them on macOS but not on Linux) and `dependenciesInfo` off (F-Droid rejects that
+signing block). To check a release before submitting, build the tag unsigned and run
+`apksigcopier compare gravel-vX.Y.Z.apk --unsigned app-release-unsigned.apk`.

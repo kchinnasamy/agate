@@ -1,0 +1,1 @@
+Fixes crashes on older Android versions: exporting logs and starting dictation on Android 8 and 9, checking notification access on 8.0, and linking the watch on 8 to 11. The release APK is now reproducible, so F-Droid can ship the same signed APK as GitHub. On iOS, notification options that need Android are hidden.

@@ -7,7 +7,7 @@ settings:
   base:
     # Keep in step with versionName in app/build.gradle.kts. Raise the build number for every
     # TestFlight upload; App Store Connect refuses a build number it has seen for this version.
-    MARKETING_VERSION: "0.4.0"
+    MARKETING_VERSION: "0.4.1"
     CURRENT_PROJECT_VERSION: "2"
 targets:
   Gravel:

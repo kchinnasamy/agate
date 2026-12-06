@@ -10,6 +10,7 @@ AutoName: Gravel
 
 RepoType: git
 Repo: https://github.com/kchinnasamy/gravel.git
+Binaries: https://github.com/kchinnasamy/gravel/releases/download/v%v/gravel-v%v.apk
 
 Builds:
   - versionName: 0.1.0
@@ -60,7 +61,21 @@ Builds:
       - libs/libpebble3/cactus/src/commonMain/resources/ios/lib/
       - libs/libpebble3/models/
 
+  - versionName: 0.4.1
+    versionCode: 5
+    commit: v0.4.1
+    subdir: app
+    submodules: true
+    gradle:
+      - yes
+    scandelete:
+      - libs/libpebble3/cactus-native/src/main/jniLibs/
+      - libs/libpebble3/cactus/src/commonMain/resources/ios/lib/
+      - libs/libpebble3/models/
+
+AllowedAPKSigningKeys: b2312ec6767a28db57eb4bf78033274d83df81fcdac7e968ebaaea5efb69aea5
+
 AutoUpdateMode: Version v%v
 UpdateCheckMode: Tags
-CurrentVersion: 0.4.0
-CurrentVersionCode: 4
+CurrentVersion: 0.4.1
+CurrentVersionCode: 5
