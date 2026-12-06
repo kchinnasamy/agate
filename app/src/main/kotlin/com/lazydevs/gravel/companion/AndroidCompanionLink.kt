@@ -42,7 +42,9 @@ class AndroidCompanionLink(
         // sees it, since a connected Pebble does not advertise). Same trick as the Core app uses.
         val request = AssociationRequest.Builder()
             .setSingleDevice(true)
-            .setDeviceProfile(AssociationRequest.DEVICE_PROFILE_WATCH)
+            .apply {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) setDeviceProfile(AssociationRequest.DEVICE_PROFILE_WATCH)
+            }
             .addDeviceFilter(BluetoothDeviceFilter.Builder().setAddress(mac).build())
             .build()
         return try {

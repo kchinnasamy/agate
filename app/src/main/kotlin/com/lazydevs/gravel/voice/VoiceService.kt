@@ -9,6 +9,7 @@ import android.content.pm.ServiceInfo
 import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
 import com.lazydevs.gravel.R
 import com.lazydevs.gravel.ui.MainActivity
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,7 +40,7 @@ class VoiceService : Service() {
             .setOngoing(true)
             .build()
         try {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
             _active.value = true
         } catch (e: SecurityException) {
             // Android refused the microphone type for a background start (while-in-use rule).

@@ -15,12 +15,15 @@ import com.lazydevs.gravel.connection.GravelConnectionService
 @RequiresApi(Build.VERSION_CODES.S)
 class GravelCompanionService : CompanionDeviceService() {
 
+    // Android 13+ calls this one; 12 calls the address variant below.
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     @Deprecated("Deprecated in Java")
     override fun onDeviceAppeared(associationInfo: AssociationInfo) {
         Log.i(TAG, "watch appeared: ${associationInfo.displayName}")
         restore()
     }
 
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     @Deprecated("Deprecated in Java")
     override fun onDeviceDisappeared(associationInfo: AssociationInfo) {
         Log.i(TAG, "watch disappeared: ${associationInfo.displayName}")

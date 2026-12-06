@@ -10,6 +10,7 @@ import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
 import com.lazydevs.gravel.R
 import io.rebble.libpebblecommon.notification.LibPebbleNotificationListener
@@ -20,8 +21,11 @@ class AndroidNotificationsStatus(private val context: Context) : NotificationsSt
         get() = LibPebbleNotificationListener.componentName(context)
 
     override val isAccessGranted: Boolean
-        get() = context.getSystemService(NotificationManager::class.java)
-            .isNotificationListenerAccessGranted(listener)
+        get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            context.getSystemService(NotificationManager::class.java).isNotificationListenerAccessGranted(listener)
+        } else {
+            NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+        }
 
     /**
      * With a companion-device association the OS offers an in-app dialog (what microPebble uses);

@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- libpebble3's PhoneNetworkMonitor registers a default-network callback at init and
          crashes without this; the lib manifest does not merge it in. -->
@@ -83,9 +84,11 @@
                 android:resource="@xml/log_paths" />
         </provider>
 
-        <!-- Bound by the system while the linked watch is nearby (companion device presence). -->
+        <!-- Bound by the system while the linked watch is nearby (companion device presence).
+             Android 12+ only; older versions never bind it. -->
         <service
             android:name=".companion.GravelCompanionService"
+            tools:targetApi="s"
             android:exported="true"
             android:permission="android.permission.BIND_COMPANION_DEVICE_SERVICE">
             <intent-filter>

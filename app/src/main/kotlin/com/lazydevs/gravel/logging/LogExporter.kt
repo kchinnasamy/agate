@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Process
 import androidx.core.content.FileProvider
+import androidx.core.content.pm.PackageInfoCompat
 import kotlinx.io.files.Path
 import java.io.File
 
@@ -31,7 +32,7 @@ class LogExporter(private val context: Context, private val writer: FileLogWrite
     private fun deviceInfo(): String {
         val info = context.packageManager.getPackageInfo(context.packageName, 0)
         return """
-            App: ${info.versionName} (${info.longVersionCode})
+            App: ${info.versionName} (${PackageInfoCompat.getLongVersionCode(info)})
             Device: ${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE})
             Android: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})
             Build: ${Build.FINGERPRINT}
