@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Slate-blue trail marker background; stones in the foreground drawable are warm greys. -->
+    <!-- Slate-blue background; the agate bands in the foreground drawable are creams and slate blues. -->
     <color name="ic_launcher_background">#3B5B7A</color>
     <color name="agate_slate">#3B5B7A</color>
 </resources>
