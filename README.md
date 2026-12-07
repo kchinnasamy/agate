@@ -64,7 +64,8 @@ The iOS app runs the same code and screens as Android, with these differences:
 
 - iPhone sends notifications and calls to the watch itself (Apple Notification Center Service);
   Agate does not read them. Per-contact settings are not available on iOS.
-- Dictation is not available on iOS yet.
+- Dictation goes through Apple's speech recognizer, on the device when your language supports
+  it. Turn it on with Enable under Watch dictation, which asks for speech recognition.
 - iOS can relaunch Agate in the background to restore the watch connection (Bluetooth state
   restoration). If you swipe Agate away yourself, iOS does not relaunch it until you open it.
 - Installing from a file, backups and watch screenshots go through the iOS document picker and
@@ -93,8 +94,8 @@ installing apps, `api.github.com` and `github.com` for PebbleOS firmware release
 app-store CDN for icons and screenshots. No analytics, no crash reporting, no account. The full
 [privacy policy](PRIVACY.md) covers Android and iOS.
 
-On iOS, Agate asks for Bluetooth, calendar and location in the same way, and for adding to
-Photos only when you save a watch screenshot.
+On iOS, Agate asks for Bluetooth, calendar, location and speech recognition (for dictation) in
+the same way, and for adding to Photos only when you save a watch screenshot.
 
 ## Building
 

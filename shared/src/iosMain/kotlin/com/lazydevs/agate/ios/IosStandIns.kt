@@ -9,7 +9,6 @@ import com.lazydevs.agate.developer.DeveloperRepository
 import com.lazydevs.agate.notifications.NotificationsStatus
 import com.lazydevs.agate.notifications.TempMuteStore
 import com.lazydevs.agate.settings.AlertPrefs
-import com.lazydevs.agate.voice.VoiceStatus
 import com.lazydevs.agate.weather.WeatherAccess
 import com.lazydevs.agate.weather.WeatherPlace
 import com.lazydevs.agate.weather.WeatherRepository
@@ -17,7 +16,6 @@ import com.lazydevs.agate.weather.WeatherState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flowOf
 import platform.Foundation.NSUserDefaults
@@ -25,7 +23,7 @@ import platform.Foundation.NSUserDefaults
 /*
  * iOS counterparts for the Android-only pieces. iOS relays notifications to the watch itself
  * (ANCS), asks for Bluetooth on first use, and has no companion-device role, so those report
- * ready. Dictation and the developer connection are not built for iOS yet.
+ * ready. The developer connection is not built for iOS yet.
  */
 
 internal object IosNotificationsStatus : NotificationsStatus {
@@ -54,17 +52,6 @@ internal object IosCallAccess : CallAccess {
     override val permissions: List<String> = emptyList()
     override val isGranted: Boolean = true
     override fun onGranted() = Unit
-}
-
-/** Dictation needs a Speex decoder and Apple's speech recognizer; not built yet, so the row is hidden. */
-internal object IosVoiceStatus : VoiceStatus {
-    override val isSupported: Boolean = false
-    override val permission: String = ""
-    override val isPermissionGranted: Boolean = false
-    override val isActive: StateFlow<Boolean> = MutableStateFlow(false)
-    override val isWanted: Boolean = false
-    override fun start() = Unit
-    override fun restoreIfWanted(): Boolean = false
 }
 
 internal object IosDeveloperRepository : DeveloperRepository {

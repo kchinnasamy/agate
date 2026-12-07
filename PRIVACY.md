@@ -56,6 +56,10 @@ Agate asks for a permission when you turn on the feature that needs it:
   and per-contact mute settings.
 - **Microphone (Android):** dictation from the watch, transcribed by your phone's default speech
   recognizer.
+- **Speech recognition (iOS):** dictation from the watch. Agate passes the audio the watch
+  recorded to Apple's speech recognizer. It recognizes on the iPhone when your language supports
+  that; otherwise Apple's recognizer handles the audio under Apple's privacy policy. Agate does
+  not use the phone's microphone or keep the audio.
 - **Location:** weather for where you are, and positions for watchfaces that ask for one.
 - **Photos, add only (iOS):** saving a watch screenshot when you choose Save Image.
 

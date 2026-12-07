@@ -128,6 +128,9 @@
     <string name="capability_dictation_title">Watch dictation</string>
     <string name="capability_dictation_description">Reply by voice using the phone's speech recognizer.</string>
     <string name="capability_dictation_active">Ready</string>
+    <!-- iOS dictation: shown on the watch as the transcript, so the user sees what to fix. -->
+    <string name="voice_error_ios_not_authorized">Open Agate on the phone and tap Enable under Watch dictation</string>
+    <string name="voice_error_ios_unavailable">Speech recognition is not available on the phone right now</string>
     <string name="action_enable">Enable</string>
 
 

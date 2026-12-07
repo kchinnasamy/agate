@@ -37,6 +37,7 @@ targets:
         NSCalendarsUsageDescription: Agate puts your upcoming events on the watch timeline.
         NSPhotoLibraryAddUsageDescription: Agate saves watch screenshots to your photos when you choose Save Image.
         NSLocationWhenInUseUsageDescription: Agate uses your approximate location for the watch's weather.
+        NSSpeechRecognitionUsageDescription: Agate turns what you say into your watch into text for replies and dictation.
         NSLocalNetworkUsageDescription: Agate can reach a Pebble emulator on this network for testing.
         UIBackgroundModes: [bluetooth-central]
     configFiles:

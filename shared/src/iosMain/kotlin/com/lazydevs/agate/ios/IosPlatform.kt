@@ -38,6 +38,7 @@ class IosPlatform internal constructor(private val graph: IosGraph) : AgatePlatf
         when {
             IosPermissions.CALENDAR in permissions -> (graph.calendarAccess as IosCalendarAccess).request(onResult)
             IosPermissions.LOCATION in permissions -> graph.location.request(onResult)
+            IosPermissions.SPEECH in permissions -> graph.speech.request(onResult)
             else -> onResult()
         }
     }

@@ -8,6 +8,11 @@ import com.lazydevs.agate.contacts.LibPebbleContactsRepository
 import com.lazydevs.agate.core.AgateConnection
 import com.lazydevs.agate.core.createAgateConnection
 import com.lazydevs.agate.core.forAgateIos
+import com.lazydevs.agate.core.voice.AppleSpeechTranscriber
+import com.lazydevs.agate.res.Res
+import com.lazydevs.agate.res.voice_error_ios_not_authorized
+import com.lazydevs.agate.res.voice_error_ios_unavailable
+import org.jetbrains.compose.resources.getString
 import com.lazydevs.agate.logging.FileLogWriter
 import co.touchlab.kermit.Logger
 import com.lazydevs.agate.firmware.LibPebbleFirmwareRepository
@@ -55,14 +60,26 @@ class IosGraph : AgateGraph {
         Logger.addLogWriter(fileLogWriter)
     }
 
-    override val connection: AgateConnection = createAgateConnection()
+    internal val speech = IosSpeechAccess()
+
+    /** Dictation through Apple's speech recognizer; texts are localized here, not in core. */
+    private val transcriber = AppleSpeechTranscriber(
+        messages = {
+            AppleSpeechTranscriber.Messages(
+                notAuthorized = getString(Res.string.voice_error_ios_not_authorized),
+                unavailable = getString(Res.string.voice_error_ios_unavailable),
+            )
+        },
+    )
+
+    override val connection: AgateConnection = createAgateConnection(transcriber)
     private val lib get() = connection.lib
     private val defaults = NSUserDefaults.standardUserDefaults
 
     override val notificationsStatus: NotificationsStatus = IosNotificationsStatus
     internal val location = IosLocation()
     override val calendarAccess: CalendarAccess = IosCalendarAccess(lib)
-    override val voiceStatus: VoiceStatus = IosVoiceStatus
+    override val voiceStatus: VoiceStatus = speech
     override val companionLink: CompanionLink = IosCompanionLink
     override val callAccess: CallAccess = IosCallAccess
     override val weatherAccess: WeatherAccess = location

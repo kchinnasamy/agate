@@ -38,6 +38,8 @@
 	<string>Agate uses your approximate location for the watch's weather.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Agate saves watch screenshots to your photos when you choose Save Image.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Agate turns what you say into your watch into text for replies and dictation.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>bluetooth-central</string>

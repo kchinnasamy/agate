@@ -34,6 +34,10 @@ kotlin {
             api("io.rebble:libpebble3")
             implementation(libs.coroutines.core)
         }
+        iosMain.dependencies {
+            // The iOS transcriber logs through Kermit so its lines reach the exported log file.
+            implementation(libs.kermit)
+        }
         getByName("androidHostTest").dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlin.test.junit)

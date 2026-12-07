@@ -8,6 +8,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import com.lazydevs.agate.calendar.CalendarAccess
+import com.lazydevs.agate.voice.VoiceStatus
 import com.lazydevs.agate.weather.GeoPoint
 import com.lazydevs.agate.weather.LocationSource
 import com.lazydevs.agate.weather.WeatherAccess
@@ -28,11 +29,16 @@ import platform.Foundation.NSError
 import platform.Foundation.NSOperatingSystemVersion
 import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSURL
+import platform.Speech.SFSpeechRecognizer
+import platform.Speech.SFSpeechRecognizerAuthorizationStatus
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationOpenSettingsURLString
 import platform.darwin.NSObject
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlin.coroutines.resume
 import kotlin.time.Duration.Companion.seconds
 
@@ -40,6 +46,7 @@ import kotlin.time.Duration.Companion.seconds
 object IosPermissions {
     const val CALENDAR = "ios.calendar"
     const val LOCATION = "ios.location"
+    const val SPEECH = "ios.speech"
 }
 
 internal fun openAppSettings() {
@@ -72,6 +79,33 @@ internal class IosCalendarAccess(private val lib: LibPebble) : CalendarAccess {
         )
         if (ios17) store.requestFullAccessToEventsWithCompletion(callback)
         else @Suppress("DEPRECATION") store.requestAccessToEntityType(EKEntityType.EKEntityTypeEvent, callback)
+    }
+}
+
+/**
+ * Watch dictation on iOS needs only the speech-recognition permission: the audio comes from the
+ * watch, not the microphone, and there is no service to keep running. So "active" means granted.
+ */
+internal class IosSpeechAccess : VoiceStatus {
+    private fun status() = SFSpeechRecognizer.authorizationStatus()
+    private fun authorized() =
+        status() == SFSpeechRecognizerAuthorizationStatus.SFSpeechRecognizerAuthorizationStatusAuthorized
+
+    private val active = MutableStateFlow(authorized())
+
+    override val permission: String = IosPermissions.SPEECH
+    override val isPermissionGranted: Boolean get() = authorized()
+    override val isActive: StateFlow<Boolean> = active.asStateFlow()
+    override val isWanted: Boolean get() = authorized()
+    override fun start() { active.value = authorized() }
+    override fun restoreIfWanted(): Boolean { start(); return active.value }
+
+    fun request(done: () -> Unit) {
+        if (status() != SFSpeechRecognizerAuthorizationStatus.SFSpeechRecognizerAuthorizationStatusNotDetermined) {
+            if (!authorized()) openAppSettings()
+            start(); done(); return
+        }
+        SFSpeechRecognizer.requestAuthorization { _ -> onMain { start(); done() } }
     }
 }
 
