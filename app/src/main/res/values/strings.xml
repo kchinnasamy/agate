@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Gravel</string>
+    <string name="app_name">Agate</string>
     <string name="notification_channel_alerts">Watch alerts</string>
     <string name="notification_full_charge_title">%s is fully charged</string>
     <string name="notification_full_charge_text">You can take it off the charger.</string>
@@ -15,10 +15,10 @@
     <string name="voice_error_android_version">Dictation needs Android 13 or newer</string>
     <string name="voice_error_no_recognizer">No voice recognition app installed on the phone</string>
     <string name="voice_error_no_default">No default voice input app on the phone, see phone notifications</string>
-    <string name="voice_error_not_enabled">Open Gravel on the phone and tap Enable under Watch dictation</string>
+    <string name="voice_error_not_enabled">Open Agate on the phone and tap Enable under Watch dictation</string>
 
     <string name="notification_channel_test">Test notifications</string>
-    <string name="test_notification_title">Gravel test</string>
+    <string name="test_notification_title">Agate test</string>
     <string name="test_notification_body">If you can read this on your watch, notifications work. Reply by voice to test dictation.</string>
     <string name="test_notification_reply_label">Reply</string>
     <string name="test_notification_reply_received">Reply from the watch</string>

@@ -1,11 +1,11 @@
-# Gravel on iOS
+# Agate on iOS
 
 The iOS app runs the same Compose Multiplatform UI as Android, from the `shared` module, inside a
 small SwiftUI host. The Xcode project is generated from `project.yml`:
 
 ```
 brew install xcodegen
-cd ios && xcodegen generate && open Gravel.xcodeproj
+cd ios && xcodegen generate && open Agate.xcodeproj
 ```
 
 Each build first runs `./gradlew :shared:embedAndSignAppleFrameworkForXcode`, so the Kotlin
@@ -28,15 +28,15 @@ Needs a paid Apple Developer Program membership, and Xcode 27 or later (from Apr
 Connect refuses builds made with an older SDK). Xcode 27 needs macOS 26.6 or later, and downloads
 the iOS platform separately: `xcodebuild -downloadPlatform iOS`.
 
-1. In App Store Connect, create the app with bundle ID `com.lazydevs.gravel.ios`.
+1. In App Store Connect, create the app with bundle ID `com.lazydevs.agate.ios`.
 2. Raise `CURRENT_PROJECT_VERSION` in `project.yml` for every upload (and `MARKETING_VERSION` for
    a new release), then `xcodegen generate`.
 3. Choose the **Any iOS Device** destination, then Product › Archive, and in the Organizer:
    Distribute App › TestFlight & App Store. From the command line:
    ```
-   xcodebuild -project Gravel.xcodeproj -scheme Gravel -configuration Release \
-     -destination 'generic/platform=iOS' -archivePath build/Gravel.xcarchive -allowProvisioningUpdates archive
-   xcodebuild -exportArchive -archivePath build/Gravel.xcarchive -exportOptionsPlist ExportOptions.plist \
+   xcodebuild -project Agate.xcodeproj -scheme Agate -configuration Release \
+     -destination 'generic/platform=iOS' -archivePath build/Agate.xcarchive -allowProvisioningUpdates archive
+   xcodebuild -exportArchive -archivePath build/Agate.xcarchive -exportOptionsPlist ExportOptions.plist \
      -exportPath build/export -allowProvisioningUpdates
    ```
 4. Internal testers (your team) can install as soon as processing finishes. External testers,

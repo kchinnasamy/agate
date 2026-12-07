@@ -37,7 +37,7 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', '**/gradle-wrapper.properties', '**/libs.versions.toml', '.gitmodules') }}
           restore-keys: gradle-${{ runner.os }}-
       - name: Unit tests
-        run: ./gradlew :app:testDebugUnitTest :gravel-core:testAndroidHostTest --no-daemon --stacktrace
+        run: ./gradlew :app:testDebugUnitTest :agate-core:testAndroidHostTest --no-daemon --stacktrace
       - name: Build
         run: ./gradlew :app:assembleDebug :app:assembleRelease --no-daemon --stacktrace
       - name: Upload test reports
@@ -47,11 +47,11 @@ jobs:
           name: test-reports
           path: |
             app/build/reports/tests
-            gravel-core/build/reports/tests
+            agate-core/build/reports/tests
       - name: Upload APKs
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: gravel-apks
+          name: agate-apks
           path: |
             app/build/outputs/apk/debug/*.apk
             app/build/outputs/apk/release/*.apk

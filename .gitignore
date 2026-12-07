@@ -11,7 +11,7 @@ captures/
 keystore.properties
 
 # iOS (project is generated from ios/project.yml with xcodegen)
-ios/Gravel.xcodeproj/
+ios/Agate.xcodeproj/
 ios/build/
 ios/build.log
 ios/build-mac.log

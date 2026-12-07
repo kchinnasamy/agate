@@ -6,11 +6,11 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-// Gravel's app logic and, step by step, its screens: everything that is the same on Android and
+// Agate's app logic and, step by step, its screens: everything that is the same on Android and
 // iOS. Platform pieces (services, permissions, the notification listener) stay in :app or iosMain.
 kotlin {
     android {
-        namespace = "com.lazydevs.gravel.shared"
+        namespace = "com.lazydevs.agate.shared"
         compileSdk = libs.versions.compileSdk.get().toInt()
         minSdk = libs.versions.minSdk.get().toInt()
         // Packages composeResources (strings) into the APK; off by default for KMP Android libraries.
@@ -19,9 +19,9 @@ kotlin {
 
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
         target.binaries.framework {
-            baseName = "GravelShared"
+            baseName = "AgateShared"
             isStatic = true
-            export(project(":gravel-core"))
+            export(project(":agate-core"))
         }
     }
 
@@ -36,7 +36,7 @@ kotlin {
             }
         }
         commonMain.dependencies {
-            api(project(":gravel-core"))
+            api(project(":agate-core"))
             implementation(libs.coroutines.core)
             implementation(libs.kmp.lifecycle.viewmodel)
             implementation(libs.kotlinx.datetime)
@@ -73,6 +73,6 @@ kotlin {
 
 compose.resources {
     publicResClass = true
-    packageOfResClass = "com.lazydevs.gravel.res"
+    packageOfResClass = "com.lazydevs.agate.res"
     generateResClass = always
 }

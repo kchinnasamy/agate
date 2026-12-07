@@ -27,13 +27,13 @@
     <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
-        android:name=".GravelApp"
+        android:name=".AgateApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:networkSecurityConfig="@xml/network_security"
         android:label="@string/app_name"
-        android:theme="@style/Theme.Gravel"
+        android:theme="@style/Theme.Agate"
         android:supportsRtl="true">
 
         <activity
@@ -44,7 +44,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Install a watchapp/watchface: "open with Gravel" on a .pbw file. -->
+            <!-- Install a watchapp/watchface: "open with Agate" on a .pbw file. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -65,7 +65,7 @@
         </activity>
 
         <service
-            android:name=".connection.GravelConnectionService"
+            android:name=".connection.AgateConnectionService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
 
@@ -87,7 +87,7 @@
         <!-- Bound by the system while the linked watch is nearby (companion device presence).
              Android 12+ only; older versions never bind it. -->
         <service
-            android:name=".companion.GravelCompanionService"
+            android:name=".companion.AgateCompanionService"
             tools:targetApi="s"
             android:exported="true"
             android:permission="android.permission.BIND_COMPANION_DEVICE_SERVICE">

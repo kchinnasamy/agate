@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Gravel</string>
+    <string name="app_name">Agate</string>
     <string name="home_tagline">Your Pebble, connected. No account, no cloud.</string>
     <string name="home_section_phone_access">Phone access</string>
 
@@ -13,11 +13,11 @@
     <string name="action_pair_watch">Pair your Pebble</string>
 
     <string name="home_apps_title">Watch apps</string>
-    <string name="home_apps_description">Apps and watchfaces on the watch. Install a .pbw by opening it with Gravel.</string>
+    <string name="home_apps_description">Apps and watchfaces on the watch. Install a .pbw by opening it with Agate.</string>
     <string name="apps_title">Watch apps</string>
     <string name="apps_watchfaces">Watchfaces</string>
     <string name="apps_watchapps">Apps</string>
-    <string name="apps_how_to_install">To install an app or watchface, open a .pbw file (from a browser download or a file manager) and choose Gravel.</string>
+    <string name="apps_how_to_install">To install an app or watchface, open a .pbw file (from a browser download or a file manager) and choose Agate.</string>
     <string name="apps_empty">Nothing in the locker yet.</string>
     <string name="apps_installing">Installing %1$s…</string>
     <string name="apps_installed">Installed %1$s</string>
@@ -41,7 +41,7 @@
     <string name="developer_listening">Listening on %1$s — use: pebble install --phone &lt;ip&gt;</string>
     <string name="developer_no_wifi">Listening, but the phone is not on Wi-Fi.</string>
     <string name="developer_logs">Logs</string>
-    <string name="developer_logs_description">Bundle Gravel's recent logs and device details into one text file to attach to a bug report. Notification contents are not included in full.</string>
+    <string name="developer_logs_description">Bundle Agate's recent logs and device details into one text file to attach to a bug report. Notification contents are not included in full.</string>
     <string name="action_export_logs">Export logs</string>
     <string name="developer_exporting">Preparing…</string>
     <string name="action_watch_settings">Watch settings</string>
@@ -85,7 +85,7 @@
     <string name="watches_trouble_body">Try these in order: move the phone next to the watch, turn Bluetooth off and on, restart the watch (hold Back for 10 seconds), and if nothing helps forget the watch here and pair it again.</string>
     <string name="watches_open_bluetooth_settings">Open Bluetooth settings</string>
     <string name="home_other_companions_title">Another Pebble app is installed</string>
-    <string name="home_other_companions_body">%1$s also talks to Pebble watches. Only one app can hold the connection, so keep it from connecting while Gravel is in use, or uninstall it.</string>
+    <string name="home_other_companions_body">%1$s also talks to Pebble watches. Only one app can hold the connection, so keep it from connecting while Agate is in use, or uninstall it.</string>
     <string name="home_firmware_available">PebbleOS %1$s is available</string>
     <string name="home_firmware_available_hint">Open Firmware to install it</string>
     <string name="ws_group_phone">On the phone</string>
@@ -104,7 +104,7 @@
     <string name="watches_state_pairing_lost">Pairing lost: the watch no longer trusts this phone. Forget it here, then pair again.</string>
     <string name="action_forget_repair">Forget &amp; pair again</string>
     <string name="watches_forget_title">Forget %1$s?</string>
-    <string name="watches_forget_text">Gravel will stop connecting to this watch and remove it from the list. You can pair it again later.</string>
+    <string name="watches_forget_text">Agate will stop connecting to this watch and remove it from the list. You can pair it again later.</string>
     <string name="action_connect">Connect</string>
     <string name="action_disconnect">Disconnect</string>
     <string name="action_forget">Forget</string>
@@ -116,7 +116,7 @@
     <string name="watch_connected">Connected: %1$s</string>
 
     <string name="capability_bluetooth_title">Bluetooth</string>
-    <string name="capability_bluetooth_description">Gravel needs Nearby devices access to find and talk to your watch.</string>
+    <string name="capability_bluetooth_description">Agate needs Nearby devices access to find and talk to your watch.</string>
     <string name="capability_notifications_title">Notifications</string>
     <string name="capability_notifications_description">Mirror phone notifications and control music from your wrist.</string>
     <string name="capability_granted">Granted</string>
@@ -162,7 +162,7 @@
     <string name="action_export">Export</string>
     <string name="action_open_on_watch">Open on watch</string>
     <string name="home_section_more">More</string>
-    <string name="home_version">Gravel %1$s · free software, AGPL-3.0</string>
+    <string name="home_version">Agate %1$s · free software, AGPL-3.0</string>
     <string name="home_watch_none_title">No watch yet</string>
     <plurals name="home_watch_paired_title">
         <item quantity="one">%1$d watch paired</item>
@@ -194,8 +194,8 @@
     <string name="ws_group_music">Music</string>
     <string name="ws_group_vibration">Vibration</string>
     <string name="ws_group_other">Other</string>
-    <string name="home_welcome_title">Welcome to Gravel</string>
-    <string name="home_welcome_body">Gravel keeps your Pebble connected to this phone and brings notifications, calendar, calls and dictation to your wrist.</string>
+    <string name="home_welcome_title">Welcome to Agate</string>
+    <string name="home_welcome_body">Agate keeps your Pebble connected to this phone and brings notifications, calendar, calls and dictation to your wrist.</string>
     <string name="home_welcome_hint">On the watch, open Settings › Bluetooth so it can be found.</string>
     <string name="home_battery">Battery %1$d%</string>
     <plurals name="home_access_progress">
@@ -219,17 +219,17 @@
         <item quantity="other">%1$d hours</item>
     </plurals>
     <string name="weather_answer_broken">Answer broken weather apps</string>
-    <string name="weather_answer_broken_hint">Old watchfaces call OpenWeatherMap with keys that no longer work. When that call is refused, Gravel answers it with Open-Meteo data instead.</string>
+    <string name="weather_answer_broken_hint">Old watchfaces call OpenWeatherMap with keys that no longer work. When that call is refused, Agate answers it with Open-Meteo data instead.</string>
     <string name="action_search">Search</string>
     <string name="capability_weather_title">Weather</string>
     <string name="capability_weather_description">Show the local forecast in the watch's Weather app.</string>
-    <string name="support_title">Support Gravel</string>
-    <string name="support_description">Gravel is free and open source, built in spare time. The free options help just as much as the paid ones, so please start there.</string>
+    <string name="support_title">Support Agate</string>
+    <string name="support_description">Agate is free and open source, built in spare time. The free options help just as much as the paid ones, so please start there.</string>
     <string name="support_free">Free, takes a minute</string>
-    <string name="support_star">⭐ Star Gravel on GitHub</string>
+    <string name="support_star">⭐ Star Agate on GitHub</string>
     <string name="support_report">🐞 Report a bug or ask for a feature</string>
     <string name="support_paid">Only if you have spare cash</string>
-    <string name="support_caveat">If money is tight or you need it for yourself or family, skip this. Gravel stays free either way, and a star means just as much.</string>
+    <string name="support_caveat">If money is tight or you need it for yourself or family, skip this. Agate stays free either way, and a star means just as much.</string>
     <string name="support_coffee">Buy me a coffee</string>
     <string name="support_liberapay">Donate on Liberapay</string>
     <string name="capability_weather_background_hint">Allow location all the time so watchfaces and the weather can update while the phone is in your pocket.</string>
@@ -255,7 +255,7 @@
     <string name="home_watch_settings_hint">Backlight, vibration, quiet time and more</string>
     <string name="home_firmware_hint">Updates and firmware files</string>
     <string name="about_title">About</string>
-    <string name="about_version">Gravel %1$s</string>
+    <string name="about_version">Agate %1$s</string>
     <string name="about_license">Free software under the AGPL-3.0</string>
     <string name="about_source">Source code on GitHub</string>
     <string name="store_title">App store</string>
@@ -274,7 +274,7 @@
     <string name="action_retry">Retry</string>
     <string name="action_clear">Clear</string>
     <string name="store_browse_title">Browse the app store</string>
-    <string name="store_browse_hint">Thousands of watchfaces and apps. You can also open a .pbw file with Gravel.</string>
+    <string name="store_browse_hint">Thousands of watchfaces and apps. You can also open a .pbw file with Agate.</string>
     <plurals name="notification_apps_show_system">
         <item quantity="one">Show %1$d hidden system app</item>
         <item quantity="other">Show %1$d hidden system apps</item>
@@ -376,7 +376,7 @@
     <string name="contacts_title">Contacts</string>
     <string name="contacts_summary">Mute or prioritise people</string>
     <string name="contacts_hint">Muted people never reach the watch. Priority people get through even when their app or channel is muted.</string>
-    <string name="contacts_no_permission">Gravel needs the Calls access from the Phone tab to read your contacts.</string>
+    <string name="contacts_no_permission">Agate needs the Calls access from the Phone tab to read your contacts.</string>
     <string name="contacts_search">Search contacts</string>
     <string name="contacts_only_notified">Only with notifications</string>
     <string name="contacts_empty">No contacts found.</string>
@@ -386,7 +386,7 @@
     <string name="contacts_priority">Priority</string>
     <string name="contacts_priority_hint">Always sent, even from a muted app</string>
     <string name="contacts_vibration">Vibration</string>
-    <string name="capability_calls_link_hint">Gravel is not linked to the watch as its companion app, so calls from apps like WhatsApp or Signal can’t reach it. Link it once and Android will allow them.</string>
+    <string name="capability_calls_link_hint">Agate is not linked to the watch as its companion app, so calls from apps like WhatsApp or Signal can’t reach it. Link it once and Android will allow them.</string>
     <string name="action_link_watch">Link the watch</string>
     <string name="capability_calls_granted_hint">Calls on the watch · tap for options</string>
     <string name="action_done">Done</string>
@@ -520,8 +520,8 @@
     <string name="backup_restore_hint">Re-install everything from a saved list via the store</string>
     <string name="backup_restoring">Restoring %1$d of %2$d…</string>
     <string name="backup_restored">%1$d installed, %2$d already present, %3$d not found in the store</string>
-    <string name="backup_invalid">That file is not a Gravel app list.</string>
-    <string name="backup_file_name">gravel-apps.json</string>
+    <string name="backup_invalid">That file is not a Agate app list.</string>
+    <string name="backup_file_name">agate-apps.json</string>
     <string name="backup_exported">App list saved.</string>
     <string name="backup_export_failed">Could not save the file.</string>
     <string name="language_title">Language</string>

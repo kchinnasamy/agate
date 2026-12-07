@@ -1,7 +1,7 @@
-# Gravel
+# Agate
 
-[![Release](https://img.shields.io/github/v/release/kchinnasamy/gravel)](https://github.com/kchinnasamy/gravel/releases/latest)
-[![Build](https://github.com/kchinnasamy/gravel/actions/workflows/build.yml/badge.svg)](https://github.com/kchinnasamy/gravel/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/kchinnasamy/agate)](https://github.com/kchinnasamy/agate/releases/latest)
+[![Build](https://github.com/kchinnasamy/agate/actions/workflows/build.yml/badge.svg)](https://github.com/kchinnasamy/agate/actions/workflows/build.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/lazydevs)
 [![Liberapay](https://img.shields.io/badge/Liberapay-donate-f6c915?logo=liberapay&logoColor=black)](https://liberapay.com/lazydevs/donate)
@@ -9,30 +9,31 @@
 An account-free, open-source companion app for Pebble watches, for Android, with an iOS version
 in public beta.
 
-Gravel owns the Bluetooth connection to your Pebble and exposes the standard **PebbleKit2**
+Agate owns the Bluetooth connection to your Pebble and exposes the standard **PebbleKit2**
 interface, so apps like [Wristotle](https://codeberg.org/wristotle/wristotle-companion) ride it
 unchanged: no sign-in, no cloud, no proprietary companion required. It's the same role
 microPebble and the Core Devices app play, built as a minimal FOSS alternative.
 
-> *Gravel* is the layer of small stones that quietly makes a path walkable. That's the job: stay
-> underfoot, out of the way, and keep your watch connected.
+Agate was called Gravel until version 0.5.0. It was renamed because F-Droid already lists a
+different Pebble app named Gravel ([`com.anopticlabs.gravel`](https://f-droid.org/packages/com.anopticlabs.gravel/)).
+Agate is not affiliated with that app, or with Core Devices.
 
 ## Install
 
-- **Android, GitHub Releases**: [latest release](https://github.com/kchinnasamy/gravel/releases/latest),
+- **Android, GitHub Releases**: [latest release](https://github.com/kchinnasamy/agate/releases/latest),
   a signed APK plus its SHA-256, published by the release workflow for every `vX.Y.Z` tag.
 - **Android, F-Droid**: in review ([fdroiddata !60945](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/60945));
   the recipe is in [`fdroid/`](fdroid/). The build is reproducible, so F-Droid ships the same APK
   with the same signature as GitHub, and you can switch between the two without reinstalling.
-- **iOS, TestFlight**: [join the public beta](https://testflight.apple.com/join/7w1VsNYx). Install
-  Apple's TestFlight app first, then open the link on your iPhone, iPad or Apple Silicon Mac.
+- **iOS, TestFlight**: a new public beta link is coming with the renamed app. Install Apple's
+  TestFlight app first, then open the link on your iPhone, iPad or Apple Silicon Mac.
 
 Requirements: Android 8.0 or newer on a 64-bit ARM phone, or iOS 16 or newer (also runs on Apple
 Silicon Macs), and a Pebble that connects over Bluetooth LE. Developed on a Pixel running
 GrapheneOS with a Core Time 2; the iOS version has so far been tested on a Mac.
 
 Only one app can hold the watch connection. Disconnect the watch in the Core Devices app,
-microPebble or any other companion before pairing it with Gravel.
+microPebble or any other companion before pairing it with Agate.
 
 ## What it does
 
@@ -61,10 +62,10 @@ Everything a Pebble companion normally needs, with no account and no cloud of it
 The iOS app runs the same code and screens as Android, with these differences:
 
 - iPhone sends notifications and calls to the watch itself (Apple Notification Center Service);
-  Gravel does not read them. Per-contact settings are not available on iOS.
+  Agate does not read them. Per-contact settings are not available on iOS.
 - Dictation is not available on iOS yet.
-- iOS can relaunch Gravel in the background to restore the watch connection (Bluetooth state
-  restoration). If you swipe Gravel away yourself, iOS does not relaunch it until you open it.
+- iOS can relaunch Agate in the background to restore the watch connection (Bluetooth state
+  restoration). If you swipe Agate away yourself, iOS does not relaunch it until you open it.
 - Installing from a file, backups and watch screenshots go through the iOS document picker and
   share sheet.
 
@@ -72,8 +73,8 @@ Build and TestFlight steps are in [`ios/README.md`](ios/README.md).
 
 ## Permissions and network
 
-Gravel asks for what each feature needs and nothing up front except Bluetooth. Every row
-re-asks on tap, and once Android stops showing a dialog the same tap opens Gravel's Settings page:
+Agate asks for what each feature needs and nothing up front except Bluetooth. Every row
+re-asks on tap, and once Android stops showing a dialog the same tap opens Agate's Settings page:
 
 | Grant | Used for |
 | --- | --- |
@@ -91,28 +92,28 @@ installing apps, `api.github.com` and `github.com` for PebbleOS firmware release
 app-store CDN for icons and screenshots. No analytics, no crash reporting, no account. The full
 [privacy policy](PRIVACY.md) covers Android and iOS.
 
-On iOS, Gravel asks for Bluetooth, calendar and location in the same way, and for adding to
+On iOS, Agate asks for Bluetooth, calendar and location in the same way, and for adding to
 Photos only when you save a watch screenshot.
 
 ## Building
 
 libpebble3 lives in a git **submodule** at `libs/libpebble3` — a fork of
-[`coredevices/mobileapp`](https://github.com/coredevices/mobileapp) whose `gravel` branch
+[`coredevices/mobileapp`](https://github.com/coredevices/mobileapp) whose `agate` branch
 builds only the libpebble3 library modules — consumed via a Gradle **composite build** with
 dependency substitution (the same pattern microPebble uses).
 
 ```
-git clone --recurse-submodules https://github.com/kchinnasamy/gravel.git
-cd gravel
+git clone --recurse-submodules https://github.com/kchinnasamy/agate.git
+cd agate
 ./gradlew :app:assembleDebug           # debug APK
 ./gradlew :app:testDebugUnitTest       # unit tests
 ```
 
-`./gradlew :app:assembleRelease -Pgravel.localRelease=true` builds the shrunk release variant
+`./gradlew :app:assembleRelease -Pagate.localRelease=true` builds the shrunk release variant
 signed with the debug key, so it installs over a debug build for testing. Without that flag
 and without signing secrets the release build is left unsigned, which is what F-Droid expects.
 
-To pull the latest libpebble3 from upstream Core Devices: update the fork's `gravel` branch, then
+To pull the latest libpebble3 from upstream Core Devices: update the fork's `agate` branch, then
 `git submodule update --remote libs/libpebble3` and commit the new pointer.
 
 ## Releasing
@@ -129,7 +130,7 @@ APK and its SHA-256 to a GitHub Release. F-Droid picks up new tags through its o
 
 ## Support
 
-Gravel is built in spare time and stays free. If it's useful to you, the free things help most:
+Agate is built in spare time and stays free. If it's useful to you, the free things help most:
 star the repo, report bugs, tell other Pebble owners. If you have spare cash and want to,
 there's [Buy Me a Coffee](https://buymeacoffee.com/lazydevs) and
 [Liberapay](https://liberapay.com/lazydevs/donate). No pressure either way.
@@ -137,3 +138,6 @@ there's [Buy Me a Coffee](https://buymeacoffee.com/lazydevs) and
 ## License
 
 [AGPL-3.0-or-later](LICENSE). libpebble3 is GPL-3.0; the combination is license-compatible.
+
+Pebble is a trademark of Core Devices LLC. Agate is an independent app and is not authorized,
+sponsored or approved by Core Devices LLC.

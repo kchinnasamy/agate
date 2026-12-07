@@ -6,18 +6,18 @@ plugins {
     alias(libs.plugins.kotlin.serialization) // Navigation 3 back-stack keys are @Serializable
 }
 
-// `./gradlew assembleRelease -Pgravel.localRelease=true` signs the release build with the debug
+// `./gradlew assembleRelease -Pagate.localRelease=true` signs the release build with the debug
 // key so the shrunk build can be installed over a debug install for testing. Real releases are
 // signed by F-Droid / the release pipeline, never with a key in this repo.
-val localRelease = providers.gradleProperty("gravel.localRelease").orNull == "true"
+val localRelease = providers.gradleProperty("agate.localRelease").orNull == "true"
 
 // Release signing. In order of precedence:
 //   1. Environment variables (CI decodes the base64 keystore secret into a temp file).
 //   2. keystore.properties in the project root (gitignored, for local release builds).
-//   3. None: with -Pgravel.localRelease=true the release build falls back to the debug key for
+//   3. None: with -Pagate.localRelease=true the release build falls back to the debug key for
 //      smoke tests; otherwise it is left unsigned (what F-Droid wants, it signs itself).
 val releaseSigning: Map<String, String>? = run {
-    val env = listOf("GRAVEL_KEYSTORE_FILE", "GRAVEL_KEYSTORE_PASSWORD", "GRAVEL_KEY_ALIAS", "GRAVEL_KEY_PASSWORD").map(System::getenv)
+    val env = listOf("AGATE_KEYSTORE_FILE", "AGATE_KEYSTORE_PASSWORD", "AGATE_KEY_ALIAS", "AGATE_KEY_PASSWORD").map(System::getenv)
     if (env.all { it != null }) {
         mapOf("storeFile" to env[0]!!, "storePassword" to env[1]!!, "keyAlias" to env[2]!!, "keyPassword" to env[3]!!)
     } else {
@@ -30,15 +30,15 @@ val releaseSigning: Map<String, String>? = run {
 }
 
 android {
-    namespace = "com.lazydevs.gravel"
+    namespace = "com.lazydevs.agate"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "com.lazydevs.gravel"
+        applicationId = "com.lazydevs.agate"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 5
-        versionName = "0.4.1"
+        versionCode = 6
+        versionName = "0.5.0"
         ndk {
             //noinspection ChromeOsAbiSupport
             abiFilters += setOf("arm64-v8a")
@@ -100,7 +100,7 @@ android {
 
 dependencies {
     // The shared, app-agnostic connection layer. Exposes libpebble3 transitively (api).
-    implementation(project(":gravel-core"))
+    implementation(project(":agate-core"))
     implementation(project(":shared"))
 
     implementation(libs.coroutines.android)
@@ -113,7 +113,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.service)
     implementation(libs.androidx.activity)
 
-    // UI: Jetpack Compose + Material 3 (Android app module only; :gravel-core stays UI-free).
+    // UI: Jetpack Compose + Material 3 (Android app module only; :agate-core stays UI-free).
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)

@@ -1,4 +1,4 @@
-Gravel is a small, open-source companion app for Pebble and Core Devices watches. It owns the
+Agate is a small, open-source companion app for Pebble and Core Devices watches. It owns the
 Bluetooth connection to your watch and does the everyday companion jobs without an account or a
 cloud service of its own:
 
@@ -16,6 +16,6 @@ cloud service of its own:
 * Voice dictation from the watch through whichever speech recognizer your phone has set as its
   default, so on-device recognizers work too.
 
-Gravel also exposes the standard PebbleKit interface, so other apps that talk to Pebble watches
+Agate also exposes the standard PebbleKit interface, so other apps that talk to Pebble watches
 can use its connection unchanged. It is built on libpebble3, the open-source library behind the
 Core Devices app.

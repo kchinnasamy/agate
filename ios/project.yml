@@ -1,23 +1,23 @@
-name: Gravel
+name: Agate
 options:
-  bundleIdPrefix: com.lazydevs.gravel
+  bundleIdPrefix: com.lazydevs.agate
   deploymentTarget:
     iOS: "16.0"
 settings:
   base:
     # Keep in step with versionName in app/build.gradle.kts. Raise the build number for every
     # TestFlight upload; App Store Connect refuses a build number it has seen for this version.
-    MARKETING_VERSION: "0.4.1"
-    CURRENT_PROJECT_VERSION: "2"
+    MARKETING_VERSION: "0.5.0"
+    CURRENT_PROJECT_VERSION: "1"
 targets:
-  Gravel:
+  Agate:
     type: application
     platform: iOS
-    sources: [Gravel]
+    sources: [Agate]
     info:
-      path: Gravel/Info.plist
+      path: Agate/Info.plist
       properties:
-        CFBundleDisplayName: Gravel
+        CFBundleDisplayName: Agate
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.utilities
@@ -32,29 +32,29 @@ targets:
           - UIInterfaceOrientationLandscapeRight
         UILaunchScreen: {}
         CADisableMinimumFrameDurationOnPhone: true
-        NSBluetoothAlwaysUsageDescription: Gravel connects to your Pebble watch over Bluetooth.
-        NSCalendarsFullAccessUsageDescription: Gravel puts your upcoming events on the watch timeline.
-        NSCalendarsUsageDescription: Gravel puts your upcoming events on the watch timeline.
-        NSPhotoLibraryAddUsageDescription: Gravel saves watch screenshots to your photos when you choose Save Image.
-        NSLocationWhenInUseUsageDescription: Gravel uses your approximate location for the watch's weather.
-        NSLocalNetworkUsageDescription: Gravel can reach a Pebble emulator on this network for testing.
+        NSBluetoothAlwaysUsageDescription: Agate connects to your Pebble watch over Bluetooth.
+        NSCalendarsFullAccessUsageDescription: Agate puts your upcoming events on the watch timeline.
+        NSCalendarsUsageDescription: Agate puts your upcoming events on the watch timeline.
+        NSPhotoLibraryAddUsageDescription: Agate saves watch screenshots to your photos when you choose Save Image.
+        NSLocationWhenInUseUsageDescription: Agate uses your approximate location for the watch's weather.
+        NSLocalNetworkUsageDescription: Agate can reach a Pebble emulator on this network for testing.
         UIBackgroundModes: [bluetooth-central]
     configFiles:
       Debug: Base.xcconfig
       Release: Base.xcconfig
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.lazydevs.gravel.ios
+        PRODUCT_BUNDLE_IDENTIFIER: com.lazydevs.agate.ios
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
         SUPPORTS_MACCATALYST: NO
         CODE_SIGN_STYLE: Automatic
         FRAMEWORK_SEARCH_PATHS: $(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
-        OTHER_LDFLAGS: [-framework, GravelShared]
+        OTHER_LDFLAGS: [-framework, AgateShared]
         ENABLE_USER_SCRIPT_SANDBOXING: NO
     preBuildScripts:
-      - name: Build GravelShared (Kotlin)
+      - name: Build AgateShared (Kotlin)
         script: |
           cd "$SRCROOT/.."
           export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"

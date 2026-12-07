@@ -1,4 +1,4 @@
-# Gravel release (R8) rules. libpebble3's own consumer rules are applied automatically
+# Agate release (R8) rules. libpebble3's own consumer rules are applied automatically
 # through the composite build; these cover the host app and what libpebble3 expects of it.
 
 # Readable stack traces in bug reports matter more than a few hundred KB; shrink + optimise,
@@ -16,7 +16,7 @@
 }
 
 # kotlinx.serialization: Navigation 3 back-stack keys are @Serializable objects.
--keepclassmembers @kotlinx.serialization.Serializable class com.lazydevs.gravel.** {
+-keepclassmembers @kotlinx.serialization.Serializable class com.lazydevs.agate.** {
     *** Companion;
     *** INSTANCE;
     kotlinx.serialization.KSerializer serializer(...);

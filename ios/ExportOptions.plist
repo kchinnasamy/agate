@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- Uploads an archive to App Store Connect (TestFlight). The team comes from the archive.
-     xcodebuild -exportArchive -archivePath build/Gravel.xcarchive -exportOptionsPlist ExportOptions.plist -exportPath build/export -allowProvisioningUpdates -->
+     xcodebuild -exportArchive -archivePath build/Agate.xcarchive -exportOptionsPlist ExportOptions.plist -exportPath build/export -allowProvisioningUpdates -->
 <plist version="1.0">
 <dict>
 	<key>method</key>

@@ -1,0 +1,46 @@
+Categories:
+  - Connectivity
+License: AGPL-3.0-or-later
+AuthorName: kchinnasamy
+SourceCode: https://github.com/kchinnasamy/agate
+IssueTracker: https://github.com/kchinnasamy/agate/issues
+Changelog: https://github.com/kchinnasamy/agate/releases
+
+AutoName: Agate
+
+RepoType: git
+Repo: https://github.com/kchinnasamy/agate.git
+Binaries: https://github.com/kchinnasamy/agate/releases/download/v%v/agate-v%v.apk
+
+Builds:
+  - versionName: 0.4.1
+    versionCode: 5
+    commit: 931a78aafca677959c5197eb892aac2840ff1eb3
+    subdir: app
+    submodules: true
+    sudo:
+      - echo "deb https://deb.debian.org/debian bookworm main" > /etc/apt/sources.list.d/bookworm.list
+      - echo "deb https://security.debian.org/debian-security bookworm-security main"
+        >> /etc/apt/sources.list.d/bookworm.list
+      - apt-get update
+      - apt-get install -y -t bookworm openjdk-17-jdk-headless
+    gradle:
+      - yes
+    prebuild: sed -i -e '/^publishing {/,/^}/d' ../libs/libpebble3/libpebble3/build.gradle.kts
+    scandelete:
+      - libs/libpebble3/androidApp/
+      - libs/libpebble3/cactus-native/src/main/jniLibs/
+      - libs/libpebble3/cactus/src/commonMain/resources/ios/lib/
+      - libs/libpebble3/composeApp/
+      - libs/libpebble3/experimental/
+      - libs/libpebble3/index-ai/
+      - libs/libpebble3/models/
+      - libs/libpebble3/pebble/
+      - libs/libpebble3/util/
+
+AllowedAPKSigningKeys: b2312ec6767a28db57eb4bf78033274d83df81fcdac7e968ebaaea5efb69aea5
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 0.4.1
+CurrentVersionCode: 5

@@ -63,7 +63,7 @@ jobs:
           else version=$(grep -oE 'MARKETING_VERSION: "[^"]+"' ios/project.yml | cut -d'"' -f2); fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
           echo "BUILD=$(git rev-list --count HEAD)" >> "$GITHUB_ENV"
-          echo "Gravel $version ($(git rev-list --count HEAD))"
+          echo "Agate $version ($(git rev-list --count HEAD))"
       - name: App Store Connect key
         env:
           ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
@@ -87,11 +87,11 @@ jobs:
         working-directory: ios
         # Unsigned archive; the export step signs it with cloud-managed distribution signing.
         run: |
-          xcodebuild -project Gravel.xcodeproj -scheme Gravel -configuration Release \
-            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Gravel.xcarchive" \
+          xcodebuild -project Agate.xcodeproj -scheme Agate -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Agate.xcarchive" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" \
             CODE_SIGNING_ALLOWED=NO archive | tail -20
-          test -d "$RUNNER_TEMP/Gravel.xcarchive"
+          test -d "$RUNNER_TEMP/Agate.xcarchive"
       - name: Sign and upload (or export on a dry run)
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -104,7 +104,7 @@ jobs:
           if [[ "$GITHUB_REF" != refs/tags/v* ]]; then
             plutil -replace destination -string export "$RUNNER_TEMP/ExportOptions.plist"
           fi
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Gravel.xcarchive" \
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Agate.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" \
             -allowProvisioningUpdates -authenticationKeyPath "$ASC_KEY_PATH" \
             -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
@@ -115,5 +115,5 @@ jobs:
         if: "!startsWith(github.ref, 'refs/tags/')"
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: gravel-ios-ipa
+          name: agate-ios-ipa
           path: ${{ runner.temp }}/export/*.ipa

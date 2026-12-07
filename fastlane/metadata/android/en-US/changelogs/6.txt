@@ -1,0 +1,1 @@
+Gravel is now Agate. F-Droid already lists a different Pebble app named Gravel, so this app has a new name and a new package ID (com.lazydevs.agate). Android installs it as a separate app: pair the watch again in Agate, then uninstall Gravel. Settings do not carry over.
