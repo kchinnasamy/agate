@@ -13,9 +13,9 @@ Repo: https://github.com/kchinnasamy/agate.git
 Binaries: https://github.com/kchinnasamy/agate/releases/download/v%v/agate-v%v.apk
 
 Builds:
-  - versionName: 0.4.1
-    versionCode: 5
-    commit: 931a78aafca677959c5197eb892aac2840ff1eb3
+  - versionName: 0.5.0
+    versionCode: 6
+    commit: d8f70a0a44944bb8648f10a241e24ae15ef92c59
     subdir: app
     submodules: true
     sudo:
@@ -26,7 +26,6 @@ Builds:
       - apt-get install -y -t bookworm openjdk-17-jdk-headless
     gradle:
       - yes
-    prebuild: sed -i -e '/^publishing {/,/^}/d' ../libs/libpebble3/libpebble3/build.gradle.kts
     scandelete:
       - libs/libpebble3/androidApp/
       - libs/libpebble3/cactus-native/src/main/jniLibs/
@@ -42,5 +41,5 @@ AllowedAPKSigningKeys: b2312ec6767a28db57eb4bf78033274d83df81fcdac7e968ebaaea5ef
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 0.4.1
-CurrentVersionCode: 5
+CurrentVersion: 0.5.0
+CurrentVersionCode: 6

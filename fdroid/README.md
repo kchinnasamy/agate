@@ -17,10 +17,10 @@ Each build entry's `scandelete` removes paths in the libpebble3 submodule that A
 builds. The submodule is a fork of the whole Core Devices app repository, and its
 `settings.gradle.kts` includes only `libpebble3`, `blobdbgen` and `blobannotations`. The deleted
 paths hold prebuilt native libraries (Android `.so`, iOS `.a`), an ML model, and the app modules
-that use Firebase and Google Play libraries, which F-Droid's scanner rejects. The `prebuild` step
-removes the `publishing {}` block from `libpebble3/build.gradle.kts`, since the scanner rejects
-its GitHub Packages repository and Agate never publishes. The submodule dropped that block after 0.4.1, so for later versions
-the `sed` finds nothing to remove and the step can go once 0.4.1 is out of the recipe. Neither step changes the APK. Comments
+that use Firebase and Google Play libraries, which F-Droid's scanner rejects. Up to 0.4.1 a
+`prebuild` step also removed the libpebble3 `publishing {}` block, whose GitHub Packages
+repository the scanner rejects; the submodule has dropped that block since, so the step is gone.
+`scandelete` does not change the APK. Comments
 in the recipe are stripped by `fdroid rewritemeta`, which fdroiddata's CI enforces, so the
 reasons live here. The recipe keeps only the latest build, as fdroiddata asks.
 
