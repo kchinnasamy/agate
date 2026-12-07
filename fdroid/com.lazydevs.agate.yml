@@ -15,7 +15,7 @@ Binaries: https://github.com/kchinnasamy/agate/releases/download/v%v/agate-v%v.a
 Builds:
   - versionName: 0.5.0
     versionCode: 6
-    commit: d8f70a0a44944bb8648f10a241e24ae15ef92c59
+    commit: 8cd00245a3231112f5409438d145a2549033bc4b
     subdir: app
     submodules: true
     sudo:
