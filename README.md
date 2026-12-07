@@ -26,8 +26,8 @@ Agate is not affiliated with that app, or with Core Devices.
   a new app, so I'll submit again in early 2027; the recipe is in [`fdroid/`](fdroid/). The build
   is reproducible, so F-Droid will ship the same APK with the same signature as GitHub, and a
   GitHub install will update from F-Droid without reinstalling.
-- **iOS, TestFlight**: a new public beta link is coming with the renamed app. Install Apple's
-  TestFlight app first, then open the link on your iPhone, iPad or Apple Silicon Mac.
+- **iOS, TestFlight**: [join the public beta](https://testflight.apple.com/join/NFBA3tTc). Install
+  Apple's TestFlight app first, then open the link on your iPhone, iPad or Apple Silicon Mac.
 
 Requirements: Android 8.0 or newer on a 64-bit ARM phone, or iOS 16 or newer (also runs on Apple
 Silicon Macs), and a Pebble that connects over Bluetooth LE. Developed on a Pixel running
