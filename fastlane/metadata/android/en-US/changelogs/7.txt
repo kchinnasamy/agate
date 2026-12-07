@@ -1,0 +1,1 @@
+iOS: dictation from the watch now works, through Apple's speech recognizer. Android: no changes from 0.5.0.
