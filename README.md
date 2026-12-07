@@ -22,9 +22,10 @@ Agate is not affiliated with that app, or with Core Devices.
 
 - **Android, GitHub Releases**: [latest release](https://github.com/kchinnasamy/agate/releases/latest),
   a signed APK plus its SHA-256, published by the release workflow for every `vX.Y.Z` tag.
-- **Android, F-Droid**: in review ([fdroiddata !60945](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/60945));
-  the recipe is in [`fdroid/`](fdroid/). The build is reproducible, so F-Droid ships the same APK
-  with the same signature as GitHub, and you can switch between the two without reinstalling.
+- **Android, F-Droid**: planned. F-Droid asks for a longer maintenance history before it lists
+  a new app, so I'll submit again in early 2027; the recipe is in [`fdroid/`](fdroid/). The build
+  is reproducible, so F-Droid will ship the same APK with the same signature as GitHub, and a
+  GitHub install will update from F-Droid without reinstalling.
 - **iOS, TestFlight**: a new public beta link is coming with the renamed app. Install Apple's
   TestFlight app first, then open the link on your iPhone, iPad or Apple Silicon Mac.
 
