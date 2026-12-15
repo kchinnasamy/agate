@@ -1,0 +1,1 @@
+iOS: fixes a crash when opening the app on an iPhone. Dictation handles a phone language without a speech recognizer, and empty audio frames, without crashing. Android: no changes from 0.5.1.
