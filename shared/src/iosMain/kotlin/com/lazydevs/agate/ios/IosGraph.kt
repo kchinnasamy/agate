@@ -15,6 +15,7 @@ import com.lazydevs.agate.res.voice_error_ios_unavailable
 import org.jetbrains.compose.resources.getString
 import com.lazydevs.agate.logging.FileLogWriter
 import co.touchlab.kermit.Logger
+import co.touchlab.kermit.Severity
 import com.lazydevs.agate.firmware.LibPebbleFirmwareRepository
 import com.lazydevs.agate.health.LibPebbleHealthRepository
 import com.lazydevs.agate.language.LibPebbleLanguageRepository
@@ -46,6 +47,10 @@ import platform.Foundation.NSCachesDirectory
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSUserDomainMask
 import platform.Foundation.NSUserDefaults
+import kotlin.experimental.ExperimentalNativeApi
+import kotlin.native.ReportUnhandledExceptionHook
+import kotlin.native.setUnhandledExceptionHook
+import kotlin.native.terminateWithUnhandledException
 
 /** The iOS dependency graph: libpebble3-backed repositories plus the iOS stand-ins. */
 class IosGraph : AgateGraph {
@@ -58,6 +63,7 @@ class IosGraph : AgateGraph {
     init {
         // Capture libpebble3's logs to a rolling file before it logs anything (for 'Share logs').
         Logger.addLogWriter(fileLogWriter)
+        logUncaughtExceptions(fileLogWriter)
     }
 
     internal val speech = IosSpeechAccess()
@@ -128,4 +134,20 @@ class IosGraph : AgateGraph {
     }
 
     private val scope = kotlinx.coroutines.MainScope()
+}
+
+/**
+ * Writes an uncaught Kotlin exception to the log file before the app ends. Apple's crash report
+ * shows where a Kotlin crash ended but not the exception, so 'Share logs' is where it shows up.
+ * The app still crashes as before; nothing leaves the phone.
+ */
+@OptIn(ExperimentalNativeApi::class)
+private fun logUncaughtExceptions(writer: FileLogWriter) {
+    var previous: ReportUnhandledExceptionHook? = null
+    previous = setUnhandledExceptionHook { throwable ->
+        writer.log(Severity.Error, "uncaught exception, the app will close", "AgateCrash", throwable)
+        previous?.invoke(throwable)
+        // With a hook installed, kotlinx.coroutines runs it and carries on; end the app as without one.
+        terminateWithUnhandledException(throwable)
+    }
 }
