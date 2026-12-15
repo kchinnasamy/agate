@@ -57,8 +57,9 @@ class AppleSpeechTranscriber(
         if (SFSpeechRecognizer.authorizationStatus() != SFSpeechRecognizerAuthorizationStatus.SFSpeechRecognizerAuthorizationStatusAuthorized) {
             return staticSuccess(messages().notAuthorized)
         }
-        val recognizer = SFSpeechRecognizer()
-        if (!recognizer.isAvailable()) return staticSuccess(messages().unavailable)
+        // The initializer returns nil when the phone's language has no recognizer.
+        val recognizer = runCatching { SFSpeechRecognizer() }.getOrNull()
+        if (recognizer == null || !recognizer.isAvailable()) return staticSuccess(messages().unavailable)
 
         val pcmDecoder = decoder.open(encoderInfo)
             ?: return TranscriptionResult.Error("Unsupported codec: ${encoderInfo::class.simpleName}")
@@ -83,7 +84,9 @@ class AppleSpeechTranscriber(
             withTimeout(TRANSCRIPTION_BUDGET) {
                 var frames = 0
                 audioFrames.collect { frame ->
-                    pcmDecoder.decode(frame)?.let { request.appendAudioPCMBuffer(it.toBuffer(format)) }
+                    // An empty frame would make a zero-capacity buffer, which iOS refuses (nil).
+                    pcmDecoder.decode(frame)?.takeIf { it.size >= 2 }
+                        ?.let { request.appendAudioPCMBuffer(it.toBuffer(format)) }
                     frames++
                 }
                 request.endAudio()
