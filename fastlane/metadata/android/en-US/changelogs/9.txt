@@ -1,0 +1,1 @@
+iOS: if Agate crashes because of an error in its own code, the error is written to the log file that Share logs sends, so it can be reported and fixed. Android: no changes from 0.5.2.
