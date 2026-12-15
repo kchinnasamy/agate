@@ -39,7 +39,9 @@ targets:
         NSLocationWhenInUseUsageDescription: Agate uses your approximate location for the watch's weather.
         NSSpeechRecognitionUsageDescription: Agate turns what you say into your watch into text for replies and dictation.
         NSLocalNetworkUsageDescription: Agate can reach a Pebble emulator on this network for testing.
-        UIBackgroundModes: [bluetooth-central]
+        # bluetooth-peripheral: libpebble3's GATT server opts into CBPeripheralManager state
+        # restoration, and iOS aborts the app at that call without this mode.
+        UIBackgroundModes: [bluetooth-central, bluetooth-peripheral]
     configFiles:
       Debug: Base.xcconfig
       Release: Base.xcconfig
