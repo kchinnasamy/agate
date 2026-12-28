@@ -1,8 +1,10 @@
 name: testflight
 
-# Builds the iOS app and uploads it to TestFlight for a version tag (v0.4.0), next to the
-# Android release workflow. Signing is cloud-managed: Xcode signs with an App Store Connect API
-# key, so no certificate or profile is stored here. Repository secrets:
+# Builds the iOS app and uploads it to TestFlight. It runs by hand so one upload can cover several
+# Android releases: run it on a version tag (v0.4.0) with "upload" ticked. Without "upload" it
+# signs an .ipa as a workflow artifact; a run on main also refreshes the build cache.
+# Signing is cloud-managed: Xcode signs with an App Store Connect API key, so no certificate or
+# profile is stored here. Repository secrets:
 #   APPLE_TEAM_ID          the 10-character team ID
 #   ASC_KEY_ID             App Store Connect API key ID (Admin role, needed for cloud signing)
 #   ASC_ISSUER_ID          the issuer ID shown above the key list
@@ -11,17 +13,26 @@ name: testflight
 # upload is higher than the one before.
 
 on:
-  push:
-    tags: ["v*"]
-  # Manual dry run: archives and signs an .ipa as a workflow artifact, no upload.
   workflow_dispatch:
+    inputs:
+      upload:
+        description: Upload to TestFlight (run it on a v* tag)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+# One run per ref at a time; starting a second one cancels the older run.
+concurrency:
+  group: testflight-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   testflight:
     runs-on: xcode-27
+    # A cold build takes about 33 minutes; anything far past that is stuck.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
@@ -31,8 +42,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Gradle cache
-        uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+      # GitHub only shares caches saved on the default branch, so a tag run restores the
+      # cache from the last manual dry run on main and never saves its own.
+      - name: Restore Gradle and Kotlin/Native cache
+        uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
         with:
           path: |
             ~/.gradle/caches
@@ -57,7 +70,12 @@ jobs:
           "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager "platforms;android-$sdk.0" >/dev/null \
             || "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager "platforms;android-$sdk" >/dev/null
       - name: Versions
+        env:
+          UPLOAD: ${{ inputs.upload }}
         run: |
+          if [[ "$UPLOAD" == true && "$GITHUB_REF" != refs/tags/v* ]]; then
+            echo "Uploads take their version from a tag: run this on a v* tag."; exit 1
+          fi
           xcodebuild -version
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then version="${GITHUB_REF_NAME#v}"
           else version=$(grep -oE 'MARKETING_VERSION: "[^"]+"' ios/project.yml | cut -d'"' -f2); fi
@@ -94,6 +112,7 @@ jobs:
           test -d "$RUNNER_TEMP/Agate.xcarchive"
       - name: Sign and upload (or export on a dry run)
         env:
+          UPLOAD: ${{ inputs.upload }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -101,7 +120,7 @@ jobs:
         run: |
           cp ExportOptions.plist "$RUNNER_TEMP/ExportOptions.plist"
           plutil -replace teamID -string "$APPLE_TEAM_ID" "$RUNNER_TEMP/ExportOptions.plist"
-          if [[ "$GITHUB_REF" != refs/tags/v* ]]; then
+          if [[ "$UPLOAD" != true ]]; then
             plutil -replace destination -string export "$RUNNER_TEMP/ExportOptions.plist"
           fi
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Agate.xcarchive" \
@@ -111,8 +130,17 @@ jobs:
       - name: Remove key
         if: always()
         run: rm -f "$RUNNER_TEMP/AuthKey.p8"
+      - name: Save Gradle and Kotlin/Native cache
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/save@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.konan
+          key: gradle-ios-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', '**/gradle-wrapper.properties', '**/libs.versions.toml', '.gitmodules') }}-${{ github.run_id }}
       - name: Upload .ipa (dry run)
-        if: "!startsWith(github.ref, 'refs/tags/')"
+        if: "!inputs.upload"
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: agate-ios-ipa

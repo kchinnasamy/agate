@@ -47,10 +47,14 @@ Testers can send logs from More › Developer & diagnostics › Export logs.
 ### Uploading from GitHub Actions
 
 The `testflight` workflow (`.github/workflows/testflight.yml`) archives on GitHub's `xcode-27`
-runner and uploads to TestFlight for every `v*` tag, alongside the Android release. The version
-comes from the tag and the build number is the commit count, so `project.yml` needs no edits
-for a release. Running it by hand (Actions › testflight › Run workflow) signs an .ipa without
-uploading it.
+runner. It only runs by hand, so one iOS upload can cover several Android releases: Actions ›
+testflight › Run workflow, pick a `v*` tag and tick **Upload**, or
+`gh workflow run testflight.yml --ref v0.6.0 -f upload=true`. The version comes from the tag
+and the build number is the commit count, so `project.yml` needs no edits for a release.
+
+Without **Upload** it signs an .ipa as a workflow artifact. Tag runs can only read a build cache
+saved on `main`, so run it on `main` after a dependency or libpebble3 update to refresh the
+cache.
 
 It signs with Apple's cloud-managed certificates through an App Store Connect API key:
 
