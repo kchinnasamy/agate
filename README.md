@@ -55,7 +55,8 @@ Everything a Pebble companion normally needs, with no account and no cloud of it
   app list. Plugins (phone-side scripts from the Core Devices store) can be installed and
   removed; ones that need a sign-in to a service or file access are not supported yet.
   Watchfaces that ask the phone for complications get weather, phone battery and the next
-  calendar event in fixed slots; there is no screen to change the slots yet.
+  calendar event in fixed slots; there is no screen to change the slots yet. Watchfaces can also
+  read the daily forecast for the next 5 days, under the same names the Core Devices app uses.
 - **Watch**: all synced watch settings, custom vibration patterns, language packs, and firmware
   updates straight from the PebbleOS releases on GitHub (or a `.pbz` you provide).
 - **Dictation** through whichever speech recognizer the phone uses by default, so on-device

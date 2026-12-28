@@ -3,12 +3,16 @@ package com.lazydevs.agate.plugins
 import io.rebble.libpebblecommon.connection.FakeLibPebble
 import io.rebble.libpebblecommon.database.entity.WeatherAppEntry
 import io.rebble.libpebblecommon.plugin.SourceShapeNames
+import io.rebble.libpebblecommon.weather.WeatherDailyForecast
 import io.rebble.libpebblecommon.weather.WeatherType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -16,14 +20,20 @@ import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 
 class AgatePluginsTest {
-    private fun entry(windMph: Int? = null) = WeatherAppEntry(
+    private fun entry(windMph: Int? = null, days: List<WeatherDailyForecast>? = null, utcOffsetMin: Int? = null, updated: Long = 0) = WeatherAppEntry(
         key = Uuid.parse("11111111-2222-3333-4444-555555555555"),
         currentTemp = 21, currentWeatherType = WeatherType.PartlyCloudy.code,
         todayHighTemp = 24, todayLowTemp = 12,
         tomorrowWeatherType = WeatherType.Sun.code, tomorrowHighTemp = 25, tomorrowLowTemp = 13,
-        lastUpdateTimeUtcSecs = 0, isCurrentLocation = true, locationName = "Home", forecastShort = "Clouds clearing later",
-        todayWindSpeed = windMph,
+        lastUpdateTimeUtcSecs = updated, isCurrentLocation = true, locationName = "Home", forecastShort = "Clouds clearing later",
+        todayWindSpeed = windMph, dailyForecast = days, locationUtcOffsetMin = utcOffsetMin,
     )
+
+    private fun series(props: Map<String, Map<String, JsonElement>>, property: String) =
+        props.getValue(property).getValue(SourceShapeNames.SERIES).jsonObject
+
+    private fun values(series: kotlinx.serialization.json.JsonObject, shape: String) =
+        series.getValue(shape).jsonObject.getValue("values").jsonArray.map { it.jsonPrimitive.content }
 
     private fun text(props: Map<String, Map<String, kotlinx.serialization.json.JsonElement>>, property: String, shape: String = SourceShapeNames.SHORT_TEXT) =
         props.getValue(property).getValue(shape).jsonObject["text"]!!.jsonPrimitive.content
@@ -39,6 +49,28 @@ class AgatePluginsTest {
         assertEquals("Clouds clearing later", text(props, "condition", SourceShapeNames.LONG_TEXT))
         assertEquals("partly_cloudy", text(props, "condition_code", SourceShapeNames.LONG_TEXT))
         assertFalse("wind_speed" in props || "humidity" in props || "sunrise" in props)
+        assertFalse(props.keys.any { it.startsWith("daily_") }, "no series without a daily forecast")
+    }
+
+    @Test
+    fun `daily series use Core's names, start at local midnight and put tomorrow at index 1`() {
+        val days = listOf(
+            WeatherDailyForecast(24, 12, WeatherType.PartlyCloudy, precipProbability = 10, sunriseUtcSecs = 1000, sunsetUtcSecs = 2000),
+            WeatherDailyForecast(25, 13, WeatherType.LightRain, precipProbability = 80, sunriseUtcSecs = 1100, sunsetUtcSecs = 2100),
+        )
+        // 2026-12-28 15:00 UTC is 07:00 at UTC-8, so the day began at 08:00 UTC.
+        val updated = 1_798_470_000L
+        val props = WeatherPlugin.instance(entry(days = days, utcOffsetMin = -480, updated = updated), "°C", imperial = false).properties
+        val high = series(props, "daily_high")
+        assertEquals(1_798_444_800L, high.getValue("start").jsonPrimitive.long)
+        assertEquals(86_400L, high.getValue("stepSec").jsonPrimitive.long)
+        assertEquals(listOf("24°C", "25°C"), values(high, "shortText"))
+        assertEquals(listOf("13.0"), values(series(props, "daily_low"), "numericValue").drop(1))
+        assertEquals(listOf("partly_cloudy", "light_rain"), values(series(props, "daily_condition_code"), "longText"))
+        assertEquals(listOf("Partly cloudy", "Light rain"), values(series(props, "daily_condition"), "shortText"))
+        assertEquals(listOf("10%", "80%"), values(series(props, "daily_precipitation"), "shortText"))
+        assertEquals(listOf("1100"), values(series(props, "daily_sunrise"), "timestamp").drop(1))
+        assertEquals(1000L, props.getValue("sunrise").getValue(SourceShapeNames.TIMESTAMP).jsonObject.getValue("value").jsonPrimitive.long)
     }
 
     @Test

@@ -11,7 +11,8 @@ class OpenMeteoTest {
          "current":{"time":"2026-12-02T01:30","temperature_2m":12.4,"apparent_temperature":10.1,"weather_code":3,"wind_speed_10m":7.6,"wind_direction_10m":250},
          "daily":{"time":["2026-12-02","2026-12-03","2026-12-04"],"weather_code":[3,61,0],
                   "temperature_2m_max":[15.2,13.0,16.8],"temperature_2m_min":[8.1,9.4,7.0],
-                  "precipitation_probability_max":[5,80,null]}}
+                  "precipitation_probability_max":[5,80,null],
+                  "sunrise":[1796225000,1796311400],"sunset":[1796261000,1796347400]}}
     """.trimIndent()
 
     @Test
@@ -24,9 +25,13 @@ class OpenMeteoTest {
         assertEquals(250, f.windDirection)
         assertEquals(-28800, f.utcOffsetSeconds)
         assertEquals(3, f.days.size)
-        assertEquals(ForecastDay(3, 15, 8, 5), f.today)
-        assertEquals(ForecastDay(61, 13, 9, 80), f.tomorrow)
+        assertEquals(ForecastDay(3, 15, 8, 5, 1796225000, 1796261000), f.today)
+        assertEquals(ForecastDay(61, 13, 9, 80, 1796311400, 1796347400), f.tomorrow)
         assertEquals(null, f.days[2].precipProbability)
+        assertEquals(1796311400L, f.tomorrow.sunrise)
+        assertEquals(1796347400L, f.tomorrow.sunset)
+        assertEquals(null, f.days[2].sunrise)
+        assertEquals(1796225000L, f.sunriseEpoch)
     }
 
     @Test

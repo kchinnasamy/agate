@@ -244,6 +244,7 @@ class DefaultWeatherRepository(
                 WeatherDailyForecast(
                     highTemp = it.high.toShort(), lowTemp = it.low.toShort(),
                     weatherType = WmoCode.icon(it.code).toWatch(), precipProbability = it.precipProbability?.toShort(),
+                    sunriseUtcSecs = it.sunrise, sunsetUtcSecs = it.sunset,
                 )
             },
             todayPrecipProbability = today.precipProbability?.toShort(),

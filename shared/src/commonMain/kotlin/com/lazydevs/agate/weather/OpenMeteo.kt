@@ -11,8 +11,15 @@ import com.lazydevs.agate.util.languageTag
 import com.lazydevs.agate.util.urlEncode
 import kotlin.uuid.Uuid
 
-/** One day of forecast, temperatures already in the requested unit. */
-data class ForecastDay(val code: Int, val high: Int, val low: Int, val precipProbability: Int?)
+/** One day of forecast, temperatures already in the requested unit; sun times in seconds UTC. */
+data class ForecastDay(
+    val code: Int,
+    val high: Int,
+    val low: Int,
+    val precipProbability: Int?,
+    val sunrise: Long? = null,
+    val sunset: Long? = null,
+)
 
 /** One hour of forecast; [epoch] in seconds UTC. */
 data class ForecastHour(val epoch: Long, val temp: Int, val code: Int)
@@ -65,12 +72,16 @@ object OpenMeteo {
         val highs = nums("temperature_2m_max")
         val lows = nums("temperature_2m_min")
         val precip = nums("precipitation_probability_max")
+        val sunrises = nums("sunrise")
+        val sunsets = nums("sunset")
         val days = codes.indices.map { i ->
             ForecastDay(
                 code = codes[i]?.toInt() ?: 0,
                 high = highs.getOrNull(i)?.toInt() ?: 0,
                 low = lows.getOrNull(i)?.toInt() ?: 0,
                 precipProbability = precip.getOrNull(i)?.toInt(),
+                sunrise = sunrises.getOrNull(i)?.toLong(),
+                sunset = sunsets.getOrNull(i)?.toLong(),
             )
         }
         require(days.isNotEmpty()) { "no daily forecast" }
@@ -85,8 +96,8 @@ object OpenMeteo {
             }
         } ?: emptyList()
         return Forecast(
-            sunriseEpoch = nums("sunrise").firstOrNull()?.toLong(),
-            sunsetEpoch = nums("sunset").firstOrNull()?.toLong(),
+            sunriseEpoch = days.first().sunrise,
+            sunsetEpoch = days.first().sunset,
             hourly = hours,
             currentTemp = current.getValue("temperature_2m").jsonPrimitive.double.toInt(),
             feelsLike = current["apparent_temperature"]?.jsonPrimitive?.doubleOrNull?.toInt(),
