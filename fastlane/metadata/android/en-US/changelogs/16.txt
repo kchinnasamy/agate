@@ -1,0 +1,1 @@
+Watchfaces can read the daily forecast for the next 5 days (high, low, condition, rain chance, sunrise and sunset) under the same names the Core Devices app uses, so tomorrow's weather works in faces built for either app. Sunrise and sunset now reach watchfaces too. Android and iOS.

@@ -37,8 +37,8 @@ android {
         applicationId = "com.lazydevs.agate"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 15
-        versionName = "0.5.9"
+        versionCode = 16
+        versionName = "0.5.10"
         ndk {
             //noinspection ChromeOsAbiSupport
             abiFilters += setOf("arm64-v8a")
