@@ -1,0 +1,1 @@
+Watchfaces can read the hourly forecast for today and tomorrow (temperature, condition, rain chance and rain amount), under the same names the Core Devices app uses. The watch's weather data now includes the same hours. Android and iOS.
