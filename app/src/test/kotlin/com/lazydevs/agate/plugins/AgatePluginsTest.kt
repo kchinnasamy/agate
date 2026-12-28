@@ -4,6 +4,7 @@ import io.rebble.libpebblecommon.connection.FakeLibPebble
 import io.rebble.libpebblecommon.database.entity.WeatherAppEntry
 import io.rebble.libpebblecommon.plugin.SourceShapeNames
 import io.rebble.libpebblecommon.weather.WeatherDailyForecast
+import io.rebble.libpebblecommon.weather.WeatherHourlyForecast
 import io.rebble.libpebblecommon.weather.WeatherType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -20,13 +21,21 @@ import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 
 class AgatePluginsTest {
-    private fun entry(windMph: Int? = null, days: List<WeatherDailyForecast>? = null, utcOffsetMin: Int? = null, updated: Long = 0) = WeatherAppEntry(
+    private fun entry(
+        windMph: Int? = null,
+        days: List<WeatherDailyForecast>? = null,
+        utcOffsetMin: Int? = null,
+        updated: Long = 0,
+        today: List<WeatherHourlyForecast>? = null,
+        tomorrow: List<WeatherHourlyForecast>? = null,
+    ) = WeatherAppEntry(
         key = Uuid.parse("11111111-2222-3333-4444-555555555555"),
         currentTemp = 21, currentWeatherType = WeatherType.PartlyCloudy.code,
         todayHighTemp = 24, todayLowTemp = 12,
         tomorrowWeatherType = WeatherType.Sun.code, tomorrowHighTemp = 25, tomorrowLowTemp = 13,
         lastUpdateTimeUtcSecs = updated, isCurrentLocation = true, locationName = "Home", forecastShort = "Clouds clearing later",
         todayWindSpeed = windMph, dailyForecast = days, locationUtcOffsetMin = utcOffsetMin,
+        todayHourly = today, tomorrowHourly = tomorrow,
     )
 
     private fun series(props: Map<String, Map<String, JsonElement>>, property: String) =
@@ -49,7 +58,7 @@ class AgatePluginsTest {
         assertEquals("Clouds clearing later", text(props, "condition", SourceShapeNames.LONG_TEXT))
         assertEquals("partly_cloudy", text(props, "condition_code", SourceShapeNames.LONG_TEXT))
         assertFalse("wind_speed" in props || "humidity" in props || "sunrise" in props)
-        assertFalse(props.keys.any { it.startsWith("daily_") }, "no series without a daily forecast")
+        assertFalse(props.keys.any { it.startsWith("daily_") || it.startsWith("hourly_") }, "no series without a forecast")
     }
 
     @Test
@@ -71,6 +80,24 @@ class AgatePluginsTest {
         assertEquals(listOf("10%", "80%"), values(series(props, "daily_precipitation"), "shortText"))
         assertEquals(listOf("1100"), values(series(props, "daily_sunrise"), "timestamp").drop(1))
         assertEquals(1000L, props.getValue("sunrise").getValue(SourceShapeNames.TIMESTAMP).jsonObject.getValue("value").jsonPrimitive.long)
+    }
+
+    @Test
+    fun `hourly series run from local midnight through tomorrow and skip precipitation the forecast lacked`() {
+        val today = List(24) { WeatherHourlyForecast(WeatherType.Sun, temp = it.toByte(), precipProbability = it) }
+        val tomorrow = List(24) { WeatherHourlyForecast(WeatherType.LightRain, temp = (30 + it).toByte(), precipProbability = 50) }
+        val props = WeatherPlugin.instance(entry(utcOffsetMin = -480, updated = 1_798_470_000L, today = today, tomorrow = tomorrow), "°C", imperial = false).properties
+        val temps = series(props, "hourly_temperature")
+        assertEquals(1_798_444_800L, temps.getValue("start").jsonPrimitive.long)
+        assertEquals(3600L, temps.getValue("stepSec").jsonPrimitive.long)
+        val text = values(temps, "shortText")
+        assertEquals(48, text.size)
+        assertEquals("15°C", text[15])
+        assertEquals("30°C", text[24], "index 24 is tomorrow at midnight")
+        assertEquals("light_rain", values(series(props, "hourly_condition_code"), "longText")[24])
+        assertEquals("Sunny", values(series(props, "hourly_condition"), "shortText")[0])
+        assertEquals("50%", values(series(props, "hourly_precipitation"), "shortText")[30])
+        assertFalse("hourly_precipitation_amount" in props)
     }
 
     @Test

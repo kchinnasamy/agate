@@ -21,8 +21,8 @@ data class ForecastDay(
     val sunset: Long? = null,
 )
 
-/** One hour of forecast; [epoch] in seconds UTC. */
-data class ForecastHour(val epoch: Long, val temp: Int, val code: Int)
+/** One hour of forecast; [epoch] in seconds UTC, [precipMm] in millimetres. */
+data class ForecastHour(val epoch: Long, val temp: Int, val code: Int, val precipProbability: Int? = null, val precipMm: Double? = null)
 
 /** What Agate needs from a forecast, independent of the provider's JSON shape. */
 data class Forecast(
@@ -36,7 +36,7 @@ data class Forecast(
     val days: List<ForecastDay>,
     val sunriseEpoch: Long? = null,
     val sunsetEpoch: Long? = null,
-    /** Only when asked for; used to answer old watchfaces' 3-hourly forecast calls. */
+    /** From local midnight on the first day: watchface hourly series and old faces' 3-hourly calls. */
     val hourly: List<ForecastHour> = emptyList(),
 ) {
     val today get() = days.first()
@@ -50,13 +50,13 @@ data class Forecast(
 object OpenMeteo {
     const val ATTRIBUTION_URL = "https://open-meteo.com/"
 
-    fun url(latitude: Double, longitude: Double, fahrenheit: Boolean, hourly: Boolean = false, windMetresPerSecond: Boolean = false): String = buildString {
+    fun url(latitude: Double, longitude: Double, fahrenheit: Boolean, windMetresPerSecond: Boolean = false): String = buildString {
         append("https://api.open-meteo.com/v1/forecast")
         append("?latitude=").append(decimal(latitude, 4))
         append("&longitude=").append(decimal(longitude, 4))
         append("&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m")
         append("&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset")
-        if (hourly) append("&hourly=temperature_2m,weather_code")
+        append("&hourly=temperature_2m,weather_code,precipitation_probability,precipitation")
         append("&forecast_days=5&timezone=auto&timeformat=unixtime")
         append("&wind_speed_unit=").append(if (windMetresPerSecond) "ms" else "mph")
         if (fahrenheit) append("&temperature_unit=fahrenheit")
@@ -90,9 +90,14 @@ object OpenMeteo {
             val times = h["time"]?.jsonArray?.map { it.jsonPrimitive.doubleOrNull?.toLong() } ?: emptyList()
             val temps = h["temperature_2m"]?.jsonArray?.map { it.jsonPrimitive.doubleOrNull } ?: emptyList()
             val hcodes = h["weather_code"]?.jsonArray?.map { it.jsonPrimitive.doubleOrNull } ?: emptyList()
+            val pops = h["precipitation_probability"]?.jsonArray?.map { it.jsonPrimitive.doubleOrNull } ?: emptyList()
+            val mm = h["precipitation"]?.jsonArray?.map { it.jsonPrimitive.doubleOrNull } ?: emptyList()
             times.indices.mapNotNull { i ->
                 val t = times[i] ?: return@mapNotNull null
-                ForecastHour(t, temps.getOrNull(i)?.toInt() ?: return@mapNotNull null, hcodes.getOrNull(i)?.toInt() ?: 0)
+                ForecastHour(
+                    t, temps.getOrNull(i)?.toInt() ?: return@mapNotNull null, hcodes.getOrNull(i)?.toInt() ?: 0,
+                    precipProbability = pops.getOrNull(i)?.toInt(), precipMm = mm.getOrNull(i),
+                )
             }
         } ?: emptyList()
         return Forecast(

@@ -10,6 +10,7 @@ import io.rebble.libpebblecommon.connection.ConnectedPebbleDevice
 import io.rebble.libpebblecommon.database.entity.EnumWatchPref
 import io.rebble.libpebblecommon.database.entity.TemperatureUnits
 import io.rebble.libpebblecommon.weather.WeatherDailyForecast
+import io.rebble.libpebblecommon.weather.WeatherHourlyForecast
 import io.rebble.libpebblecommon.weather.WeatherLocationData
 import io.rebble.libpebblecommon.weather.WeatherType
 import kotlinx.coroutines.CoroutineScope
@@ -224,7 +225,7 @@ class DefaultWeatherRepository(
         /** One stable key: Agate only tracks the phone's current location. */
         private val CURRENT_LOCATION_KEY = Uuid.parse("6f5a2e1c-0c8e-4d6b-9a3f-1d2e3c4b5a60")
 
-        internal fun Forecast.toWatch(key: Uuid, name: String, latitude: Double, longitude: Double, isCurrent: Boolean, nowMillis: Long) = WeatherLocationData.WeatherLocationDataPopulated(
+        fun Forecast.toWatch(key: Uuid, name: String, latitude: Double, longitude: Double, isCurrent: Boolean, nowMillis: Long) = WeatherLocationData.WeatherLocationDataPopulated(
             key = key,
             currentTemp = currentTemp.toShort(),
             currentWeatherType = WmoCode.icon(currentCode).toWatch(),
@@ -251,6 +252,18 @@ class DefaultWeatherRepository(
             todayWindSpeed = windSpeed,
             todayWindDirection = windDirection,
             locationUtcOffsetMin = utcOffsetSeconds / 60,
+            // Open-Meteo's hours start at local midnight today, so 24 on is tomorrow.
+            todayHourly = hourly.take(HOURS_PER_DAY).map { it.toWatch() },
+            tomorrowHourly = hourly.drop(HOURS_PER_DAY).take(HOURS_PER_DAY).map { it.toWatch() },
+        )
+
+        private const val HOURS_PER_DAY = 24
+
+        private fun ForecastHour.toWatch() = WeatherHourlyForecast(
+            weatherType = WmoCode.icon(code).toWatch(),
+            temp = temp.coerceIn(Byte.MIN_VALUE.toInt(), Byte.MAX_VALUE.toInt()).toByte(),
+            precipProbability = precipProbability,
+            precipMm = precipMm,
         )
 
         private fun WeatherIcon.toWatch(): WeatherType = when (this) {

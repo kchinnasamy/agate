@@ -38,8 +38,8 @@ import kotlinx.serialization.json.encodeToJsonElement
 /**
  * The two plugins watchfaces such as Gridlock expect the phone app to provide, which live in the
  * Core Devices app rather than in libpebble3. Same uuids, categories and property names as theirs,
- * so a face cannot tell them apart; Agate's versions serve current conditions and daily series
- * (no hourly series, no drawn icons) and fixed complication slots.
+ * so a face cannot tell them apart; Agate's versions serve current conditions and hourly and daily
+ * series (no drawn icons) and fixed complication slots.
  */
 fun registerAgatePlugins(lib: LibPebble, fahrenheit: Flow<Boolean>) {
     lib.registerPlugin(PreferencesPlugin(lib, fahrenheit))
@@ -165,6 +165,11 @@ class WeatherPlugin(private val lib: LibPebble, private val fahrenheit: Flow<Boo
                 "utc_offset" to listOf(SourceShapeNames.NUMERIC_VALUE),
                 "sunrise" to listOf(SourceShapeNames.TIMESTAMP),
                 "sunset" to listOf(SourceShapeNames.TIMESTAMP),
+                "hourly_temperature" to NUMERIC_SERIES,
+                "hourly_condition" to listOf(SourceShapeNames.series(SourceShapeNames.SHORT_TEXT)),
+                "hourly_condition_code" to listOf(SourceShapeNames.series(SourceShapeNames.LONG_TEXT)),
+                "hourly_precipitation" to NUMERIC_SERIES,
+                "hourly_precipitation_amount" to NUMERIC_SERIES,
                 "daily_high" to NUMERIC_SERIES,
                 "daily_low" to NUMERIC_SERIES,
                 "daily_condition" to listOf(SourceShapeNames.series(SourceShapeNames.SHORT_TEXT)),
@@ -193,6 +198,7 @@ class WeatherPlugin(private val lib: LibPebble, private val fahrenheit: Flow<Boo
         private val TEMPERATURE = listOf(SourceShapeNames.SHORT_TEXT, SourceShapeNames.LONG_TEXT, SourceShapeNames.NUMERIC_VALUE)
         private val NUMERIC_SERIES = listOf(SourceShapeNames.NUMERIC_VALUE, SourceShapeNames.SHORT_TEXT).map(SourceShapeNames::series)
         private const val SECONDS_PER_DAY = 86_400L
+        private const val SECONDS_PER_HOUR = 3600L
 
         /** Temperatures in [entry] are already in the user's unit; wind arrives in mph. */
         fun instance(entry: WeatherAppEntry, unit: String, imperial: Boolean) = SourceInstance(
@@ -222,9 +228,34 @@ class WeatherPlugin(private val lib: LibPebble, private val fahrenheit: Flow<Boo
                 entry.locationUtcOffsetMin?.let { put("utc_offset", number(NumericValueShape(it.toDouble(), "min"))) }
                 today?.sunriseUtcSecs?.let { put("sunrise", mapOf(SourceShapeNames.TIMESTAMP to encode(TimestampShape(it)))) }
                 today?.sunsetUtcSecs?.let { put("sunset", mapOf(SourceShapeNames.TIMESTAMP to encode(TimestampShape(it)))) }
+                putAll(hourlySeries(entry, unit))
                 putAll(dailySeries(entry, unit))
             },
         )
+
+        /** Core's `hourly_*` series: today's and tomorrow's hours from local midnight, so index 24 is tomorrow at midnight. */
+        private fun hourlySeries(entry: WeatherAppEntry, unit: String) = buildMap {
+            val hours = entry.todayHourly.orEmpty() + entry.tomorrowHourly.orEmpty()
+            if (hours.isEmpty()) return@buildMap
+            val start = forecastDayStart(entry)
+            fun series(property: String, build: SeriesShape.() -> SeriesShape) =
+                put(property, mapOf(SourceShapeNames.SERIES to encode(SeriesShape(start, SECONDS_PER_HOUR).build())))
+            series("hourly_temperature") { temperatures(hours.map { it.temp.toShort() }, unit) }
+            series("hourly_condition") { copy(shortText = TextSeries(hours.map { conditionName(it.weatherType.code) })) }
+            series("hourly_condition_code") { copy(longText = TextSeries(hours.map { conditionCode(it.weatherType.code) })) }
+            if (hours.any { it.precipProbability != null }) {
+                series("hourly_precipitation") { percents(hours.map { it.precipProbability?.toDouble() }) }
+            }
+            if (hours.any { it.precipMm != null }) {
+                series("hourly_precipitation_amount") {
+                    val mm = hours.map { it.precipMm }
+                    copy(
+                        numericValue = NumericSeries(mm, unit = "mm", min = 0.0),
+                        shortText = TextSeries(mm.map { it?.let { amount -> "${(amount * 10).roundToInt() / 10.0} mm" } }),
+                    )
+                }
+            }
+        }
 
         /**
          * Core's `daily_*` series: one value per day from local midnight on the day of the forecast,
@@ -243,16 +274,15 @@ class WeatherPlugin(private val lib: LibPebble, private val fahrenheit: Flow<Boo
             series("daily_low") { temperatures(days.map { it.lowTemp }, unit) }
             series("daily_condition") { copy(shortText = TextSeries(days.map { conditionName(it.weatherType.code) })) }
             series("daily_condition_code") { copy(longText = TextSeries(days.map { conditionCode(it.weatherType.code) })) }
-            series("daily_precipitation") {
-                val percents = days.map { it.precipProbability?.toDouble() }
-                copy(
-                    numericValue = NumericSeries(percents, unit = "%", min = 0.0, max = 100.0),
-                    shortText = TextSeries(percents.map { it?.let { percent -> "${percent.roundToInt()}%" } }),
-                )
-            }
+            series("daily_precipitation") { percents(days.map { it.precipProbability?.toDouble() }) }
             times("daily_sunrise") { it.sunriseUtcSecs }
             times("daily_sunset") { it.sunsetUtcSecs }
         }
+
+        private fun SeriesShape.percents(values: List<Double?>) = copy(
+            numericValue = NumericSeries(values, unit = "%", min = 0.0, max = 100.0),
+            shortText = TextSeries(values.map { it?.let { percent -> "${percent.roundToInt()}%" } }),
+        )
 
         private fun SeriesShape.temperatures(temps: List<Short>, unit: String) = copy(
             numericValue = NumericSeries(temps.map { it.toDouble() }, unit = unit),

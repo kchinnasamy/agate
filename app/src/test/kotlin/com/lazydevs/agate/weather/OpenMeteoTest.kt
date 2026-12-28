@@ -35,6 +35,18 @@ class OpenMeteoTest {
     }
 
     @Test
+    fun `parses hourly temperature, condition and precipitation`() {
+        val json = sample.replace(
+            "\"daily\":",
+            "\"hourly\":{\"time\":[1796198400,1796202000],\"temperature_2m\":[9.6,8.2],\"weather_code\":[3,61],\"precipitation_probability\":[10,null],\"precipitation\":[0.0,1.24]},\"daily\":",
+        )
+        assertEquals(
+            listOf(ForecastHour(1796198400, 9, 3, 10, 0.0), ForecastHour(1796202000, 8, 61, null, 1.24)),
+            OpenMeteo.parse(json).hourly,
+        )
+    }
+
+    @Test
     fun `provider errors and empty forecasts are rejected`() {
         assertFailsWith<IllegalStateException> { OpenMeteo.parse("""{"error":true,"reason":"Latitude must be in range"}""") }
         assertFailsWith<IllegalArgumentException> { OpenMeteo.parse("""{"current":{"temperature_2m":1,"weather_code":0},"daily":{"weather_code":[]}}""") }
@@ -47,7 +59,7 @@ class OpenMeteoTest {
         assertTrue(c.startsWith("https://api.open-meteo.com/v1/forecast?latitude=37.8712&longitude=-122.2700"))
         assertTrue("temperature_unit" !in c)
         assertTrue("temperature_unit=fahrenheit" in f)
-        listOf("temperature_2m", "weather_code", "temperature_2m_max", "temperature_2m_min", "timezone=auto").forEach { assertTrue(it in c, it) }
+        listOf("temperature_2m", "weather_code", "temperature_2m_max", "temperature_2m_min", "timezone=auto", "hourly=temperature_2m,weather_code,precipitation_probability,precipitation").forEach { assertTrue(it in c, it) }
     }
 
     @Test

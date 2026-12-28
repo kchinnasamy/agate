@@ -44,7 +44,7 @@ class OpenWeatherMapInterceptor(
             else -> geocode(req.query!!)?.let { Triple(it.latitude, it.longitude, it.name) } ?: return InterceptResponse("", 404)
         }
         val forecast = OpenMeteo.parse(
-            fetch(OpenMeteo.url(lat, lon, req.fahrenheit, hourly = req.kind == OpenWeatherMapCompat.Kind.Forecast, windMetresPerSecond = req.units != OpenWeatherMapCompat.Units.Imperial)),
+            fetch(OpenMeteo.url(lat, lon, req.fahrenheit, windMetresPerSecond = req.units != OpenWeatherMapCompat.Units.Imperial)),
         )
         val name = nameFromQuery?.substringBefore(',') ?: runCatching { placeName(lat, lon) }.getOrNull() ?: ""
         val json = when (req.kind) {
