@@ -33,7 +33,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        openedFile = intent?.openedFile()
+        // A task opened from a .pbw keeps that intent: Android hands it over again when it recreates
+        // the activity or the user reopens Agate from Recents, which would install the file again.
+        val freshIntent = savedInstanceState == null &&
+            intent?.flags?.and(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0
+        openedFile = if (freshIntent) intent?.openedFile() else null
         setContent {
             val platform = remember { AndroidPlatform(this, appGraph) }
             AgateTheme {
