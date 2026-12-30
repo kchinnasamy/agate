@@ -1,0 +1,1 @@
+Fixes a crash when scrolling the Apps screen with a watchapp that carries a plugin installed. The connection notification no longer gets stuck on "Starting…" while the watch is connected. Android and iOS.
