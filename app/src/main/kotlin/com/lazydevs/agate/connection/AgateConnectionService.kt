@@ -32,6 +32,10 @@ class AgateConnectionService : LifecycleService() {
 
     private var started = false
 
+    /** What the notification says now; a repeat start (the watch reappearing) posts it again. */
+    private var noticeText: String? = null
+    private var noticeDictationAction = false
+
     override fun onCreate() {
         super.onCreate()
         createChannel()
@@ -42,7 +46,7 @@ class AgateConnectionService : LifecycleService() {
         // A connectedDevice foreground service is refused without Bluetooth permission, and a
         // sticky service that throws here would be restarted into the same crash. Bow out instead;
         // MainActivity starts us again once the permission is granted.
-        if (!hasBluetoothPermission(this) || !startForegroundNotification(getString(R.string.notification_starting))) {
+        if (!hasBluetoothPermission(this) || !startForegroundNotification(noticeText ?: getString(R.string.notification_starting), noticeDictationAction)) {
             Log.w("Agate", "service not started: Bluetooth permission missing")
             stopSelf()
             return START_NOT_STICKY
@@ -97,8 +101,8 @@ class AgateConnectionService : LifecycleService() {
         nm.notify(FULL_CHARGE_NOTIF_ID, notif)
     }
 
-    private fun startForegroundNotification(text: String): Boolean {
-        val notif = buildNotification(text)
+    private fun startForegroundNotification(text: String, dictationAction: Boolean = false): Boolean {
+        val notif = buildNotification(text, dictationAction)
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
@@ -113,6 +117,8 @@ class AgateConnectionService : LifecycleService() {
     }
 
     private fun updateNotification(text: String, dictationAction: Boolean = false) {
+        noticeText = text
+        noticeDictationAction = dictationAction
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.notify(NOTIF_ID, buildNotification(text, dictationAction))
     }

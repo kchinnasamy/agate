@@ -29,7 +29,11 @@ class LibPebbleLockerRepository(
         locker.getLocker(AppType.Watchface, null, Int.MAX_VALUE),
         locker.getLocker(AppType.Watchapp, null, Int.MAX_VALUE),
         locker.getLocker(AppType.Plugin, null, Int.MAX_VALUE),
-    ) { faces, apps, plugins -> (faces + apps + plugins).map { it.toRow() } }
+    ) { faces, apps, plugins ->
+        // The plugin list also holds watchapps that carry a plugin, which the watchapp list has
+        // already; a repeated id crashes the Apps screen's list.
+        (faces + apps + plugins).map { it.toRow() }.distinctBy { it.id }
+    }
 
     override val permissionRequests: Flow<List<PermissionRequest>> =
         combine(connection.lib.activePermissionRequests(), apps) { requests, rows ->
