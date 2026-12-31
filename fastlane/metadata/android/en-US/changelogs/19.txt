@@ -1,0 +1,1 @@
+Each app in Watch apps now has a Permissions item in its menu: it lists what the app has asked for, with a switch for each, so you can allow or deny one later. Android and iOS.
