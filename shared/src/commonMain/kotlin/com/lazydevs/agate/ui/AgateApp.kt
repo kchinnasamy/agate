@@ -337,6 +337,7 @@ private fun HomeEntry(
                 onConfirmReview = appsViewModel::confirmReview, onCancelReview = appsViewModel::cancelReview,
                 onAnswerPermissions = appsViewModel::answerPermissions,
                 onCheckUpdates = appsViewModel::checkForUpdates, onUpdate = appsViewModel::update,
+                permissionsOf = appsViewModel::permissions, onSetPermission = appsViewModel::setPermission,
             )
         },
         onGrantNotifications = viewModel::requestNotificationAccess,
@@ -384,6 +385,8 @@ private fun AppsEntry(graph: AgateGraph, opened: OpenedFile?, onOpenedFileConsum
         onConfirmReview = viewModel::confirmReview,
         onCancelReview = viewModel::cancelReview,
         onAnswerPermissions = viewModel::answerPermissions,
+        permissionsOf = viewModel::permissions,
+        onSetPermission = viewModel::setPermission,
     )
 }
 

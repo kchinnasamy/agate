@@ -6,6 +6,7 @@ import io.rebble.libpebblecommon.connection.LockerApi
 import io.rebble.libpebblecommon.js.PKJSApp
 import io.rebble.libpebblecommon.locker.AppType
 import io.rebble.libpebblecommon.locker.LockerWrapper
+import io.rebble.libpebblecommon.permissions.PermissionStatus
 import io.rebble.libpebblecommon.plugin.ConfigMessageTarget
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.delay
@@ -46,6 +47,11 @@ class LibPebbleLockerRepository(
                     asks = perms.map { PermissionAsk(it.permission, it.reason, it.required == true, preGranted = false) },
                 )
             }
+        }
+
+    override fun permissions(id: String): Flow<List<AppPermission>?> =
+        locker.appPermissionStatuses(Uuid.parse(id)).map { statuses ->
+            statuses?.map { AppPermission(it.permission, it.reason, it.required == true, it.status.toState()) }?.sortedBy { it.key }
         }
 
     override suspend fun decidePermissions(id: String, decisions: Map<String, Boolean>) =
@@ -145,6 +151,13 @@ private fun LockerWrapper.toRow() = LockerAppRow(
     configurable = (this as? LockerWrapper.NormalApp)?.configurable == true,
     order = properties.order,
 )
+
+private fun PermissionStatus.toState() = when (this) {
+    PermissionStatus.Granted -> PermissionState.Allowed
+    PermissionStatus.Denied -> PermissionState.Denied
+    PermissionStatus.AllowedAutomatically -> PermissionState.AllowedByDefault
+    PermissionStatus.Waiting -> PermissionState.Waiting
+}
 
 private fun ConfigMessageTarget.asConfigScript(title: String): ConfigScript = object : ConfigScript {
     override val name = title

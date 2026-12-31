@@ -27,7 +27,12 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import com.lazydevs.agate.apps.AppPermission
 import com.lazydevs.agate.apps.PermissionAsk
+import com.lazydevs.agate.apps.PermissionState
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.flow.Flow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.CardDefaults
@@ -77,12 +82,15 @@ fun AppsScreen(
     onConfirmReview: (Map<String, Boolean>) -> Unit,
     onCancelReview: () -> Unit,
     onAnswerPermissions: (appId: String, allow: Boolean) -> Unit,
+    permissionsOf: ((id: String) -> Flow<List<AppPermission>?>)? = null,
+    onSetPermission: (id: String, key: String, allow: Boolean) -> Unit = { _, _, _ -> },
 ) {
     Scaffold(topBar = { AgateTopBar(stringResource(Res.string.apps_title), onBack) }) { padding ->
         AppsContent(
             state, onLaunch, onRemove, onConfigure, onMessageShown,
             onConfirmReview = onConfirmReview, onCancelReview = onCancelReview,
             onAnswerPermissions = onAnswerPermissions, modifier = Modifier.padding(padding),
+            permissionsOf = permissionsOf, onSetPermission = onSetPermission,
         )
     }
 }
@@ -106,6 +114,9 @@ fun AppsContent(
     onMove: (id: String, delta: Int) -> Unit = { _, _ -> },
     onCheckUpdates: (() -> Unit)? = null,
     onUpdate: (id: String) -> Unit = {},
+    /** An app's permissions and answers; when given, each app's menu can open them. */
+    permissionsOf: ((id: String) -> Flow<List<AppPermission>?>)? = null,
+    onSetPermission: (id: String, key: String, allow: Boolean) -> Unit = { _, _, _ -> },
 ) {
     val snackbar = remember { SnackbarHostState() }
     state.review?.let { pending -> PermissionReviewDialog(pending.file.name, pending.asks, onConfirm = onConfirmReview, onDismiss = onCancelReview) }
@@ -125,6 +136,17 @@ fun AppsContent(
             dismissButton = { TextButton(onClick = { removeTarget = null }) { Text(stringResource(Res.string.action_cancel)) } },
         )
     }
+    var permissionsTarget by rememberSaveable { mutableStateOf<String?>(null) }
+    val permissionsRow = state.apps.firstOrNull { it.id == permissionsTarget }
+    if (permissionsRow != null && permissionsOf != null) {
+        val permissions by remember(permissionsRow.id) { permissionsOf(permissionsRow.id) }.collectAsState(null)
+        AppPermissionsDialog(
+            permissionsRow.title, permissions,
+            onSet = { key, allow -> onSetPermission(permissionsRow.id, key, allow) },
+            onDismiss = { permissionsTarget = null },
+        )
+    }
+    val onAskPermissions: ((String) -> Unit)? = permissionsOf?.let { { id: String -> permissionsTarget = id } }
     val facesTitle = stringResource(Res.string.apps_watchfaces)
     val appsTitle = stringResource(Res.string.apps_watchapps)
     val pluginsTitle = stringResource(Res.string.apps_plugins)
@@ -207,10 +229,10 @@ fun AppsContent(
                     )
                 }
             }
-            section(facesTitle, state.watchfaces, state.updates.available, onLaunch, onConfigure, onMove, onUpdate) { removeTarget = it }
-            section(appsTitle, state.watchapps, state.updates.available, onLaunch, onConfigure, onMove, onUpdate) { removeTarget = it }
+            section(facesTitle, state.watchfaces, state.updates.available, onLaunch, onConfigure, onMove, onUpdate, onAskPermissions = onAskPermissions) { removeTarget = it }
+            section(appsTitle, state.watchapps, state.updates.available, onLaunch, onConfigure, onMove, onUpdate, onAskPermissions = onAskPermissions) { removeTarget = it }
             if (state.plugins.isNotEmpty()) {
-                section(pluginsTitle, state.plugins, state.updates.available, onLaunch, onConfigure, onMove, onUpdate, onWatch = false) { removeTarget = it }
+                section(pluginsTitle, state.plugins, state.updates.available, onLaunch, onConfigure, onMove, onUpdate, onWatch = false, onAskPermissions = onAskPermissions) { removeTarget = it }
                 item { Hint(stringResource(Res.string.apps_plugins_hint)) }
             }
             if (!state.loading && state.apps.isEmpty()) {
@@ -231,6 +253,7 @@ private fun LazyListScope.section(
     onUpdate: (String) -> Unit,
     /** False for plugins: they run on the phone, so there is nothing to open or order on the watch. */
     onWatch: Boolean = true,
+    onAskPermissions: ((String) -> Unit)? = null,
     onAskRemove: (String) -> Unit,
 ) {
     if (rows.isEmpty()) return
@@ -292,6 +315,13 @@ private fun LazyListScope.section(
                                 onClick = { menu = false; onMove(app.id, 1) },
                             )
                         }
+                        if (onAskPermissions != null && !app.system) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(Res.string.action_permissions)) },
+                                leadingIcon = { Icon(Icons.Outlined.Shield, contentDescription = null) },
+                                onClick = { menu = false; onAskPermissions(app.id) },
+                            )
+                        }
                         if (!app.system) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(Res.string.action_remove)) },
@@ -347,8 +377,45 @@ internal fun PermissionReviewDialog(name: String, asks: List<PermissionAsk>, onC
     )
 }
 
+/** What an installed app may do, one switch per permission; a switch saves its answer at once. */
 @Composable
-internal fun permissionLabel(key: String): String = when (key) {
+internal fun AppPermissionsDialog(title: String, permissions: List<AppPermission>?, onSet: (key: String, allow: Boolean) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.apps_app_permissions_title, title)) },
+        text = {
+            when {
+                permissions == null -> CircularProgressIndicator()
+                permissions.isEmpty() -> Text(stringResource(Res.string.apps_app_permissions_none), style = MaterialTheme.typography.bodyMedium)
+                else -> Column(Modifier.verticalScroll(rememberScrollState())) {
+                    permissions.forEach { permission ->
+                        SwitchRow(
+                            headline = permissionLabel(permission.key),
+                            supporting = listOfNotNull(
+                                // The package or domain a scoped key covers, e.g. PebbleKit2/<package>.
+                                permission.key.substringAfter('/', "").ifEmpty { null },
+                                permission.reason,
+                                if (permission.required) stringResource(Res.string.apps_permission_required) else null,
+                                when (permission.state) {
+                                    PermissionState.AllowedByDefault -> stringResource(Res.string.apps_permission_default)
+                                    PermissionState.Waiting -> stringResource(Res.string.apps_permission_waiting)
+                                    else -> null
+                                },
+                            ).joinToString(" · ").ifEmpty { null },
+                            checked = permission.state == PermissionState.Allowed || permission.state == PermissionState.AllowedByDefault,
+                            onCheckedChange = { onSet(permission.key, it) },
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_done)) } },
+    )
+}
+
+/** A readable name for a permission key; a scoped key (`Internet/<domain>`) is named by its permission. */
+@Composable
+internal fun permissionLabel(key: String): String = when (key.substringBefore('/')) {
     "Internet", "GlobalInternet" -> stringResource(Res.string.perm_internet)
     "LocalNetwork" -> stringResource(Res.string.perm_local_network)
     "Location" -> stringResource(Res.string.perm_location)
@@ -364,5 +431,5 @@ internal fun permissionLabel(key: String): String = when (key) {
     "FindMyPhone" -> stringResource(Res.string.perm_find_phone)
     "ReadFiles", "WriteFiles" -> stringResource(Res.string.perm_files)
     "LegacyPebbleKit", "PebbleKit2" -> stringResource(Res.string.perm_companion)
-    else -> key
+    else -> key.substringBefore('/')
 }

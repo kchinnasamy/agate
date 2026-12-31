@@ -32,6 +32,19 @@ sealed interface ConfigPage {
     data class Unavailable(val reason: String) : ConfigPage
 }
 
+/** Where an installed app stands on one permission. */
+enum class PermissionState {
+    Allowed,
+    Denied,
+    /** Not answered, and the policy lets the app have it. */
+    AllowedByDefault,
+    /** Not answered, and the app gets it only once the user allows it. */
+    Waiting,
+}
+
+/** One permission an installed app declared or has used, with [key] as libpebble3 stores it. */
+data class AppPermission(val key: String, val reason: String?, val required: Boolean, val state: PermissionState)
+
 /** Permissions an installed app has asked for and is waiting on the user to answer. */
 data class PermissionRequest(val appId: String, val title: String, val asks: List<PermissionAsk>)
 
@@ -77,6 +90,9 @@ interface LockerRepository {
 
     /** Apps waiting on the user to allow or deny permissions they asked for. */
     val permissionRequests: Flow<List<PermissionRequest>>
+
+    /** Every permission [id] declared or has used; null until its pbw has been read. */
+    fun permissions(id: String): Flow<List<AppPermission>?>
 
     /** Saves the user's answers; true allows a permission, false denies it. */
     suspend fun decidePermissions(id: String, decisions: Map<String, Boolean>)

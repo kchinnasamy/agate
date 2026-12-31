@@ -4,11 +4,13 @@ import org.jetbrains.compose.resources.getString
 import com.lazydevs.agate.res.*
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lazydevs.agate.apps.AppPermission
 import com.lazydevs.agate.apps.AppVersions
 import com.lazydevs.agate.store.StoreApp
 import com.lazydevs.agate.store.StoreRepository
 import com.lazydevs.agate.apps.InstallResult
 import com.lazydevs.agate.apps.LockerRepository
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -123,6 +125,14 @@ class AppsViewModel(
     fun answerPermissions(appId: String, allow: Boolean) {
         val request = state.value.permissionRequests.firstOrNull { it.appId == appId } ?: return
         viewModelScope.launch { repository.decidePermissions(appId, request.asks.associate { it.key to allow }) }
+    }
+
+    /** Every permission [id] declared or has used, with the user's answers. */
+    fun permissions(id: String): Flow<List<AppPermission>?> = repository.permissions(id)
+
+    /** Allows or denies one of [id]'s permissions, answered or not. */
+    fun setPermission(id: String, key: String, allow: Boolean) {
+        viewModelScope.launch { repository.decidePermissions(id, mapOf(key to allow)) }
     }
 
     private suspend fun doInstall(pbw: Path, granted: Map<String, Boolean>) {

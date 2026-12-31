@@ -172,6 +172,8 @@ class FakeLockerRepository : com.lazydevs.agate.apps.LockerRepository {
     val requests = MutableStateFlow<List<com.lazydevs.agate.apps.PermissionRequest>>(emptyList())
     override val permissionRequests: Flow<List<com.lazydevs.agate.apps.PermissionRequest>> = requests
     override suspend fun decidePermissions(id: String, decisions: Map<String, Boolean>) { calls += "decide:$id:$decisions" }
+    val permissions = MutableStateFlow<List<com.lazydevs.agate.apps.AppPermission>?>(null)
+    override fun permissions(id: String): Flow<List<com.lazydevs.agate.apps.AppPermission>?> = permissions
 }
 
 

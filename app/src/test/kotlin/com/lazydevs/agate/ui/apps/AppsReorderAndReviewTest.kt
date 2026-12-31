@@ -5,6 +5,7 @@ import com.lazydevs.agate.apps.LockerAppRow
 import com.lazydevs.agate.apps.PermissionAsk
 import com.lazydevs.agate.testing.FakeLockerRepository
 import com.lazydevs.agate.testing.MainDispatcherRule
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -74,5 +75,16 @@ class AppsReorderAndReviewTest {
         vm.answerPermissions("g1", allow = false)
         vm.answerPermissions("unknown", allow = true)
         assertEquals(listOf("decide:g1:{Calendar=true, Location=true}", "decide:g1:{Calendar=false, Location=false}"), repo.calls)
+    }
+
+    @Test
+    fun `an app's permissions come from the repository, and one switch saves only that permission`() = runTest(main.dispatcher) {
+        val vm = AppsViewModel(repo, strings)
+        val timeline = com.lazydevs.agate.apps.AppPermission("Timeline", null, required = false, com.lazydevs.agate.apps.PermissionState.Denied)
+        repo.permissions.value = listOf(timeline)
+        assertEquals(listOf(timeline), vm.permissions("w1").first())
+
+        vm.setPermission("w1", "Timeline", allow = true)
+        assertEquals(listOf("decide:w1:{Timeline=true}"), repo.calls)
     }
 }
