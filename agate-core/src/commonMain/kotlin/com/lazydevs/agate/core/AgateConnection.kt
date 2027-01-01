@@ -2,6 +2,7 @@
 
 package com.lazydevs.agate.core
 
+import co.touchlab.kermit.Logger
 import io.rebble.libpebblecommon.LibPebbleConfig
 import io.rebble.libpebblecommon.connection.ActiveDevice
 import io.rebble.libpebblecommon.connection.ConnectedPebbleDevice
@@ -60,8 +61,20 @@ private class NoBackendWebServices(private val firmware: FirmwareUpdateSource?) 
     override suspend fun removeFromLocker(id: Uuid): Boolean = false
     override suspend fun checkForFirmwareUpdate(watch: WatchInfo, force: Boolean): FirmwareUpdateCheckResult =
         firmware?.check(watch, force) ?: FirmwareUpdateCheckResult.FoundNoUpdate
-    override fun uploadMemfaultChunk(chunk: ByteArray, watchInfo: WatchInfo) {}
-    override fun uploadAnalyticsHeartbeat(payload: ByteArray, watchInfo: WatchInfo) {}
+    // Watch telemetry stays on the phone. The hourly heartbeat is logged so its layout can be
+    // checked against PebbleOS's analytics.def before Agate decodes it.
+    override fun uploadMemfaultChunk(chunk: ByteArray, watchInfo: WatchInfo) {
+        analyticsLog.d { "Memfault chunk, ${chunk.size} bytes (not uploaded)" }
+    }
+
+    override fun uploadAnalyticsHeartbeat(payload: ByteArray, watchInfo: WatchInfo) {
+        analyticsLog.i {
+            "Heartbeat v${payload.firstOrNull()?.toUByte() ?: "?"}, ${payload.size} bytes, " +
+                "fw ${watchInfo.runningFwVersion.stringVersion}: ${payload.toHexString()}"
+        }
+    }
+
+    private val analyticsLog = Logger.withTag("AgateAnalytics")
 }
 
 private class NoBackendTokenProvider : TokenProvider {

@@ -33,9 +33,7 @@ kotlin {
             // Substituted to the libpebble3 project in the composite build (see settings.gradle.kts).
             api("io.rebble:libpebble3")
             implementation(libs.coroutines.core)
-        }
-        iosMain.dependencies {
-            // The iOS transcriber logs through Kermit so its lines reach the exported log file.
+            // Logs through Kermit so its lines reach the exported log file.
             implementation(libs.kermit)
         }
         getByName("androidHostTest").dependencies {
