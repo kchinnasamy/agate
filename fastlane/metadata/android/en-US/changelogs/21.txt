@@ -1,0 +1,1 @@
+New Battery screen under Watch: charge, time left, charge used over the last day, how long the backlight, vibration and other parts were on, and average drain per watchface. It is worked out on the phone from records the watch sends every hour (PebbleOS 4.10 or later), and nothing is uploaded. Android and iOS.
