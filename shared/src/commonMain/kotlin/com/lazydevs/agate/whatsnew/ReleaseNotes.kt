@@ -4,6 +4,7 @@ package com.lazydevs.agate.whatsnew
 
 /** Every release's notes, newest first. */
 val RELEASE_NOTES: List<ReleaseNote> = listOf(
+    ReleaseNote(24, "0.5.18", "- Agate no longer wakes the phone each time Android briefly loses sight of a connected watch, which happened every few seconds and used battery.\n- The Battery screen shows how long the watch was connected over the last day and how many times the link dropped.\nAndroid and iOS."),
     ReleaseNote(23, "0.5.17", "- New Data usage screen on the Apps tab: what each app sent and received over the last 30 days, where it went, and how much was on mobile data.\n- What's new now lists each change as its own point.\nAndroid and iOS."),
     ReleaseNote(22, "0.5.16", "After an update, Agate now shows what changed since the version you had; More, then What's new, shows it again. New on the Apps tab: Permissions in use lists which apps can use each permission and lets you change them, and App activity shows what apps had plugins do on the phone over the last 30 days."),
     ReleaseNote(21, "0.5.15", "New Battery screen under Watch: charge, time left, charge used over the last day, how long the backlight, vibration and other parts were on, and average drain per watchface. It is worked out on the phone from records the watch sends every hour (PebbleOS 4.10 or later), and nothing is uploaded. Android and iOS."),

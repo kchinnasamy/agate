@@ -1,0 +1,3 @@
+- Agate no longer wakes the phone each time Android briefly loses sight of a connected watch, which happened every few seconds and used battery.
+- The Battery screen shows how long the watch was connected over the last day and how many times the link dropped.
+Android and iOS.
