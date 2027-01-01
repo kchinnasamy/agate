@@ -45,6 +45,7 @@ import com.lazydevs.agate.battery.BatterySummary
 import com.lazydevs.agate.ui.battery.BatteryScreen
 import com.lazydevs.agate.ui.activity.AppActivityScreen
 import com.lazydevs.agate.ui.activity.PermissionUseScreen
+import com.lazydevs.agate.ui.activity.DataUsageScreen
 import kotlin.time.Clock
 import com.lazydevs.agate.ui.notificationapps.*
 import com.lazydevs.agate.ui.search.*
@@ -111,6 +112,7 @@ private fun AgateNavHost(graph: AgateGraph, platform: AgatePlatform, openedFile:
                     onOpenBattery = { backStack.add(BatteryRoute) },
                     onOpenActivity = { backStack.add(AppActivityRoute) },
                     onOpenPermissionUse = { backStack.add(PermissionUseRoute) },
+                    onOpenDataUsage = { backStack.add(DataUsageRoute) },
                     onOpenCalls = { backStack.add(CallsRoute) },
                     onOpenAppOptions = { backStack.add(AppOptionsRoute) },
                     onConfigure = { id, title -> backStack.add(ConfigRoute(id, title)) },
@@ -278,6 +280,10 @@ private fun AgateNavHost(graph: AgateGraph, platform: AgatePlatform, openedFile:
                 val entries by remember { graph.appActivityRepository.activity }.collectAsStateWithLifecycle(null)
                 AppActivityScreen(entries, graph.appActivityRepository.keptDays, onBack = back)
             }
+            entry<DataUsageRoute> {
+                val usage by remember { graph.appActivityRepository.dataUsage }.collectAsStateWithLifecycle(null)
+                DataUsageScreen(usage, graph.appActivityRepository.dataUsageDays, onBack = back)
+            }
             entry<PermissionUseRoute> {
                 val uses by remember { graph.appActivityRepository.permissionUse }.collectAsStateWithLifecycle(null)
                 val scope = rememberCoroutineScope()
@@ -310,6 +316,7 @@ private fun HomeEntry(
     onOpenBattery: () -> Unit,
     onOpenActivity: () -> Unit,
     onOpenPermissionUse: () -> Unit,
+    onOpenDataUsage: () -> Unit,
     onOpenCalls: () -> Unit,
     onOpenAppOptions: () -> Unit,
     onConfigure: (String, String) -> Unit,
@@ -378,7 +385,7 @@ private fun HomeEntry(
                 state = appsState, onLaunch = appsViewModel::launch, onRemove = appsViewModel::remove,
                 onConfigure = onConfigure, onMessageShown = appsViewModel::messageShown, onOpenStore = onOpenStore,
                 onOpenOptions = onOpenAppOptions, onMove = appsViewModel::move,
-                onOpenActivity = onOpenActivity, onOpenPermissionUse = onOpenPermissionUse,
+                onOpenActivity = onOpenActivity, onOpenPermissionUse = onOpenPermissionUse, onOpenDataUsage = onOpenDataUsage,
                 onConfirmReview = appsViewModel::confirmReview, onCancelReview = appsViewModel::cancelReview,
                 onAnswerPermissions = appsViewModel::answerPermissions,
                 onCheckUpdates = appsViewModel::checkForUpdates, onUpdate = appsViewModel::update,

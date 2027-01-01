@@ -1,5 +1,6 @@
 package com.lazydevs.agate.activity
 
+import io.rebble.libpebblecommon.DATA_USAGE_KEPT_DAYS
 import io.rebble.libpebblecommon.PLUGIN_ACTION_LOG_KEPT_DAYS
 import io.rebble.libpebblecommon.connection.LibPebble
 import io.rebble.libpebblecommon.database.entity.PluginActionLogEntity
@@ -35,6 +36,13 @@ class LibPebbleAppActivityRepository(private val lib: LibPebble) : AppActivityRe
             // Pbw plugins register as the locker loads, so they are read again with each change.
             val plugins = (lib.getAllPlugins() + builtIns).distinctBy { it.pluginUuid }
             activityEntries(log, titles, plugins, prefs.associate { it.pref.id to it.pref.displayName })
+        }
+
+    override val dataUsageDays: Int = DATA_USAGE_KEPT_DAYS
+
+    override val dataUsage: Flow<List<AppDataUsage>> =
+        combine(lib.appDataUsage(DATA_USAGE_KEPT_DAYS), titles) { rows, titles ->
+            dataUsage(rows.map { UsageRow(it.appUuid, it.permission, it.connection, it.requests, it.sentBytes, it.receivedBytes) }, titles)
         }
 
     override val permissionUse: Flow<List<PermissionUse>> =

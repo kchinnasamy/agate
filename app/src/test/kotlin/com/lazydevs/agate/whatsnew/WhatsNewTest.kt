@@ -68,4 +68,23 @@ class WhatsNewTest {
         val versionName = Regex("""versionName = "([^"]+)"""").find(gradle)!!.groupValues[1]
         assertEquals(versionName, RELEASE_NOTES.first().versionName, "run tools/release_notes.py after bumping the version")
     }
+
+    @Test
+    fun `dash lines are one point each, and the platform line becomes a label`() {
+        val note = ReleaseNote(1, "1.0", "- New Battery screen.\n- Fixes a crash when it is 4.10 or later. Really.\n\nAndroid and iOS.")
+        assertEquals(listOf("New Battery screen.", "Fixes a crash when it is 4.10 or later. Really."), note.points)
+        assertEquals("Android and iOS", note.platforms)
+    }
+
+    @Test
+    fun `a paragraph note is split at sentences, keeping version numbers whole`() {
+        val note = ReleaseNote(1, "1.0", "Records need PebbleOS 4.10 or later. Nothing is uploaded. Android only.")
+        assertEquals(listOf("Records need PebbleOS 4.10 or later.", "Nothing is uploaded."), note.points)
+        assertEquals("Android only", note.platforms)
+    }
+
+    @Test
+    fun `a note without a platform line has no label`() {
+        assertEquals(null, ReleaseNote(1, "1.0", "One change.").platforms)
+    }
 }

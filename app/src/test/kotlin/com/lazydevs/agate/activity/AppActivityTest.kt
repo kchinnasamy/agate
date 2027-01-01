@@ -76,4 +76,35 @@ class AppActivityTest {
         assertEquals(false, internet[1].unscoped)
         assertEquals(null, uses[1].holders.single().lastUsed)
     }
+
+    @Test
+    fun `data usage adds up days and connections per site, heaviest first, with mobile data split out`() {
+        val usage = dataUsage(
+            listOf(
+                UsageRow(face, "Internet/api.example.com", "Wi-Fi", requests = 3, sentBytes = 100, receivedBytes = 900),
+                UsageRow(face, "Internet/api.example.com", "Cellular", requests = 1, sentBytes = 50, receivedBytes = 450),
+                UsageRow(face, "LocalNetwork", "Wi-Fi", requests = 1, sentBytes = 10, receivedBytes = 10),
+                UsageRow(other, "GlobalInternet", "Wi-Fi", requests = 9, sentBytes = 5_000, receivedBytes = 5_000),
+            ),
+            titles,
+        )
+        assertEquals(listOf("Gridlock", "Readout"), usage.map { it.appName })
+        assertEquals(listOf(Destination.AnyWebsite to Traffic(9, 5_000, 5_000, 0)), usage[0].byDestination)
+        val readout = usage[1]
+        assertEquals(Traffic(5, 160, 1_360, 500), readout.total)
+        assertEquals(
+            listOf(
+                Destination.Website("api.example.com") to Traffic(4, 150, 1_350, 500),
+                Destination.LocalNetwork to Traffic(1, 10, 10, 0),
+            ),
+            readout.byDestination,
+        )
+    }
+
+    @Test
+    fun `byte labels`() {
+        assertEquals("999 B", com.lazydevs.agate.ui.activity.bytesLabel(999))
+        assertEquals("1.5 KB", com.lazydevs.agate.ui.activity.bytesLabel(1_500))
+        assertEquals("2.3 MB", com.lazydevs.agate.ui.activity.bytesLabel(2_340_000))
+    }
 }

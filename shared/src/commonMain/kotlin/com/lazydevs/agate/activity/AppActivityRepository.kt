@@ -48,4 +48,9 @@ interface AppActivityRepository {
     val permissionUse: Flow<List<PermissionUse>>
 
     val keptDays: Int
+
+    /** Each app's network traffic over the last [dataUsageDays] days, heaviest first. */
+    val dataUsage: Flow<List<AppDataUsage>>
+
+    val dataUsageDays: Int
 }

@@ -32,6 +32,7 @@ import com.lazydevs.agate.apps.PermissionAsk
 import com.lazydevs.agate.apps.PermissionState
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.DataUsage
 import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.flow.Flow
 import androidx.compose.foundation.layout.Row
@@ -117,6 +118,7 @@ fun AppsContent(
     onUpdate: (id: String) -> Unit = {},
     onOpenActivity: (() -> Unit)? = null,
     onOpenPermissionUse: (() -> Unit)? = null,
+    onOpenDataUsage: (() -> Unit)? = null,
     /** An app's permissions and answers; when given, each app's menu can open them. */
     permissionsOf: ((id: String) -> Flow<List<AppPermission>?>)? = null,
     onSetPermission: (id: String, key: String, allow: Boolean) -> Unit = { _, _, _ -> },
@@ -220,6 +222,15 @@ fun AppsContent(
                                     supporting = stringResource(Res.string.permission_use_row_hint),
                                     icon = Icons.Outlined.Shield,
                                     onClick = onOpenPermissionUse,
+                                )
+                            }
+                            if (onOpenDataUsage != null) {
+                                InsetDivider()
+                                NavRow(
+                                    headline = stringResource(Res.string.data_usage_title),
+                                    supporting = stringResource(Res.string.data_usage_row_hint),
+                                    icon = Icons.Outlined.DataUsage,
+                                    onClick = onOpenDataUsage,
                                 )
                             }
                             if (onOpenActivity != null) {

@@ -59,6 +59,9 @@ data object AppActivityRoute : NavKey
 data object PermissionUseRoute : NavKey
 
 @Serializable
+data object DataUsageRoute : NavKey
+
+@Serializable
 data object QuickRepliesRoute : NavKey
 
 @Serializable

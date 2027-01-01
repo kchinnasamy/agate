@@ -7,7 +7,9 @@ the version being released. Run it after writing a release's changelog, before t
 
     python3 tools/release_notes.py
 
-A unit test (ReleaseNotesTest) fails when the generated file and the changelogs disagree.
+Write each change as a `- ` line, and end with a platforms line ("Android and iOS.", "Android
+only."): the app shows one bullet per line under a platforms label. Older paragraph notes are
+split at sentences. WhatsNewTest fails when the generated file and the changelogs disagree.
 """
 
 import os

@@ -323,6 +323,22 @@
         <item quantity="one">%1$d failed</item>
         <item quantity="other">%1$d failed</item>
     </plurals>
+    <string name="data_usage_title">Data usage</string>
+    <string name="data_usage_row_hint">What apps sent and received, and where</string>
+    <string name="data_usage_intro">How much your apps sent and received on this phone's connection over the last %1$d days. Tap an app to see where it went.</string>
+    <string name="data_usage_empty">No app has sent or received anything in the last %1$d days.</string>
+    <string name="data_usage_show_sites">Show where it went</string>
+    <string name="data_usage_hide_sites">Hide where it went</string>
+    <string name="data_usage_any_website">Any website</string>
+    <string name="data_usage_local_network">Devices on your network</string>
+    <string name="data_usage_legacy">This app was made before apps had to list the websites they use, so its traffic can't be split by website.</string>
+    <string name="data_usage_sent">%1$s sent</string>
+    <string name="data_usage_received">%1$s received</string>
+    <string name="data_usage_mobile">%1$s on mobile data</string>
+    <plurals name="data_usage_requests">
+        <item quantity="one">%1$d request</item>
+        <item quantity="other">%1$d requests</item>
+    </plurals>
     <string name="permission_use_title">Permissions in use</string>
     <string name="permission_use_row_hint">Which apps can use each permission</string>
     <string name="permission_use_intro">Every permission an app is allowed, with the apps that have it. Tap an app to change its permissions.</string>
