@@ -1,0 +1,1 @@
+Agate now keeps the watch's hourly battery and usage records in its log file, a first step toward a Battery screen. Nothing is uploaded. Release pages now open with these notes. Android and iOS.
