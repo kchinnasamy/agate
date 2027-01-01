@@ -16,6 +16,8 @@ class AgateApp : Application() {
         graph = AppGraph(this)
         // Capture libpebble3's logs to a rolling file before anything logs (for 'Export logs').
         Logger.addLogWriter(graph.fileLogWriter)
+        // Listening before the connection starts, so no battery record arrives unheard.
+        graph.batteryHistory
         graph.connection.init()
         // Plugins watchfaces expect from the phone app (complications, weather).
         registerAgatePlugins(graph.connection.lib, graph.weatherRepository.state.map { it.fahrenheit })

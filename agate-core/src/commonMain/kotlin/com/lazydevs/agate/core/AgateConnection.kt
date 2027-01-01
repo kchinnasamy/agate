@@ -27,7 +27,9 @@ import io.rebble.libpebblecommon.voice.TranscriptionWord
 import io.rebble.libpebblecommon.voice.VoiceEncoderInfo
 import io.rebble.libpebblecommon.web.LockerModelWrapper
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -53,6 +55,12 @@ fun interface FirmwareUpdateSource {
     suspend fun check(watch: WatchInfo, force: Boolean): FirmwareUpdateCheckResult
 }
 
+/**
+ * The watch's hourly analytics records, raw, as they arrive. One process holds one connection,
+ * so this lives outside it; a reader that starts late misses what came before.
+ */
+private val heartbeatRecords = MutableSharedFlow<ByteArray>(extraBufferCapacity = 64)
+
 /** Agate is account-free and has no cloud backend; these stubs satisfy libpebble3's
  *  injected service interfaces without reaching any server. All in commonMain — the
  *  libpebble3 interfaces are themselves common. */
@@ -61,16 +69,21 @@ private class NoBackendWebServices(private val firmware: FirmwareUpdateSource?) 
     override suspend fun removeFromLocker(id: Uuid): Boolean = false
     override suspend fun checkForFirmwareUpdate(watch: WatchInfo, force: Boolean): FirmwareUpdateCheckResult =
         firmware?.check(watch, force) ?: FirmwareUpdateCheckResult.FoundNoUpdate
-    // Watch telemetry stays on the phone. The hourly heartbeat is logged so its layout can be
-    // checked against PebbleOS's analytics.def before Agate decodes it.
+    // Watch telemetry stays on the phone: the hourly heartbeat feeds the Battery screen.
     override fun uploadMemfaultChunk(chunk: ByteArray, watchInfo: WatchInfo) {
         analyticsLog.d { "Memfault chunk, ${chunk.size} bytes (not uploaded)" }
     }
 
+    // Called from libpebble3's datalogging handling; nothing here may throw into it.
     override fun uploadAnalyticsHeartbeat(payload: ByteArray, watchInfo: WatchInfo) {
-        analyticsLog.i {
-            "Heartbeat v${payload.firstOrNull()?.toUByte() ?: "?"}, ${payload.size} bytes, " +
-                "fw ${watchInfo.runningFwVersion.stringVersion}: ${payload.toHexString()}"
+        try {
+            analyticsLog.d {
+                "Heartbeat v${payload.firstOrNull()?.toUByte() ?: "?"}, ${payload.size} bytes, " +
+                    "fw ${watchInfo.runningFwVersion.stringVersion}"
+            }
+            if (!heartbeatRecords.tryEmit(payload)) analyticsLog.w { "Heartbeat dropped: nothing is reading them fast enough" }
+        } catch (e: Exception) {
+            analyticsLog.e(e) { "Heartbeat not handled" }
         }
     }
 
@@ -126,6 +139,9 @@ class AgateConnection(val lib: LibPebble) : WatchRepository {
     )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** The watch's hourly analytics records, raw; decode them with `Heartbeat.decode`. */
+    val heartbeats: SharedFlow<ByteArray> get() = heartbeatRecords
 
     /** libpebble3's own device objects; the UI uses [watches] instead. */
     val devices get() = lib.watches

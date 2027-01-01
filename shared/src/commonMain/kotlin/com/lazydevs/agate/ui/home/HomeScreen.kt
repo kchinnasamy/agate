@@ -104,6 +104,7 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenFirmware: () -> Unit,
     onOpenHealth: () -> Unit,
+    onOpenBattery: () -> Unit = {},
     onOpenDeveloper: () -> Unit,
     onOpenSource: () -> Unit,
     /** False hides the developer connection from the More tab's description (iOS). */
@@ -149,7 +150,7 @@ fun HomeScreen(
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (tab) {
-                HomeTab.Watch -> WatchTab(state, onManageWatches, onOpenSettings, onOpenFirmware, onOpenHealth, onPair = onManageWatches, onGrantBluetooth = onGrantBluetooth)
+                HomeTab.Watch -> WatchTab(state, onManageWatches, onOpenSettings, onOpenFirmware, onOpenHealth, onOpenBattery, onPair = onManageWatches, onGrantBluetooth = onGrantBluetooth)
                 HomeTab.Apps -> appsTab()
                 HomeTab.Phone -> PhoneTab(
                     state, onGrantNotifications, onManageNotifications, onSendTestNotification,
@@ -165,7 +166,7 @@ fun HomeScreen(
 @Composable
 private fun WatchTab(
     state: HomeState, onManage: () -> Unit, onSettings: () -> Unit, onFirmware: () -> Unit, onHealth: () -> Unit,
-    onPair: () -> Unit, onGrantBluetooth: () -> Unit,
+    onBattery: () -> Unit, onPair: () -> Unit, onGrantBluetooth: () -> Unit,
 ) {
     val connected = state.watch is WatchStatus.Connected
     LazyColumn(Modifier.fillMaxSize(), contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -223,6 +224,9 @@ private fun WatchTab(
                         InsetDivider()
                         NavRow(stringResource(Res.string.home_health), onHealth, icon = Icons.Outlined.MonitorHeart,
                             supporting = stringResource(Res.string.home_health_hint))
+                        InsetDivider()
+                        NavRow(stringResource(Res.string.home_battery_row), onBattery, icon = Icons.Outlined.BatteryFull,
+                            supporting = stringResource(Res.string.home_battery_hint))
                     }
                 }
             }

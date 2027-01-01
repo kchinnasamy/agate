@@ -50,6 +50,9 @@ data class StoreAppRoute(val id: String) : NavKey
 data object HealthRoute : NavKey
 
 @Serializable
+data object BatteryRoute : NavKey
+
+@Serializable
 data object QuickRepliesRoute : NavKey
 
 @Serializable

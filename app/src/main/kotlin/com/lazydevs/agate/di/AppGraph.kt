@@ -48,6 +48,10 @@ import com.lazydevs.agate.weather.FAHRENHEIT_REGIONS
 import com.lazydevs.agate.weather.WeatherAccess
 import com.lazydevs.agate.weather.WeatherRepository
 import com.lazydevs.agate.developer.LibPebbleDeveloperRepository
+import com.lazydevs.agate.battery.BatteryHistory
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
 import com.lazydevs.agate.logging.FileLogWriter
 import com.lazydevs.agate.logging.LogExporter
 import com.lazydevs.agate.core.voice.SystemSpeechTranscriber
@@ -131,6 +135,14 @@ class AppGraph(context: Context) : AgateGraph {
             saveSource = { id -> appContext.getSharedPreferences("store", android.content.Context.MODE_PRIVATE).edit().putString("source", id).apply() },
             connection = connection, locker = lockerRepository,
         ) }
+    override val batteryHistory: BatteryHistory by lazy {
+        BatteryHistory(
+            connection.heartbeats,
+            kotlinx.io.files.Path(appContext.filesDir.path, "battery", "heartbeats.bin"),
+            CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        )
+    }
+
     override val weatherRepository: WeatherRepository by lazy {
         DefaultWeatherRepository(
             connection, weatherAccess, com.lazydevs.agate.util.PrefsKeyValueStore(weatherPrefs), AndroidLocationSource(appContext),

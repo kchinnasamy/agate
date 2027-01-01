@@ -1,5 +1,6 @@
 package com.lazydevs.agate.ios
 
+import com.lazydevs.agate.battery.BatteryHistory
 import com.lazydevs.agate.apps.LibPebbleLockerRepository
 import com.lazydevs.agate.apps.LockerAppKind
 import com.lazydevs.agate.apps.LockerRepository
@@ -43,6 +44,7 @@ import com.lazydevs.agate.weather.FAHRENHEIT_REGIONS
 import platform.Foundation.NSLocale
 import platform.Foundation.NSLocaleCountryCode
 import platform.Foundation.currentLocale
+import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSCachesDirectory
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSUserDomainMask
@@ -130,6 +132,8 @@ class IosGraph : AgateGraph {
         val config = lib.config.value
         val ble = config.bleConfig.forAgateIos()
         if (ble != config.bleConfig) lib.updateConfig(config.copy(bleConfig = ble))
+        // Listening before the connection starts, so no battery record arrives unheard.
+        batteryHistory
         connection.init()
         // Plugins watchfaces expect from the phone app (complications, weather).
         registerAgatePlugins(lib, weatherRepository.state.map { it.fahrenheit })
@@ -137,6 +141,16 @@ class IosGraph : AgateGraph {
     }
 
     private val scope = kotlinx.coroutines.MainScope()
+
+    override val batteryHistory: BatteryHistory by lazy {
+        val support = (NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true).firstOrNull() as? String)
+            ?: cacheDir.toString()
+        BatteryHistory(
+            connection.heartbeats,
+            Path(support, "battery", "heartbeats.bin"),
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default),
+        )
+    }
 }
 
 /**

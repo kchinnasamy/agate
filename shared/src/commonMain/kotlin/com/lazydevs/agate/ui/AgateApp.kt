@@ -38,6 +38,9 @@ import com.lazydevs.agate.ui.health.*
 import com.lazydevs.agate.ui.home.*
 import com.lazydevs.agate.ui.language.*
 import com.lazydevs.agate.ui.navigation.*
+import com.lazydevs.agate.battery.BatterySummary
+import com.lazydevs.agate.ui.battery.BatteryScreen
+import kotlin.time.Clock
 import com.lazydevs.agate.ui.notificationapps.*
 import com.lazydevs.agate.ui.search.*
 import com.lazydevs.agate.ui.settings.*
@@ -100,6 +103,7 @@ private fun AgateNavHost(graph: AgateGraph, platform: AgatePlatform, openedFile:
                     onOpenSettings = { backStack.add(WatchSettingsRoute) },
                     onOpenFirmware = { backStack.add(FirmwareRoute) },
                     onOpenHealth = { backStack.add(HealthRoute) },
+                    onOpenBattery = { backStack.add(BatteryRoute) },
                     onOpenCalls = { backStack.add(CallsRoute) },
                     onOpenAppOptions = { backStack.add(AppOptionsRoute) },
                     onConfigure = { id, title -> backStack.add(ConfigRoute(id, title)) },
@@ -263,6 +267,10 @@ private fun AgateNavHost(graph: AgateGraph, platform: AgatePlatform, openedFile:
                 val state by viewModel.state.collectAsStateWithLifecycle()
                 HealthScreen(state, onBack = back, onSync = viewModel::sync, onEdit = viewModel::edit, onRange = viewModel::setRange, onPrevious = viewModel::previous, onNext = viewModel::next)
             }
+            entry<BatteryRoute> {
+                val heartbeats by graph.batteryHistory.heartbeats.collectAsStateWithLifecycle()
+                BatteryScreen(remember(heartbeats) { BatterySummary.of(heartbeats, Clock.System.now()) }, onBack = back)
+            }
             entry<FirmwareRoute> {
                 FirmwareEntry(graph, platform, openedFile?.takeIf { it.isFirmware }, onOpenedFileConsumed, onBack = back)
             }
@@ -278,6 +286,7 @@ private fun HomeEntry(
     onOpenSettings: () -> Unit,
     onOpenFirmware: () -> Unit,
     onOpenHealth: () -> Unit,
+    onOpenBattery: () -> Unit,
     onOpenCalls: () -> Unit,
     onOpenAppOptions: () -> Unit,
     onConfigure: (String, String) -> Unit,
@@ -325,6 +334,7 @@ private fun HomeEntry(
         onOpenSettings = onOpenSettings,
         onOpenFirmware = onOpenFirmware,
         onOpenHealth = onOpenHealth,
+        onOpenBattery = onOpenBattery,
         onOpenDeveloper = onOpenDeveloper,
         onOpenSource = { uriHandler.openUri(SOURCE_URL) },
         appsTab = {
