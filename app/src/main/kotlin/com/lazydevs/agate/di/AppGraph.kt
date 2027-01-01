@@ -117,6 +117,9 @@ class AppGraph(context: Context) : AgateGraph {
     /** Library-free repositories the view models depend on (and tests fake). */
     override val notificationSettings: NotificationSettings by lazy { LibPebbleNotificationSettings(notificationApps, libPebble, SystemAppClassifier(appContext), vibrations = libPebble, tempMutes = PrefsTempMuteStore(appContext)) }
     override val calendarRepository: CalendarRepository by lazy { LibPebbleCalendarRepository(calendar, libPebble) }
+    override val appActivityRepository: com.lazydevs.agate.activity.AppActivityRepository by lazy {
+        com.lazydevs.agate.activity.LibPebbleAppActivityRepository(libPebble)
+    }
     override val lockerRepository: LockerRepository by lazy { LibPebbleLockerRepository(libPebble, connection) }
     val pbwFiles: PbwFiles by lazy { PbwFiles(appContext) }
     override val developerRepository: DeveloperRepository by lazy { LibPebbleDeveloperRepository(appContext, connection) }
@@ -140,6 +143,15 @@ class AppGraph(context: Context) : AgateGraph {
             connection.heartbeats,
             kotlinx.io.files.Path(appContext.filesDir.path, "battery", "heartbeats.bin"),
             CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        )
+    }
+
+    override val whatsNew: com.lazydevs.agate.whatsnew.WhatsNew by lazy {
+        com.lazydevs.agate.whatsnew.WhatsNew(
+            com.lazydevs.agate.util.PrefsKeyValueStore(
+                appContext.getSharedPreferences(com.lazydevs.agate.whatsnew.WhatsNew.PREFS_NAME, android.content.Context.MODE_PRIVATE),
+            ),
+            runCatching { appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName }.getOrNull().orEmpty(),
         )
     }
 

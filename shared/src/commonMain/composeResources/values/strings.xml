@@ -301,6 +301,46 @@
     <string name="home_health">Health</string>
     <string name="home_health_hint">Steps, sleep and heart rate</string>
     <string name="home_battery_row">Battery</string>
+    <string name="activity_title">App activity</string>
+    <string name="activity_row_hint">What apps had plugins do on the phone</string>
+    <string name="activity_intro">What your apps had plugins do on the phone over the last %1$d days, such as changing a watch setting.</string>
+    <string name="activity_empty">No app has had a plugin do anything in the last %1$d days.</string>
+    <string name="activity_by_app">By app</string>
+    <string name="activity_by_plugin">By plugin</string>
+    <string name="activity_show">Show actions</string>
+    <string name="activity_hide">Hide actions</string>
+    <string name="activity_failed">%1$s · Failed: %2$s</string>
+    <string name="activity_setting_on">Turned watch setting %1$s on</string>
+    <string name="activity_setting_off">Turned watch setting %1$s off</string>
+    <string name="activity_setting_value">Set watch setting %1$s to %2$s</string>
+    <string name="activity_removed_app">Removed app</string>
+    <string name="activity_removed_plugin">Removed plugin</string>
+    <plurals name="activity_count">
+        <item quantity="one">%1$d action</item>
+        <item quantity="other">%1$d actions</item>
+    </plurals>
+    <plurals name="activity_failed_count">
+        <item quantity="one">%1$d failed</item>
+        <item quantity="other">%1$d failed</item>
+    </plurals>
+    <string name="permission_use_title">Permissions in use</string>
+    <string name="permission_use_row_hint">Which apps can use each permission</string>
+    <string name="permission_use_intro">Every permission an app is allowed, with the apps that have it. Tap an app to change its permissions.</string>
+    <string name="permission_use_empty">No app can use any permissions yet.</string>
+    <string name="permission_use_group_internet">Connect to websites</string>
+    <string name="permission_use_group_notifications">Read your notifications</string>
+    <string name="permission_use_group_pebblekit">Exchange messages with phone apps</string>
+    <string name="permission_use_any_website">Any website</string>
+    <string name="permission_use_all_apps">All apps</string>
+    <string name="permission_use_used">Used %1$s</string>
+    <string name="permission_use_not_used">Not used yet</string>
+    <plurals name="permission_use_app_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
+    <string name="whats_new_title">What's new</string>
+    <string name="whats_new_version">Version %1$s</string>
+    <string name="whats_new_row_hint">Changes in each version</string>
     <string name="home_battery_hint">Charge, drain per hour and what used power</string>
     <string name="battery_title">Battery</string>
     <string name="battery_empty_title">No battery records yet</string>

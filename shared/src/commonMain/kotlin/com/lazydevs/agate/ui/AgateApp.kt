@@ -38,8 +38,13 @@ import com.lazydevs.agate.ui.health.*
 import com.lazydevs.agate.ui.home.*
 import com.lazydevs.agate.ui.language.*
 import com.lazydevs.agate.ui.navigation.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import kotlinx.coroutines.flow.first
+import com.lazydevs.agate.ui.whatsnew.WhatsNewDialog
 import com.lazydevs.agate.battery.BatterySummary
 import com.lazydevs.agate.ui.battery.BatteryScreen
+import com.lazydevs.agate.ui.activity.AppActivityScreen
+import com.lazydevs.agate.ui.activity.PermissionUseScreen
 import kotlin.time.Clock
 import com.lazydevs.agate.ui.notificationapps.*
 import com.lazydevs.agate.ui.search.*
@@ -104,6 +109,8 @@ private fun AgateNavHost(graph: AgateGraph, platform: AgatePlatform, openedFile:
                     onOpenFirmware = { backStack.add(FirmwareRoute) },
                     onOpenHealth = { backStack.add(HealthRoute) },
                     onOpenBattery = { backStack.add(BatteryRoute) },
+                    onOpenActivity = { backStack.add(AppActivityRoute) },
+                    onOpenPermissionUse = { backStack.add(PermissionUseRoute) },
                     onOpenCalls = { backStack.add(CallsRoute) },
                     onOpenAppOptions = { backStack.add(AppOptionsRoute) },
                     onConfigure = { id, title -> backStack.add(ConfigRoute(id, title)) },
@@ -267,6 +274,20 @@ private fun AgateNavHost(graph: AgateGraph, platform: AgatePlatform, openedFile:
                 val state by viewModel.state.collectAsStateWithLifecycle()
                 HealthScreen(state, onBack = back, onSync = viewModel::sync, onEdit = viewModel::edit, onRange = viewModel::setRange, onPrevious = viewModel::previous, onNext = viewModel::next)
             }
+            entry<AppActivityRoute> {
+                val entries by remember { graph.appActivityRepository.activity }.collectAsStateWithLifecycle(null)
+                AppActivityScreen(entries, graph.appActivityRepository.keptDays, onBack = back)
+            }
+            entry<PermissionUseRoute> {
+                val uses by remember { graph.appActivityRepository.permissionUse }.collectAsStateWithLifecycle(null)
+                val scope = rememberCoroutineScope()
+                PermissionUseScreen(
+                    uses,
+                    permissionsOf = graph.lockerRepository::permissions,
+                    onSetPermission = { id, key, allow -> scope.launch { graph.lockerRepository.decidePermissions(id, mapOf(key to allow)) } },
+                    onBack = back,
+                )
+            }
             entry<BatteryRoute> {
                 val heartbeats by graph.batteryHistory.heartbeats.collectAsStateWithLifecycle()
                 BatteryScreen(remember(heartbeats) { BatterySummary.of(heartbeats, Clock.System.now()) }, onBack = back)
@@ -287,6 +308,8 @@ private fun HomeEntry(
     onOpenFirmware: () -> Unit,
     onOpenHealth: () -> Unit,
     onOpenBattery: () -> Unit,
+    onOpenActivity: () -> Unit,
+    onOpenPermissionUse: () -> Unit,
     onOpenCalls: () -> Unit,
     onOpenAppOptions: () -> Unit,
     onConfigure: (String, String) -> Unit,
@@ -325,9 +348,20 @@ private fun HomeEntry(
         onPauseOrDispose { }
     }
 
+    // Release notes once after an update. A known watch means Agate was in use before, which tells
+    // an update from a fresh install when no version was recorded yet.
+    LaunchedEffect(Unit) { graph.whatsNew.check(usedBefore = graph.connection.watches.first().isNotEmpty()) }
+    val unseenNotes by graph.whatsNew.unseen.collectAsStateWithLifecycle()
+    var showAllNotes by rememberSaveable { mutableStateOf(false) }
+    when {
+        unseenNotes.isNotEmpty() -> WhatsNewDialog(unseenNotes, onDismiss = graph.whatsNew::dismiss)
+        showAllNotes -> WhatsNewDialog(graph.whatsNew.all, onDismiss = { showAllNotes = false })
+    }
+
     val uriHandler = LocalUriHandler.current
     HomeScreen(
         version = platform.version,
+        onOpenWhatsNew = { showAllNotes = true },
         developerConnection = graph.developerRepository.isSupported,
         state = state,
         onManageWatches = onManageWatches,
@@ -344,6 +378,7 @@ private fun HomeEntry(
                 state = appsState, onLaunch = appsViewModel::launch, onRemove = appsViewModel::remove,
                 onConfigure = onConfigure, onMessageShown = appsViewModel::messageShown, onOpenStore = onOpenStore,
                 onOpenOptions = onOpenAppOptions, onMove = appsViewModel::move,
+                onOpenActivity = onOpenActivity, onOpenPermissionUse = onOpenPermissionUse,
                 onConfirmReview = appsViewModel::confirmReview, onCancelReview = appsViewModel::cancelReview,
                 onAnswerPermissions = appsViewModel::answerPermissions,
                 onCheckUpdates = appsViewModel::checkForUpdates, onUpdate = appsViewModel::update,

@@ -31,6 +31,7 @@ import com.lazydevs.agate.apps.AppPermission
 import com.lazydevs.agate.apps.PermissionAsk
 import com.lazydevs.agate.apps.PermissionState
 import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.flow.Flow
 import androidx.compose.foundation.layout.Row
@@ -114,6 +115,8 @@ fun AppsContent(
     onMove: (id: String, delta: Int) -> Unit = { _, _ -> },
     onCheckUpdates: (() -> Unit)? = null,
     onUpdate: (id: String) -> Unit = {},
+    onOpenActivity: (() -> Unit)? = null,
+    onOpenPermissionUse: (() -> Unit)? = null,
     /** An app's permissions and answers; when given, each app's menu can open them. */
     permissionsOf: ((id: String) -> Flow<List<AppPermission>?>)? = null,
     onSetPermission: (id: String, key: String, allow: Boolean) -> Unit = { _, _, _ -> },
@@ -208,6 +211,24 @@ fun AppsContent(
                                     enabled = !upd.checking,
                                     onClick = onCheckUpdates,
                                     trailing = { if (upd.checking) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) },
+                                )
+                            }
+                            if (onOpenPermissionUse != null) {
+                                InsetDivider()
+                                NavRow(
+                                    headline = stringResource(Res.string.permission_use_title),
+                                    supporting = stringResource(Res.string.permission_use_row_hint),
+                                    icon = Icons.Outlined.Shield,
+                                    onClick = onOpenPermissionUse,
+                                )
+                            }
+                            if (onOpenActivity != null) {
+                                InsetDivider()
+                                NavRow(
+                                    headline = stringResource(Res.string.activity_title),
+                                    supporting = stringResource(Res.string.activity_row_hint),
+                                    icon = Icons.Outlined.History,
+                                    onClick = onOpenActivity,
                                 )
                             }
                             if (onOpenOptions != null) {

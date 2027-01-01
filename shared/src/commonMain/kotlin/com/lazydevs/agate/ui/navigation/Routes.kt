@@ -53,6 +53,12 @@ data object HealthRoute : NavKey
 data object BatteryRoute : NavKey
 
 @Serializable
+data object AppActivityRoute : NavKey
+
+@Serializable
+data object PermissionUseRoute : NavKey
+
+@Serializable
 data object QuickRepliesRoute : NavKey
 
 @Serializable

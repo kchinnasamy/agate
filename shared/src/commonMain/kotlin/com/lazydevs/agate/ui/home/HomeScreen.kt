@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.Battery4Bar
 import androidx.compose.material.icons.outlined.Battery5Bar
 import androidx.compose.material.icons.outlined.Battery6Bar
 import androidx.compose.material.icons.outlined.BatteryFull
+import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.Bluetooth
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.MonitorHeart
@@ -107,6 +108,7 @@ fun HomeScreen(
     onOpenBattery: () -> Unit = {},
     onOpenDeveloper: () -> Unit,
     onOpenSource: () -> Unit,
+    onOpenWhatsNew: () -> Unit = {},
     /** False hides the developer connection from the More tab's description (iOS). */
     developerConnection: Boolean = true,
     onGrantNotifications: () -> Unit,
@@ -157,7 +159,7 @@ fun HomeScreen(
                     onGrantCalendar, onManageCalendar, onEnableDictation, onGrantCalls, onGrantWeather, onOpenWeather, onOpenCalls,
                     onGrantWeatherBackground, onLinkCompanion,
                 )
-                HomeTab.More -> MoreTab(version, developerConnection, onOpenDeveloper, onOpenSource)
+                HomeTab.More -> MoreTab(version, developerConnection, onOpenDeveloper, onOpenSource, onOpenWhatsNew)
             }
         }
     }
@@ -335,7 +337,7 @@ private fun PhoneTab(
 }
 
 @Composable
-private fun MoreTab(version: String, developerConnection: Boolean, onOpenDeveloper: () -> Unit, onOpenSource: () -> Unit) {
+private fun MoreTab(version: String, developerConnection: Boolean, onOpenDeveloper: () -> Unit, onOpenSource: () -> Unit, onOpenWhatsNew: () -> Unit) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Card(Modifier.fillMaxWidth()) {
@@ -358,6 +360,9 @@ private fun MoreTab(version: String, developerConnection: Boolean, onOpenDevelop
                         supporting = stringResource(Res.string.about_license),
                         icon = Icons.Outlined.Info,
                     )
+                    InsetDivider()
+                    NavRow(stringResource(Res.string.whats_new_title), onOpenWhatsNew, icon = Icons.Outlined.NewReleases,
+                        supporting = stringResource(Res.string.whats_new_row_hint))
                     InsetDivider()
                     NavRow(stringResource(Res.string.about_source), onOpenSource, icon = Icons.Outlined.Code,
                         supporting = stringResource(Res.string.home_tagline))

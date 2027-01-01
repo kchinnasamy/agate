@@ -104,6 +104,9 @@ class IosGraph : AgateGraph {
 
     override val notificationSettings by lazy { LibPebbleNotificationSettings(lib, lib, vibrations = lib, tempMutes = MemoryTempMuteStore()) }
     override val calendarRepository by lazy { LibPebbleCalendarRepository(lib, lib) }
+    override val appActivityRepository: com.lazydevs.agate.activity.AppActivityRepository by lazy {
+        com.lazydevs.agate.activity.LibPebbleAppActivityRepository(lib)
+    }
     override val lockerRepository: LockerRepository by lazy { LibPebbleLockerRepository(lib, connection) }
     override val watchSettingsRepository by lazy {
         LibPebbleWatchSettingsRepository(
@@ -141,6 +144,13 @@ class IosGraph : AgateGraph {
     }
 
     private val scope = kotlinx.coroutines.MainScope()
+
+    override val whatsNew: com.lazydevs.agate.whatsnew.WhatsNew by lazy {
+        com.lazydevs.agate.whatsnew.WhatsNew(
+            DefaultsKeyValueStore(com.lazydevs.agate.whatsnew.WhatsNew.PREFS_NAME, defaults),
+            platform.Foundation.NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "",
+        )
+    }
 
     override val batteryHistory: BatteryHistory by lazy {
         val support = (NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true).firstOrNull() as? String)

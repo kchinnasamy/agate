@@ -17,8 +17,10 @@ import com.lazydevs.agate.notifications.NotificationsStatus
 import com.lazydevs.agate.settings.AlertPrefs
 import com.lazydevs.agate.settings.PhoneSettings
 import com.lazydevs.agate.settings.WatchSettingsRepository
+import com.lazydevs.agate.activity.AppActivityRepository
 import com.lazydevs.agate.battery.BatteryHistory
 import com.lazydevs.agate.store.StoreRepository
+import com.lazydevs.agate.whatsnew.WhatsNew
 import com.lazydevs.agate.voice.VoiceStatus
 import com.lazydevs.agate.weather.WeatherAccess
 import com.lazydevs.agate.weather.WeatherRepository
@@ -48,4 +50,6 @@ interface AgateGraph {
     val contactsRepository: ContactsRepository
     /** The watch's hourly battery records; start it before the connection so none are missed. */
     val batteryHistory: BatteryHistory
+    val whatsNew: WhatsNew
+    val appActivityRepository: AppActivityRepository
 }
