@@ -369,6 +369,11 @@
     <string name="battery_day_used">%1$s% used in the last 24 hours</string>
     <string name="battery_charging_hint">Lighter bars are hours spent charging; they are not counted as used.</string>
     <string name="battery_usage_title">On in the last 24 hours</string>
+    <string name="battery_connected">Connected to this phone %1$s of the %2$s Bluetooth was on</string>
+    <plurals name="battery_drops">
+        <item quantity="one">%1$d drop</item>
+        <item quantity="other">%1$d drops</item>
+    </plurals>
     <string name="battery_part_backlight">Backlight</string>
     <string name="battery_part_vibration">Vibration</string>
     <string name="battery_part_speaker">Speaker</string>

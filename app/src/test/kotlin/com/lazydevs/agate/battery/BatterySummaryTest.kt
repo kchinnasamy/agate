@@ -69,4 +69,25 @@ class BatterySummaryTest {
         assertNull(summary.latest)
         assertEquals(0.0, summary.dayUsedPct)
     }
+
+    @Test
+    fun `the connection line adds up the last day's connected time and drops`() {
+        fun beat(hoursAgo: Int, connectedMinutes: Int, drops: Double) = Heartbeat(
+            time = now - hoursAgo.hours, buildId = "",
+            numbers = mapOf(
+                "connectivity_expected_time_ms" to 60.minutes.inWholeMilliseconds.toDouble(),
+                "connectivity_connected_time_ms" to connectedMinutes.minutes.inWholeMilliseconds.toDouble(),
+                "ble_disconnect_conn_spvn_tmo_count" to drops,
+                "ble_disconnect_other_count" to 1.0,
+            ),
+            strings = emptyMap(),
+        )
+        val connection = BatterySummary.of(listOf(beat(30, 0, 9.0), beat(2, 60, 0.0), beat(1, 45, 2.0)), now).connection
+        assertEquals(BatterySummary.Connection(105.minutes, 120.minutes, drops = 4), connection)
+    }
+
+    @Test
+    fun `no connection line without the fields`() {
+        assertNull(BatterySummary.of(listOf(hour(1, charge = 50.0, used = 1.0)), now).connection)
+    }
 }

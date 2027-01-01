@@ -32,6 +32,7 @@ import com.lazydevs.agate.ui.components.SectionHeader
 import com.lazydevs.agate.ui.components.SettingRow
 import com.lazydevs.agate.util.decimal
 import com.lazydevs.agate.util.formatTime
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
 
@@ -128,6 +129,15 @@ private fun DayCard(summary: BatterySummary) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(formatTime(summary.hours.first().time.toEpochMilliseconds()), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(formatTime(summary.hours.last().time.toEpochMilliseconds()), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            summary.connection?.let { c ->
+                Text(
+                    listOf(
+                        stringResource(Res.string.battery_connected, durationLabel(c.connected), durationLabel(c.bluetoothOn)),
+                        pluralStringResource(Res.plurals.battery_drops, c.drops, c.drops),
+                    ).joinToString(" · "),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
             if (summary.hours.any { it.charging }) {
                 Text(stringResource(Res.string.battery_charging_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

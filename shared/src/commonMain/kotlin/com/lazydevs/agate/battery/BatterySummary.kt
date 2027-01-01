@@ -18,7 +18,11 @@ data class BatterySummary(
     val usage: List<Usage>,
     /** Average drain per hour for each watchface with enough hours on its own, lowest first. */
     val watchfaces: List<FaceDrain>,
+    /** The phone link over the last day; null when no record says. */
+    val connection: Connection? = null,
 ) {
+    /** [connected] out of the [bluetoothOn] time (not in airplane mode), and the link's real drops. */
+    data class Connection(val connected: Duration, val bluetoothOn: Duration, val drops: Int)
     data class Latest(val time: Instant, val chargePct: Double?, val timeLeft: Duration?, val temperatureC: Double?)
     data class Hour(val time: Instant, val chargePct: Double?, val usedPct: Double, val charging: Boolean)
     data class Usage(val part: Part, val time: Duration)
@@ -58,6 +62,7 @@ data class BatterySummary(
                 dayUsedPct = hours.filterNot { it.charging }.sumOf { it.usedPct },
                 usage = usage,
                 watchfaces = faceDrain(heartbeats),
+                connection = connection(day),
             )
         }
 
@@ -72,6 +77,26 @@ data class BatterySummary(
                     FaceDrain(name, hours.last().string("watchface_uuid"), hours.size, hours.sumOf { it.usedPct() } / hours.size)
                 }
                 .sortedBy { it.pctPerHour }
+
+        private fun connection(day: List<Heartbeat>): Connection? {
+            val bluetoothOn = day.sumOf { it.number("connectivity_expected_time_ms") ?: 0.0 }
+            if (bluetoothOn <= 0.0) return null
+            return Connection(
+                connected = day.sumOf { it.number("connectivity_connected_time_ms") ?: 0.0 }.milliseconds,
+                bluetoothOn = bluetoothOn.milliseconds,
+                drops = day.sumOf { beat -> DROP_KEYS.sumOf { beat.number(it) ?: 0.0 } }.toInt(),
+            )
+        }
+
+        /** Every reason the watch counts a link going down, from a timeout to the phone closing it. */
+        private val DROP_KEYS = listOf(
+            "ble_disconnect_conn_spvn_tmo_count",
+            "ble_disconnect_rem_user_term_count",
+            "ble_disconnect_conn_term_local_count",
+            "ble_disconnect_lmp_ll_rsp_tmo_count",
+            "ble_disconnect_conn_establishment_count",
+            "ble_disconnect_other_count",
+        )
 
         private fun Heartbeat.usedPct() = number("battery_soc_pct_drop") ?: 0.0
         private fun Heartbeat.charging() = (number("battery_charge_time_ms") ?: 0.0) > 0.0
