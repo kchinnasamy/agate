@@ -1,0 +1,3 @@
+- New Data usage screen on the Apps tab: what each app sent and received over the last 30 days, where it went, and how much was on mobile data.
+- What's new now lists each change as its own point.
+Android and iOS.
