@@ -19,28 +19,36 @@ class AgateCompanionService : CompanionDeviceService() {
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     @Deprecated("Deprecated in Java")
     override fun onDeviceAppeared(associationInfo: AssociationInfo) {
-        Log.i(TAG, "watch appeared: ${associationInfo.displayName}")
+        Log.d(TAG, "watch appeared: ${associationInfo.displayName}")
         restore()
     }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     @Deprecated("Deprecated in Java")
     override fun onDeviceDisappeared(associationInfo: AssociationInfo) {
-        Log.i(TAG, "watch disappeared: ${associationInfo.displayName}")
+        Log.d(TAG, "watch disappeared: ${associationInfo.displayName}")
     }
 
     @Deprecated("Deprecated in Java")
     override fun onDeviceAppeared(address: String) {
-        Log.i(TAG, "watch appeared: $address")
+        Log.d(TAG, "watch appeared: $address")
         restore()
     }
 
     @Deprecated("Deprecated in Java")
     override fun onDeviceDisappeared(address: String) {
-        Log.i(TAG, "watch disappeared: $address")
+        Log.d(TAG, "watch disappeared: $address")
     }
 
+    /**
+     * Android's presence comes from the watch's Bluetooth advertisements, and a connected watch
+     * barely advertises, so "appeared" and "disappeared" alternate every few seconds while the
+     * watch stays connected. Restarting a service that is already running would wake the phone
+     * for nothing each time; only a stopped one needs bringing back.
+     */
     private fun restore() {
+        if (AgateConnectionService.running) return
+        Log.i(TAG, "connection service was stopped; starting it")
         AgateConnectionService.start(this)
     }
 

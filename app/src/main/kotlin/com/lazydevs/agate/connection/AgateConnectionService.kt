@@ -41,6 +41,11 @@ class AgateConnectionService : LifecycleService() {
         createChannel()
     }
 
+    override fun onDestroy() {
+        running = false
+        super.onDestroy()
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
         // A connectedDevice foreground service is refused without Bluetooth permission, and a
@@ -54,6 +59,7 @@ class AgateConnectionService : LifecycleService() {
 
         if (!started) {
             started = true
+            running = true
             val graph = appGraph
             val conn = graph.connection
             // libpebble3 reconnects paired watches by itself; scanning/pairing is a user action.
@@ -162,6 +168,11 @@ class AgateConnectionService : LifecycleService() {
     }
 
     companion object {
+        /** True from the first successful start until the service is destroyed. */
+        @Volatile
+        var running = false
+            private set
+
         private const val CHANNEL_ID = "agate_connection"
         private const val ALERTS_CHANNEL_ID = "agate_alerts"
         private const val NOTIF_ID = 1
