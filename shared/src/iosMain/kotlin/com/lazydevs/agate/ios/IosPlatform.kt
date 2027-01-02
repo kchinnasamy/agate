@@ -41,6 +41,7 @@ class IosPlatform internal constructor(private val graph: IosGraph) : AgatePlatf
 
     /** Held while the sheet is up; the system drops a session nothing references. */
     private var rebbleSession: ASWebAuthenticationSession? = null
+    private val anchorProvider = SignInAnchor()
 
     /**
      * The system sign-in sheet catches Rebble's pebble:// answer itself, so Agate registers no URL
@@ -55,15 +56,11 @@ class IosPlatform internal constructor(private val graph: IosGraph) : AgatePlatf
             val link = url?.absoluteString ?: return@ASWebAuthenticationSession
             MainScope().launch { graph.rebbleVoice.signIn(link) }
         }
-        session.presentationContextProvider = AnchorProvider
+        session.presentationContextProvider = anchorProvider
         rebbleSession = session
         session.start()
     }
 
-    private object AnchorProvider : NSObject(), ASWebAuthenticationPresentationContextProvidingProtocol {
-        override fun presentationAnchorForWebAuthenticationSession(session: ASWebAuthenticationSession): UIWindow =
-            UIApplication.sharedApplication.keyWindow ?: UIWindow()
-    }
 
     @Composable
     override fun rememberPermissionRequest(anyGrantSuffices: Boolean, onResult: () -> Unit): (List<String>) -> Unit = { permissions ->
@@ -118,4 +115,10 @@ class IosPlatform internal constructor(private val graph: IosGraph) : AgatePlatf
     /** iOS has no toasts; the app shows these in its snackbar. */
     override fun showMessage(text: String) { _messages.tryEmit(text) }
     override suspend fun shareLogs() = graph.logs.share()
+}
+
+/** Where the sign-in sheet shows: the app's window. */
+private class SignInAnchor : NSObject(), ASWebAuthenticationPresentationContextProvidingProtocol {
+    override fun presentationAnchorForWebAuthenticationSession(session: ASWebAuthenticationSession): UIWindow =
+        UIApplication.sharedApplication.keyWindow ?: UIWindow()
 }

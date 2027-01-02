@@ -18,6 +18,23 @@ kotlin {
             baseName = "AgateCore"
             isStatic = true
         }
+        // On-device dictation: whisper.cpp and Agate's C core (native/), built for this SDK.
+        val sdk = if (target.name == "iosArm64") "iphoneos" else "iphonesimulator"
+        val whisperOut = layout.buildDirectory.dir("whisper/${target.name}").get().asFile
+        val buildWhisper = tasks.register<Exec>("buildWhisper${target.name.replaceFirstChar { it.uppercase() }}") {
+            val native = rootProject.file("native")
+            inputs.dir(native.resolve("agate_whisper"))
+            inputs.file(native.resolve("build-ios.sh"))
+            inputs.property("whisperCommit", providers.exec { commandLine("git", "-C", native.resolve("whisper.cpp").path, "rev-parse", "HEAD") }.standardOutput.asText)
+            outputs.file(whisperOut.resolve("libagate_whisper_all.a"))
+            commandLine("bash", native.resolve("build-ios.sh").path, sdk, whisperOut.path)
+        }
+        target.compilations.getByName("main").cinterops.create("agateWhisper") {
+            definitionFile.set(file("src/nativeInterop/cinterop/agateWhisper.def"))
+            includeDirs(rootProject.file("native/agate_whisper"))
+            extraOpts("-libraryPath", whisperOut.path)
+        }
+        tasks.named("cinteropAgateWhisper${target.name.replaceFirstChar { it.uppercase() }}") { dependsOn(buildWhisper) }
     }
 
     sourceSets {

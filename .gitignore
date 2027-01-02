@@ -1,5 +1,7 @@
 .gradle/
 build/
+# CMake output of the native builds (:whisper).
+.cxx/
 local.properties
 .idea/
 *.iml

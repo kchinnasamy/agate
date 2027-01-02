@@ -29,6 +29,8 @@ targetSdk = "36"
 # (apply false at the root) to avoid an stdlib-metadata mismatch. We still do NOT apply
 # org.jetbrains.kotlin.android to the app module — AGP's built-in Kotlin handles that.
 android-application = { id = "com.android.application", version.ref = "agp" }
+# For :whisper, which compiles whisper.cpp with CMake (the KMP Android plugin has no NDK support).
+android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 # For the :agate-core KMP module (shared Android/iOS connection layer).
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }

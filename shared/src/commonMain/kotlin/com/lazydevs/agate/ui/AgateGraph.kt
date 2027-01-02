@@ -33,6 +33,8 @@ interface AgateGraph {
     val voiceStatus: VoiceStatus
     val speechRecognizers: com.lazydevs.agate.voice.SpeechRecognizers
     val rebbleVoice: com.lazydevs.agate.voice.rebble.RebbleVoice
+    /** Agate's own on-device models; null where Whisper isn't built in. */
+    val whisperModels: com.lazydevs.agate.voice.whisper.WhisperModels?
     val companionLink: CompanionLink
     val callAccess: CallAccess
     val weatherAccess: WeatherAccess

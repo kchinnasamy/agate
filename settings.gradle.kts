@@ -20,6 +20,7 @@ rootProject.name = "agate"
 include(":app")
 include(":agate-core")
 include(":shared")
+include(":whisper")
 
 // libpebble3 is sourced from the pinned submodule at libs/libpebble3 (a fork of
 // coredevices/mobileapp trimmed to just the libpebble3 modules on its `agate` branch),

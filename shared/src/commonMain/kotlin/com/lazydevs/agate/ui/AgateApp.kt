@@ -175,6 +175,7 @@ private fun AgateNavHost(graph: AgateGraph, platform: AgatePlatform, openedFile:
                 // Read on each visit: an app installed or removed meanwhile shows up.
                 val installed = remember { recognizers.installed() }
                 val rebbleState by graph.rebbleVoice.state.collectAsStateWithLifecycle()
+                val whisperStates = graph.whisperModels?.states?.collectAsStateWithLifecycle()?.value
                 val done = stringResource(Res.string.dictation_rebble_done)
                 val doneNoVoice = stringResource(Res.string.dictation_rebble_done_no_voice)
                 val badLink = stringResource(Res.string.dictation_rebble_bad_link)
@@ -193,6 +194,13 @@ private fun AgateNavHost(graph: AgateGraph, platform: AgatePlatform, openedFile:
                     onRebbleSignOut = {
                         graph.rebbleVoice.signOut()
                         if (chosen == com.lazydevs.agate.voice.SpeechRecognizers.REBBLE) recognizers.choose(null)
+                    },
+                    models = whisperStates,
+                    onDownloadModel = { graph.whisperModels?.download(it) },
+                    onCancelModel = { graph.whisperModels?.cancel(it) },
+                    onDeleteModel = { id ->
+                        graph.whisperModels?.delete(id)
+                        if (chosen == com.lazydevs.agate.voice.whisper.WhisperModels.choiceId(id)) recognizers.choose(null)
                     },
                 )
             }

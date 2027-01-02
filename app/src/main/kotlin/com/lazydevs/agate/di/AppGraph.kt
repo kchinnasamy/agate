@@ -101,7 +101,18 @@ class AppGraph(context: Context) : AgateGraph {
         onSetupNeeded = { VoiceSetupNotifier(appContext).showNoDefaultRecognizer() },
         chosenRecognizer = { speechRecognizers.chosenComponent() },
     )
-    private val transcriber = com.lazydevs.agate.voice.DictationRouter({ speechRecognizers.chosen.value }, phoneTranscriber, rebbleVoice)
+    private val whisperScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    override val whisperModels = com.lazydevs.agate.voice.whisper.WhisperModels(
+        kotlinx.io.files.Path(appContext.filesDir.path, "whisper-models"),
+        whisperScope,
+    )
+    private val whisperTranscriber = com.lazydevs.agate.core.voice.WhisperTranscriber(
+        engine = com.lazydevs.agate.whisper.AndroidWhisperEngine(),
+        model = { com.lazydevs.agate.voice.whisper.WhisperModels.modelIdOf(speechRecognizers.chosen.value)?.let(whisperModels::fileFor) },
+        scope = whisperScope,
+        threads = Runtime.getRuntime().availableProcessors().coerceIn(1, 4),
+    )
+    private val transcriber = com.lazydevs.agate.voice.DictationRouter({ speechRecognizers.chosen.value }, phoneTranscriber, rebbleVoice, whisperTranscriber)
 
     private val weatherPrefs by lazy { appContext.getSharedPreferences(DefaultWeatherRepository.PREFS_NAME, android.content.Context.MODE_PRIVATE) }
     private val openWeatherMapCompat = OpenWeatherMapInterceptor(

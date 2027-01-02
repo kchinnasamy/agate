@@ -102,6 +102,7 @@ dependencies {
     // The shared, app-agnostic connection layer. Exposes libpebble3 transitively (api).
     implementation(project(":agate-core"))
     implementation(project(":shared"))
+    implementation(project(":whisper"))
 
     implementation(libs.coroutines.android)
     // libpebble3 leaves the Ktor HTTP engine to the consumer.

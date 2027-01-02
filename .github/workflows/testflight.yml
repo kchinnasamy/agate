@@ -77,6 +77,9 @@ jobs:
             echo "Uploads take their version from a tag: run this on a v* tag."; exit 1
           fi
           xcodebuild -version
+          # agate-core builds whisper.cpp for iOS with CMake (native/build-ios.sh).
+          command -v cmake >/dev/null || brew install cmake
+          cmake --version | head -1
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then version="${GITHUB_REF_NAME#v}"
           else version=$(grep -oE 'MARKETING_VERSION: "[^"]+"' ios/project.yml | cut -d'"' -f2); fi
           echo "VERSION=$version" >> "$GITHUB_ENV"

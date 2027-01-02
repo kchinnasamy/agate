@@ -57,6 +57,28 @@ object Http {
 
     class BytesReply(val status: Int, val contentType: String?, val body: ByteArray)
 
+    /** Streams [url] into [into], telling [onChunk] each piece (for progress and hashing). */
+    suspend fun download(url: String, into: Path, onChunk: (ByteArray, Int, Long?) -> Unit) = wrap {
+        val r = client.get(url) { common(emptyMap()) }
+        if (!r.status.isSuccess()) throw IOException("HTTP ${r.status.value} for $url")
+        val length = r.headers["Content-Length"]?.toLongOrNull()
+        into.parent?.let { SystemFileSystem.createDirectories(it) }
+        val channel = r.bodyAsChannel()
+        val buffer = ByteArray(64 * 1024)
+        SystemFileSystem.sink(into).buffered().use { sink ->
+            while (true) {
+                val n = channel.readAvailable(buffer, 0, buffer.size)
+                if (n < 0) break
+                if (n > 0) {
+                    sink.write(buffer, 0, n)
+                    onChunk(buffer, n, length)
+                } else if (channel.isClosedForRead) {
+                    break
+                }
+            }
+        }
+    }
+
     suspend fun download(url: String, into: Path) = wrap {
         val r = client.get(url) { common(emptyMap()) }
         if (!r.status.isSuccess()) throw IOException("HTTP ${r.status.value} for $url")

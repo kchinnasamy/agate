@@ -329,6 +329,17 @@
     <string name="dictation_phone_default_is">Currently %1$s</string>
     <string name="dictation_phone_default_none">None set on this phone</string>
     <string name="dictation_recognizer_hint">Turns what you say to the watch into text. Pick another recognizer installed on the phone, such as Wristotle's on-device Whisper, to use it without making it the phone's default.</string>
+    <string name="dictation_whisper">On-device (Whisper)</string>
+    <string name="dictation_whisper_choice">On-device: %1$s</string>
+    <string name="dictation_whisper_choice_hint">Runs on this phone; works offline</string>
+    <string name="dictation_whisper_tiny_en">English, fast</string>
+    <string name="dictation_whisper_base_en">English</string>
+    <string name="dictation_whisper_base">Multilingual</string>
+    <string name="dictation_whisper_download">Download</string>
+    <string name="dictation_whisper_downloading">Downloading %1$s</string>
+    <string name="dictation_whisper_ready">Downloaded · %1$s</string>
+    <string name="dictation_whisper_hint">Download a model to turn dictation into text on this phone, with nothing sent anywhere. English is the better choice for most; English, fast is quicker on older phones. Then pick it above.</string>
+    <string name="dictation_whisper_hint_wristotle">Wristotle is installed and has its own on-device Whisper. Picking Wristotle above uses it without a second download.</string>
     <string name="dictation_rebble">Rebble voice</string>
     <string name="dictation_rebble_choice_hint">Your Rebble subscription; needs the internet</string>
     <string name="dictation_rebble_intro">Rebble runs a dictation service for its subscribers. Agate uses it only if you sign in here and then pick Rebble voice above. What you say is sent to Rebble.</string>

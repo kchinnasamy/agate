@@ -81,12 +81,27 @@ class IosGraph : AgateGraph {
         },
     )
 
+    private val whisperScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
+    override val whisperModels: com.lazydevs.agate.voice.whisper.WhisperModels = com.lazydevs.agate.voice.whisper.WhisperModels(
+        Path(
+            (NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true).firstOrNull() as? String) ?: cacheDir.toString(),
+            "whisper-models",
+        ),
+        whisperScope,
+    )
+    private val whisperTranscriber = com.lazydevs.agate.core.voice.WhisperTranscriber(
+        engine = com.lazydevs.agate.core.voice.IosWhisperEngine(),
+        model = { com.lazydevs.agate.voice.whisper.WhisperModels.modelIdOf(speechRecognizers.chosen.value)?.let(whisperModels::fileFor) },
+        scope = whisperScope,
+        threads = platform.Foundation.NSProcessInfo.processInfo.activeProcessorCount.toInt().coerceIn(1, 4),
+    )
+
     override val rebbleVoice = com.lazydevs.agate.voice.rebble.RebbleVoice(
         DefaultsKeyValueStore("rebble", NSUserDefaults.standardUserDefaults),
         platform = "ios",
     )
     override val connection: AgateConnection = createAgateConnection(
-        com.lazydevs.agate.voice.DictationRouter({ speechRecognizers.chosen.value }, transcriber, rebbleVoice),
+        com.lazydevs.agate.voice.DictationRouter({ speechRecognizers.chosen.value }, transcriber, rebbleVoice, whisperTranscriber),
     )
     private val lib get() = connection.lib
     private val defaults = NSUserDefaults.standardUserDefaults

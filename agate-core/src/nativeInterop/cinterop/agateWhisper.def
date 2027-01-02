@@ -1,0 +1,3 @@
+headers = agate_whisper.h
+staticLibraries = libagate_whisper_all.a
+linkerOpts = -lc++ -framework Accelerate

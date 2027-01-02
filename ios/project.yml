@@ -54,7 +54,9 @@ targets:
         SUPPORTS_MACCATALYST: NO
         CODE_SIGN_STYLE: Automatic
         FRAMEWORK_SEARCH_PATHS: $(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
-        OTHER_LDFLAGS: [-framework, AgateShared]
+        # The static Kotlin framework doesn't carry its native libraries' link flags: whisper.cpp
+        # (on-device dictation) needs C++ and Accelerate.
+        OTHER_LDFLAGS: [-framework, AgateShared, -lc++, -framework, Accelerate]
         ENABLE_USER_SCRIPT_SANDBOXING: NO
     preBuildScripts:
       - name: Build AgateShared (Kotlin)
