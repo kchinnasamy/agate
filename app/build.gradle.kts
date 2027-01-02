@@ -80,6 +80,8 @@ android {
     testOptions {
         // Android framework classes (IntentSender, Log) are stubs on the JVM; make them inert.
         unitTests.isReturnDefaultValues = true
+        // Robolectric screenshot tests need the merged resources (Compose strings and fonts).
+        unitTests.isIncludeAndroidResources = true
     }
 
     packaging {
@@ -140,6 +142,9 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test)
     testImplementation(libs.coroutines.test)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
     testImplementation(libs.objenesis) // instantiates Android stub classes (IntentSender) for fakes
 }
 

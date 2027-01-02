@@ -175,3 +175,7 @@ fun <K> ChoiceDialog(
 /** Divider aligned with row text, past the leading icon column. */
 @Composable
 fun InsetDivider() = HorizontalDivider(Modifier.padding(start = 56.dp))
+
+/** A divider for rows without a leading icon, lined up with their text. */
+@Composable
+fun TextDivider() = HorizontalDivider(Modifier.padding(horizontal = 16.dp))

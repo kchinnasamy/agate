@@ -8,6 +8,8 @@ class AndroidWhisperEngine : WhisperEngine {
 
     override fun load(path: String): Boolean {
         unload()
+        // The 2.6 MB library loads on first use, not at app start for everyone.
+        native
         handle = nativeLoad(path)
         return handle != 0L
     }
@@ -15,7 +17,9 @@ class AndroidWhisperEngine : WhisperEngine {
     override fun transcribe(samples: ShortArray, language: String, threads: Int): String? =
         if (handle == 0L) null else nativeTranscribe(handle, samples, language, threads)
 
-    override fun abort() = nativeAbort()
+    override fun abort() {
+        if (handle != 0L) nativeAbort()
+    }
 
     override fun unload() {
         if (handle != 0L) nativeFree(handle)
@@ -28,8 +32,6 @@ class AndroidWhisperEngine : WhisperEngine {
     private external fun nativeFree(handle: Long)
 
     private companion object {
-        init {
-            System.loadLibrary("agate_whisper")
-        }
+        val native: Unit by lazy { System.loadLibrary("agate_whisper") }
     }
 }

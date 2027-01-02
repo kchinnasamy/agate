@@ -44,6 +44,10 @@ kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", versi
 compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose-multiplatform" }
 
 [libraries]
+# Renders screens to PNGs in JVM unit tests (app/src/test/.../screenshots), no device needed.
+robolectric = { module = "org.robolectric:robolectric", version = "4.19" }
+compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4", version = "1.13.0" }
+compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest", version = "1.13.0" }
 androidx-webkit = { module = "androidx.webkit:webkit", version.ref = "androidx-webkit" }
 coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutine" }
 coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutine" }

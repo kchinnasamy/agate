@@ -413,7 +413,11 @@
     <string name="battery_temperature">Battery at %1$s °C</string>
     <string name="battery_updated">Updated %1$s</string>
     <string name="battery_day_used">%1$s% used in the last 24 hours</string>
-    <string name="battery_charging_hint">Lighter bars are hours spent charging; they are not counted as used.</string>
+    <string name="battery_charging_hint">Shaded stretches are time on the charger; they are not counted as used.</string>
+    <string name="battery_chart_description">Charge over the last 24 hours went from %1$s% to %2$s%, %3$s% used off the charger.</string>
+    <string name="battery_chart_tap">Tap the chart to see an hour.</string>
+    <string name="battery_chart_charging">charging</string>
+    <string name="battery_chart_used">%1$s% used that hour</string>
     <string name="battery_usage_title">On in the last 24 hours</string>
     <string name="battery_connected">Connected to this phone %1$s of the %2$s Bluetooth was on</string>
     <plurals name="battery_drops">
@@ -431,6 +435,9 @@
     <string name="battery_face_hours">%1$d hours measured</string>
     <string name="battery_per_hour">%1$s% an hour</string>
     <string name="battery_hours_minutes">%1$d h %2$d min</string>
+    <string name="battery_hours">%1$d h</string>
+    <string name="battery_connected_always">Connected to this phone the whole time Bluetooth was on</string>
+    <string name="battery_no_drops">no drops</string>
     <string name="battery_minutes">%1$d min</string>
     <string name="battery_seconds">%1$d s</string>
     <string name="health_title">Health</string>
