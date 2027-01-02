@@ -65,9 +65,10 @@ jobs:
             echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           fi
           sdk=$(grep -oE '^compileSdk = "[0-9]+"' gradle/libs.versions.toml | cut -d'"' -f2)
+          minor=$(grep -oE '^compileSdkMinor = "[0-9]+"' gradle/libs.versions.toml | cut -d'"' -f2)
           yes | "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null || true
           # Newer platforms are published as android-<n>.0.
-          "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager "platforms;android-$sdk.0" >/dev/null \
+          "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager "platforms;android-$sdk.${minor:-0}" >/dev/null \
             || "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager "platforms;android-$sdk" >/dev/null
       - name: Versions
         env:

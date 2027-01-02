@@ -198,6 +198,7 @@ class LibPebbleNotificationSettings(
         NotificationDecision.NotSentScreenOn -> Decision.ScreenOn
         NotificationDecision.NotSentRuleFiltered -> Decision.RuleFiltered
         NotificationDecision.NotSentEmpty -> Decision.Empty
+        NotificationDecision.NotSentAppPaused -> Decision.AppPaused
     }
 
     private inline fun updateConfig(change: NotificationConfig.() -> NotificationConfig) {

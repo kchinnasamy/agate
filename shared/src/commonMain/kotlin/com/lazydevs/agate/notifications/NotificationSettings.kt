@@ -28,7 +28,7 @@ enum class RuleField { Both, Title, Body }
 enum class AppMute { Normal, Always, Weekdays, Weekends }
 
 /** Why a notification did or did not reach the watch. */
-enum class Decision { Sent, LocalOnly, GroupSummary, AppMuted, ChannelMuted, ContactMuted, Duplicate, ScreenOn, RuleFiltered, Empty }
+enum class Decision { Sent, LocalOnly, GroupSummary, AppMuted, ChannelMuted, ContactMuted, Duplicate, ScreenOn, RuleFiltered, Empty, AppPaused }
 
 data class RecentNotification(val timestamp: Long, val title: String?, val body: String?, val decision: Decision, val packageName: String = "")
 

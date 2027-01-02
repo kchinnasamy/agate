@@ -303,4 +303,5 @@ internal fun Decision.label(): StringResource = when (this) {
     Decision.ScreenOn -> Res.string.notif_decision_screen_on
     Decision.RuleFiltered -> Res.string.notif_decision_rule_filtered
     Decision.Empty -> Res.string.notif_decision_empty
+    Decision.AppPaused -> Res.string.notif_decision_app_paused
 }

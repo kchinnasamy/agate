@@ -1,8 +1,8 @@
 [versions]
-agp = "9.5.2"
-kotlin = "2.4.21"
+agp = "9.5.3"
+kotlin = "2.5.0"
 coroutine = "1.11.0"
-ktor = "3.6.1"
+ktor = "3.6.3"
 androidx-core = "1.19.1"
 androidx-lifecycle = "2.11.0"
 androidx-activity = "1.13.0"
@@ -14,18 +14,20 @@ objenesis = "3.4"
 koin = "4.2.2"
 kermit = "2.2.0"
 kotlinx-serialization = "1.13.0"
-compose-multiplatform = "1.12.2"
+compose-multiplatform = "1.13.0"
 kotlinx-datetime = "0.8.0"
 kotlinx-io = "0.9.3"
 coil = "3.6.3"
 androidx-webkit = "1.18.0"
 compileSdk = "37"
+# libpebble3 and Compose 1.13 need API 37.1.
+compileSdkMinor = "1"
 minSdk = "26"
 targetSdk = "36"
 
 [plugins]
 # AGP 9 ships built-in Kotlin, but it uses whatever Kotlin Gradle plugin is on the build
-# classpath. libpebble3 is built with Kotlin 2.4.21, so we put KGP 2.4.21 on the classpath
+# classpath. libpebble3 is built with Kotlin 2.5.0, so we put KGP 2.5.0 on the classpath
 # (apply false at the root) to avoid an stdlib-metadata mismatch. We still do NOT apply
 # org.jetbrains.kotlin.android to the app module — AGP's built-in Kotlin handles that.
 android-application = { id = "com.android.application", version.ref = "agp" }

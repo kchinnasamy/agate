@@ -11,7 +11,11 @@ plugins {
 kotlin {
     android {
         namespace = "com.lazydevs.agate.shared"
-        compileSdk = libs.versions.compileSdk.get().toInt()
+        compileSdk {
+            version = release(libs.versions.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
+            }
+        }
         minSdk = libs.versions.minSdk.get().toInt()
         // Packages composeResources (strings) into the APK; off by default for KMP Android libraries.
         androidResources { enable = true }

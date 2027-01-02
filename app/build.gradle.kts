@@ -31,7 +31,11 @@ val releaseSigning: Map<String, String>? = run {
 
 android {
     namespace = "com.lazydevs.agate"
-    compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.compileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
+        }
+    }
 
     defaultConfig {
         applicationId = "com.lazydevs.agate"

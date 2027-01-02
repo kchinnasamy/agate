@@ -7,7 +7,11 @@ plugins {
 
 android {
     namespace = "com.lazydevs.agate.whisper"
-    compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.compileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
+        }
+    }
     ndkVersion = "30.0.14904198"
 
     defaultConfig {

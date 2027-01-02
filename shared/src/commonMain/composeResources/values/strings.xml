@@ -582,6 +582,7 @@
     <string name="notif_decision_screen_on">Screen was on</string>
     <string name="notif_decision_rule_filtered">Blocked by a rule</string>
     <string name="notif_decision_empty">Empty</string>
+    <string name="notif_decision_app_paused">App paused on the phone</string>
     <string name="notification_options_title">More options</string>
     <string name="notification_options_summary">Sounds, pictures, vibration, quick replies</string>
     <string name="notification_options_mute_sounds">Silence the phone while connected</string>

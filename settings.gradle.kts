@@ -11,6 +11,15 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // libpebble3's forks of kable, haversine and speex are published only here.
+        exclusiveContent {
+            forRepository { maven("https://maven.repebble.com") }
+            filter {
+                includeGroup("io.github.coredevices.kable")
+                includeGroup("io.github.coredevices.haversine")
+                includeGroup("io.github.coredevices.speex")
+            }
+        }
         maven { url = uri("https://jitpack.io") }
     }
 }
