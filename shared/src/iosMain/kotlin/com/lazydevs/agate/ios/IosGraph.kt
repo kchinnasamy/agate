@@ -89,6 +89,13 @@ class IosGraph : AgateGraph {
     internal val location = IosLocation()
     override val calendarAccess: CalendarAccess = IosCalendarAccess(lib)
     override val voiceStatus: VoiceStatus = speech
+    /** Apple's recognizer is the only one for now; Agate's own Whisper comes later. */
+    override val speechRecognizers: com.lazydevs.agate.voice.SpeechRecognizers = object : com.lazydevs.agate.voice.SpeechRecognizers {
+        override val defaultName: String = "Apple Speech"
+        override fun installed(): List<com.lazydevs.agate.voice.RecognizerOption> = emptyList()
+        override val chosen = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+        override fun choose(id: String?) {}
+    }
     override val companionLink: CompanionLink = IosCompanionLink
     override val callAccess: CallAccess = IosCallAccess
     override val weatherAccess: WeatherAccess = location

@@ -68,6 +68,9 @@ data object RecentNotificationsRoute : NavKey
 data object BuiltInPluginsRoute : NavKey
 
 @Serializable
+data object DictationRoute : NavKey
+
+@Serializable
 data object QuickRepliesRoute : NavKey
 
 @Serializable

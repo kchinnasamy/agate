@@ -49,6 +49,7 @@ import com.lazydevs.agate.ui.activity.PermissionUseScreen
 import com.lazydevs.agate.ui.activity.DataUsageScreen
 import com.lazydevs.agate.ui.notificationapps.RecentNotificationsScreen
 import com.lazydevs.agate.ui.plugins.BuiltInPluginsScreen
+import com.lazydevs.agate.ui.voice.DictationScreen
 import kotlin.time.Clock
 import com.lazydevs.agate.ui.notificationapps.*
 import com.lazydevs.agate.ui.search.*
@@ -117,6 +118,7 @@ private fun AgateNavHost(graph: AgateGraph, platform: AgatePlatform, openedFile:
                     onOpenPermissionUse = { backStack.add(PermissionUseRoute) },
                     onOpenDataUsage = { backStack.add(DataUsageRoute) },
                     onOpenBuiltInPlugins = { backStack.add(BuiltInPluginsRoute) },
+                    onOpenDictation = { backStack.add(DictationRoute) },
                     onOpenCalls = { backStack.add(CallsRoute) },
                     onOpenAppOptions = { backStack.add(AppOptionsRoute) },
                     onConfigure = { id, title -> backStack.add(ConfigRoute(id, title)) },
@@ -166,6 +168,13 @@ private fun AgateNavHost(graph: AgateGraph, platform: AgatePlatform, openedFile:
                     onOpenContacts = { backStack += ContactsRoute }.takeIf { graph.contactsRepository.isSupported },
                     onOpenRecent = { backStack.add(RecentNotificationsRoute) },
                 )
+            }
+            entry<DictationRoute> {
+                val recognizers = graph.speechRecognizers
+                val chosen by recognizers.chosen.collectAsStateWithLifecycle()
+                // Read on each visit: an app installed or removed meanwhile shows up.
+                val installed = remember { recognizers.installed() }
+                DictationScreen(recognizers.defaultName, installed, chosen, onChoose = recognizers::choose, onBack = back)
             }
             entry<BuiltInPluginsRoute> {
                 val plugins by remember { graph.builtInPlugins.plugins }.collectAsStateWithLifecycle(null)
@@ -333,6 +342,7 @@ private fun HomeEntry(
     onOpenPermissionUse: () -> Unit,
     onOpenDataUsage: () -> Unit,
     onOpenBuiltInPlugins: () -> Unit,
+    onOpenDictation: () -> Unit,
     onOpenCalls: () -> Unit,
     onOpenAppOptions: () -> Unit,
     onConfigure: (String, String) -> Unit,
@@ -414,6 +424,7 @@ private fun HomeEntry(
         onGrantCalendar = { requestCalendar(viewModel.calendarPermissions) },
         onManageCalendar = onManageCalendar,
         onEnableDictation = { requestVoice(listOf(viewModel.voicePermission)) },
+        onOpenDictation = onOpenDictation,
         onGrantCalls = { requestCalls(viewModel.callPermissions) },
         onGrantWeather = { requestWeather(viewModel.weatherPermissions) },
         onOpenWeather = onOpenWeather,

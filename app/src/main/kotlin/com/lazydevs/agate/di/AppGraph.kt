@@ -78,7 +78,9 @@ import io.rebble.libpebblecommon.connection.NotificationApps
 class AppGraph(context: Context) : AgateGraph {
     private val appContext = context.applicationContext
 
-    override val voiceStatus: VoiceStatus = AndroidVoiceStatus(appContext, VoicePreferences(appContext))
+    private val voicePreferences = VoicePreferences(appContext)
+    override val voiceStatus: VoiceStatus = AndroidVoiceStatus(appContext, voicePreferences)
+    override val speechRecognizers = com.lazydevs.agate.voice.AndroidSpeechRecognizers(appContext, voicePreferences)
 
     /** Dictation via the phone's default speech recognizer; texts are localized here, not in core. */
     private val transcriber = SystemSpeechTranscriber(
@@ -91,6 +93,7 @@ class AppGraph(context: Context) : AgateGraph {
         ),
         isVoiceServiceActive = { VoiceService.active.value },
         onSetupNeeded = { VoiceSetupNotifier(appContext).showNoDefaultRecognizer() },
+        chosenRecognizer = { speechRecognizers.chosenComponent() },
     )
 
     private val weatherPrefs by lazy { appContext.getSharedPreferences(DefaultWeatherRepository.PREFS_NAME, android.content.Context.MODE_PRIVATE) }

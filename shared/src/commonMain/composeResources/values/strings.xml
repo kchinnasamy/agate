@@ -323,6 +323,12 @@
         <item quantity="one">%1$d failed</item>
         <item quantity="other">%1$d failed</item>
     </plurals>
+    <string name="dictation_title">Dictation</string>
+    <string name="dictation_recognizer">Speech recognizer</string>
+    <string name="dictation_phone_default">Phone's speech recognizer</string>
+    <string name="dictation_phone_default_is">Currently %1$s</string>
+    <string name="dictation_phone_default_none">None set on this phone</string>
+    <string name="dictation_recognizer_hint">Turns what you say to the watch into text. Pick another recognizer installed on the phone, such as Wristotle's on-device Whisper, to use it without making it the phone's default.</string>
     <string name="builtin_plugins_title">Built-in plugins</string>
     <string name="builtin_plugins_row_hint">Turn Agate's phone-side plugins on or off</string>
     <string name="builtin_plugins_intro">Plugins that come with Agate and answer watchfaces and apps, such as music or weather. A turned-off plugin is hidden from every app, so anything that relies on it stops getting answers.</string>

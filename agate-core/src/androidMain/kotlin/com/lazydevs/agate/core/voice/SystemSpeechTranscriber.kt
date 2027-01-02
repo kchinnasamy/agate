@@ -1,5 +1,6 @@
 package com.lazydevs.agate.core.voice
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.media.AudioFormat
@@ -47,6 +48,8 @@ class SystemSpeechTranscriber(
     /** Called when no default recognition service is configured, so the host can prompt the user. */
     private val onSetupNeeded: () -> Unit,
     private val decoder: AudioFrameDecoder = SpeexAudioFrameDecoder(),
+    /** A recognizer the user picked by name; null uses the phone's default. */
+    private val chosenRecognizer: () -> ComponentName? = { null },
 ) : TranscriptionProvider {
 
     /** Host-localized user-facing texts. */
@@ -71,8 +74,11 @@ class SystemSpeechTranscriber(
         if (!SpeechRecognizer.isRecognitionAvailable(context)) {
             return staticSuccess(messages.noRecognizer)
         }
+        // A picked recognizer that has since been uninstalled falls back to the default.
+        val chosen = chosenRecognizer()?.takeIf { RecognizerCatalog.isInstalled(context, it) }
+        Log.i(TAG, "recognizer: ${chosen?.flattenToShortString() ?: "phone default"}")
         // isRecognitionAvailable() is true even when no service is the system default.
-        if (defaultRecognizer().isNullOrBlank()) {
+        if (chosen == null && defaultRecognizer().isNullOrBlank()) {
             onSetupNeeded()
             return staticSuccess(messages.noDefaultRecognizer)
         }
@@ -87,7 +93,7 @@ class SystemSpeechTranscriber(
             readPipe.use {
                 ParcelFileDescriptor.AutoCloseOutputStream(writePipe).use { writeStream ->
                     val finished = CompletableDeferred<TranscriptionResult>()
-                    val recognizer = startRecognizer(readPipe, encoderInfo.sampleRate.toInt(), finished)
+                    val recognizer = startRecognizer(readPipe, encoderInfo.sampleRate.toInt(), finished, chosen)
                     return try {
                         // Answer before the firmware gives up on the session (as Core Devices does).
                         withTimeout(TRANSCRIPTION_BUDGET) {
@@ -120,8 +126,10 @@ class SystemSpeechTranscriber(
         readPipe: ParcelFileDescriptor,
         sampleRate: Int,
         finished: CompletableDeferred<TranscriptionResult>,
+        component: ComponentName?,
     ): SpeechRecognizer = withContext(Dispatchers.Main) {
-        val recognizer = SpeechRecognizer.createSpeechRecognizer(context)
+        val recognizer = if (component != null) SpeechRecognizer.createSpeechRecognizer(context, component)
+        else SpeechRecognizer.createSpeechRecognizer(context)
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)

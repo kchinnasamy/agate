@@ -117,6 +117,7 @@ fun HomeScreen(
     onGrantCalendar: () -> Unit,
     onManageCalendar: () -> Unit,
     onEnableDictation: () -> Unit,
+    onOpenDictation: () -> Unit = {},
     onGrantCalls: () -> Unit,
     onGrantWeather: () -> Unit,
     onOpenWeather: () -> Unit,
@@ -156,7 +157,7 @@ fun HomeScreen(
                 HomeTab.Apps -> appsTab()
                 HomeTab.Phone -> PhoneTab(
                     state, onGrantNotifications, onManageNotifications, onSendTestNotification,
-                    onGrantCalendar, onManageCalendar, onEnableDictation, onGrantCalls, onGrantWeather, onOpenWeather, onOpenCalls,
+                    onGrantCalendar, onManageCalendar, onEnableDictation, onOpenDictation, onGrantCalls, onGrantWeather, onOpenWeather, onOpenCalls,
                     onGrantWeatherBackground, onLinkCompanion,
                 )
                 HomeTab.More -> MoreTab(version, developerConnection, onOpenDeveloper, onOpenSource, onOpenWhatsNew)
@@ -245,6 +246,7 @@ private fun PhoneTab(
     onGrantCalendar: () -> Unit,
     onManageCalendar: () -> Unit,
     onEnableDictation: () -> Unit,
+    onOpenDictation: () -> Unit = {},
     onGrantCalls: () -> Unit,
     onGrantWeather: () -> Unit,
     onOpenWeather: () -> Unit,
@@ -315,6 +317,7 @@ private fun PhoneTab(
                             onText = stringResource(Res.string.capability_dictation_active),
                             grantLabel = stringResource(Res.string.action_enable),
                             onGrant = onEnableDictation,
+                            onOpen = onOpenDictation,
                         )
                     }
                     InsetDivider()
