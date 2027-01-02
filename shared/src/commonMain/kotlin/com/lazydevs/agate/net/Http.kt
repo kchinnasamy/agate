@@ -2,6 +2,7 @@ package com.lazydevs.agate.net
 
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
+import io.ktor.client.request.prepareGet
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -58,41 +59,34 @@ object Http {
     class BytesReply(val status: Int, val contentType: String?, val body: ByteArray)
 
     /** Streams [url] into [into], telling [onChunk] each piece (for progress and hashing). */
+    /**
+     * Streams [url] into [into], telling [onChunk] each piece (for progress and hashing). The body
+     * is read as it arrives: `get` would hold the whole file in memory first, which a 190 MB
+     * model doesn't fit.
+     */
     suspend fun download(url: String, into: Path, onChunk: (ByteArray, Int, Long?) -> Unit) = wrap {
-        val r = client.get(url) { common(emptyMap()) }
-        if (!r.status.isSuccess()) throw IOException("HTTP ${r.status.value} for $url")
-        val length = r.headers["Content-Length"]?.toLongOrNull()
-        into.parent?.let { SystemFileSystem.createDirectories(it) }
-        val channel = r.bodyAsChannel()
-        val buffer = ByteArray(64 * 1024)
-        SystemFileSystem.sink(into).buffered().use { sink ->
-            while (true) {
-                val n = channel.readAvailable(buffer, 0, buffer.size)
-                if (n < 0) break
-                if (n > 0) {
-                    sink.write(buffer, 0, n)
-                    onChunk(buffer, n, length)
-                } else if (channel.isClosedForRead) {
-                    break
+        client.prepareGet(url) { common(emptyMap()) }.execute { r ->
+            if (!r.status.isSuccess()) throw IOException("HTTP ${r.status.value} for $url")
+            val length = r.headers["Content-Length"]?.toLongOrNull()
+            into.parent?.let { SystemFileSystem.createDirectories(it) }
+            val channel = r.bodyAsChannel()
+            val buffer = ByteArray(64 * 1024)
+            SystemFileSystem.sink(into).buffered().use { sink ->
+                while (true) {
+                    val n = channel.readAvailable(buffer, 0, buffer.size)
+                    if (n < 0) break
+                    if (n > 0) {
+                        sink.write(buffer, 0, n)
+                        onChunk(buffer, n, length)
+                    } else if (channel.isClosedForRead) {
+                        break
+                    }
                 }
             }
         }
     }
 
-    suspend fun download(url: String, into: Path) = wrap {
-        val r = client.get(url) { common(emptyMap()) }
-        if (!r.status.isSuccess()) throw IOException("HTTP ${r.status.value} for $url")
-        into.parent?.let { SystemFileSystem.createDirectories(it) }
-        val channel = r.bodyAsChannel()
-        val buffer = ByteArray(64 * 1024)
-        SystemFileSystem.sink(into).buffered().use { sink ->
-            while (true) {
-                val n = channel.readAvailable(buffer, 0, buffer.size)
-                if (n < 0) break
-                if (n > 0) sink.write(buffer, 0, n) else if (channel.isClosedForRead) break
-            }
-        }
-    }
+    suspend fun download(url: String, into: Path) = download(url, into) { _, _, _ -> }
 
     private fun io.ktor.client.request.HttpRequestBuilder.common(headers: Map<String, String>) {
         header("User-Agent", USER_AGENT)
