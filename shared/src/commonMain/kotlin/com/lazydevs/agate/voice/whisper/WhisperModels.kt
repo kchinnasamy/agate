@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.io.buffered
+import kotlinx.io.readByteArray
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 
@@ -21,6 +23,8 @@ data class WhisperModel(
     val sha256: String,
     /** "en" for an English-only model, "auto" for a multilingual one. */
     val language: String,
+    /** Too slow for the watch's time limit on older phones, so the screen says so. */
+    val slow: Boolean = false,
 )
 
 sealed interface ModelState {
@@ -36,7 +40,10 @@ sealed interface ModelState {
  * their SHA-256, and kept in [directory] until deleted.
  */
 class WhisperModels(private val directory: Path, private val scope: CoroutineScope) {
-    private val _states = MutableStateFlow(CATALOG.associate { it.id to initialState(it) })
+    private val _states = MutableStateFlow(
+        CATALOG.associate { it.id to initialState(it) } +
+            (IMPORTED to if (SystemFileSystem.exists(Path(directory, IMPORTED_FILE))) ModelState.Ready else ModelState.Missing),
+    )
     val states: StateFlow<Map<String, ModelState>> = _states
     private val jobs = mutableMapOf<String, Job>()
 
@@ -84,6 +91,11 @@ class WhisperModels(private val directory: Path, private val scope: CoroutineSco
     }
 
     fun delete(id: String) {
+        if (id == IMPORTED) {
+            SystemFileSystem.delete(Path(directory, IMPORTED_FILE), mustExist = false)
+            set(IMPORTED, ModelState.Missing)
+            return
+        }
         val model = CATALOG.firstOrNull { it.id == id } ?: return
         cancel(id)
         try {
@@ -94,8 +106,37 @@ class WhisperModels(private val directory: Path, private val scope: CoroutineSco
         set(id, ModelState.Missing)
     }
 
+    /**
+     * Takes a model file the user picked (already copied into app storage). False when it isn't a
+     * Whisper model: those start with ggml's magic, "lmgg" on disk, or GGUF's.
+     */
+    fun import(picked: Path): Boolean {
+        val header = try {
+            SystemFileSystem.source(picked).buffered().use { it.readByteArray(4) }
+        } catch (e: Exception) {
+            return false
+        }
+        val magic = header.decodeToString()
+        if (magic != "lmgg" && magic != "GGUF") {
+            SystemFileSystem.delete(picked, mustExist = false)
+            return false
+        }
+        SystemFileSystem.createDirectories(directory)
+        SystemFileSystem.atomicMove(picked, Path(directory, IMPORTED_FILE))
+        set(IMPORTED, ModelState.Ready)
+        return true
+    }
+
+    /** The imported model's size, or null when there is none. */
+    fun importedBytes(): Long? = SystemFileSystem.metadataOrNull(Path(directory, IMPORTED_FILE))?.size
+
     /** The model file for dictation, or null when [id] isn't downloaded. */
     fun fileFor(id: String): WhisperModelFile? {
+        if (id == IMPORTED) {
+            val path = Path(directory, IMPORTED_FILE)
+            // The native side uses English for an English-only model.
+            return if (SystemFileSystem.exists(path)) WhisperModelFile(path.toString(), "auto") else null
+        }
         val model = CATALOG.firstOrNull { it.id == id } ?: return null
         val path = file(model)
         return if (SystemFileSystem.exists(path)) WhisperModelFile(path.toString(), model.language) else null
@@ -119,7 +160,13 @@ class WhisperModels(private val directory: Path, private val scope: CoroutineSco
             WhisperModel("tiny.en", "ggml-tiny.en-q5_1.bin", 32_166_155, "c77c5766f1cef09b6b7d47f21b546cbddd4157886b3b5d6d4f709e91e66c7c2b", "en"),
             WhisperModel("base.en", "ggml-base.en-q5_1.bin", 59_721_011, "4baf70dd0d7c4247ba2b81fafd9c01005ac77c2f9ef064e00dcf195d0e2fdd2f", "en"),
             WhisperModel("base", "ggml-base-q5_1.bin", 59_707_625, "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898", "auto"),
+            WhisperModel("small.en", "ggml-small.en-q5_1.bin", 190_098_681, "bfdff4894dcb76bbf647d56263ea2a96645423f1669176f4844a1bf8e478ad30", "en", slow = true),
+            WhisperModel("small", "ggml-small-q5_1.bin", 190_085_487, "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb", "auto", slow = true),
         )
+
+        /** The id of a model file the user imported; one at a time, replaced by the next. */
+        const val IMPORTED = "imported"
+        private const val IMPORTED_FILE = "imported.bin"
 
         /** The [com.lazydevs.agate.voice.SpeechRecognizers.chosen] id for a model. */
         fun choiceId(modelId: String) = "whisper:$modelId"

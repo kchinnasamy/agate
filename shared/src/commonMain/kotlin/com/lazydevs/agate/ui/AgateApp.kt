@@ -176,6 +176,10 @@ private fun AgateNavHost(graph: AgateGraph, platform: AgatePlatform, openedFile:
                 val installed = remember { recognizers.installed() }
                 val rebbleState by graph.rebbleVoice.state.collectAsStateWithLifecycle()
                 val whisperStates = graph.whisperModels?.states?.collectAsStateWithLifecycle()?.value
+                val notAModel = stringResource(Res.string.dictation_whisper_import_bad)
+                val importModel = platform.rememberFilePicker { picked ->
+                    if (picked != null && graph.whisperModels?.import(picked) == false) platform.showMessage(notAModel)
+                }
                 val done = stringResource(Res.string.dictation_rebble_done)
                 val doneNoVoice = stringResource(Res.string.dictation_rebble_done_no_voice)
                 val badLink = stringResource(Res.string.dictation_rebble_bad_link)
@@ -202,6 +206,8 @@ private fun AgateNavHost(graph: AgateGraph, platform: AgatePlatform, openedFile:
                         graph.whisperModels?.delete(id)
                         if (chosen == com.lazydevs.agate.voice.whisper.WhisperModels.choiceId(id)) recognizers.choose(null)
                     },
+                    onImportModel = importModel,
+                    importedBytes = whisperStates?.let { graph.whisperModels?.importedBytes() },
                 )
             }
             entry<BuiltInPluginsRoute> {

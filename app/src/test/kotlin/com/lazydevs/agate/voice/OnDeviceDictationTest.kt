@@ -114,4 +114,27 @@ class OnDeviceDictationTest {
         assertNull(WhisperModels.modelIdOf(SpeechRecognizers.REBBLE))
         assertNull(WhisperModels.modelIdOf(null))
     }
+
+    @get:org.junit.Rule val folder = org.junit.rules.TemporaryFolder()
+
+    @Test
+    fun `an imported file is kept only when it is a whisper model`() = runTest {
+        val models = WhisperModels(kotlinx.io.files.Path(folder.root.path, "models"), backgroundScope)
+        val notAModel = folder.newFile("notes.txt").apply { writeText("hello") }
+        assertEquals(false, models.import(kotlinx.io.files.Path(notAModel.path)))
+        assertEquals(false, notAModel.exists(), "a rejected pick is cleaned up")
+        val model = folder.newFile("mine.bin").apply { writeBytes("lmgg".encodeToByteArray() + ByteArray(100)) }
+        assertEquals(true, models.import(kotlinx.io.files.Path(model.path)))
+        assertEquals(com.lazydevs.agate.voice.whisper.ModelState.Ready, models.states.value[WhisperModels.IMPORTED])
+        assertEquals(104L, models.importedBytes())
+        assertEquals("auto", models.fileFor(WhisperModels.IMPORTED)?.language)
+        models.delete(WhisperModels.IMPORTED)
+        assertNull(models.fileFor(WhisperModels.IMPORTED))
+    }
+
+    @Test
+    fun `the catalog has five distinct models, the small ones marked slow`() {
+        assertEquals(5, WhisperModels.CATALOG.map { it.id }.toSet().size)
+        assertEquals(listOf("small.en", "small"), WhisperModels.CATALOG.filter { it.slow }.map { it.id })
+    }
 }

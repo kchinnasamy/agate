@@ -61,8 +61,10 @@ fun DictationScreen(
     onDownloadModel: (String) -> Unit = {},
     onCancelModel: (String) -> Unit = {},
     onDeleteModel: (String) -> Unit = {},
+    onImportModel: () -> Unit = {},
+    importedBytes: Long? = null,
 ) {
-    val readyModels = WhisperModels.CATALOG.filter { models?.get(it.id) == ModelState.Ready }
+    val readyModels = WhisperModels.CATALOG.map { it.id }.plus(WhisperModels.IMPORTED).filter { models?.get(it) == ModelState.Ready }
     val rebbleUsable = rebble == RebbleVoice.State.SignedIn(hasVoice = true)
     Scaffold(topBar = { AgateTopBar(stringResource(Res.string.dictation_title), onBack) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -77,7 +79,7 @@ fun DictationScreen(
                             selected = chosen == null || (
                                 installed.none { it.id == chosen } &&
                                     !(chosen == SpeechRecognizers.REBBLE && rebbleUsable) &&
-                                    readyModels.none { WhisperModels.choiceId(it.id) == chosen }
+                                    readyModels.none { WhisperModels.choiceId(it) == chosen }
                                 ),
                             onClick = { onChoose(null) },
                         )
@@ -85,13 +87,13 @@ fun DictationScreen(
                             InsetDivider()
                             Choice(option.name, supporting = null, selected = chosen == option.id, onClick = { onChoose(option.id) })
                         }
-                        readyModels.forEach { model ->
+                        readyModels.forEach { id ->
                             InsetDivider()
                             Choice(
-                                stringResource(Res.string.dictation_whisper_choice, modelName(model.id)),
+                                stringResource(Res.string.dictation_whisper_choice, modelName(id)),
                                 supporting = stringResource(Res.string.dictation_whisper_choice_hint),
-                                selected = chosen == WhisperModels.choiceId(model.id),
-                                onClick = { onChoose(WhisperModels.choiceId(model.id)) },
+                                selected = chosen == WhisperModels.choiceId(id),
+                                onClick = { onChoose(WhisperModels.choiceId(id)) },
                             )
                         }
                         if (rebbleUsable) {
@@ -115,6 +117,20 @@ fun DictationScreen(
                             WhisperModels.CATALOG.forEachIndexed { index, model ->
                                 if (index > 0) InsetDivider()
                                 ModelRow(model, models[model.id] ?: ModelState.Missing, onDownloadModel, onCancelModel, onDeleteModel)
+                            }
+                            InsetDivider()
+                            if (models[WhisperModels.IMPORTED] == ModelState.Ready) {
+                                SettingRow(
+                                    headline = modelName(WhisperModels.IMPORTED),
+                                    supporting = importedBytes?.let { stringResource(Res.string.dictation_whisper_ready, bytesLabel(it)) },
+                                    trailing = { TextButton(onClick = { onDeleteModel(WhisperModels.IMPORTED) }) { Text(stringResource(Res.string.action_remove)) } },
+                                )
+                            } else {
+                                SettingRow(
+                                    headline = stringResource(Res.string.dictation_whisper_import),
+                                    supporting = stringResource(Res.string.dictation_whisper_import_hint),
+                                    onClick = onImportModel,
+                                )
                             }
                         }
                     }
@@ -145,7 +161,7 @@ private fun ModelRow(
     SettingRow(
         headline = modelName(model.id),
         supporting = when (state) {
-            ModelState.Missing -> size
+            ModelState.Missing -> if (model.slow) stringResource(Res.string.dictation_whisper_slow, size) else size
             is ModelState.Downloading -> stringResource(Res.string.dictation_whisper_downloading, state.progress?.let { "${(it * 100).toInt()}%" } ?: "…")
             ModelState.Ready -> stringResource(Res.string.dictation_whisper_ready, size)
             is ModelState.Failed -> state.reason
@@ -170,6 +186,9 @@ private fun modelName(id: String): String = stringResource(
     when (id) {
         "tiny.en" -> Res.string.dictation_whisper_tiny_en
         "base.en" -> Res.string.dictation_whisper_base_en
+        "small.en" -> Res.string.dictation_whisper_small_en
+        "small" -> Res.string.dictation_whisper_small
+        WhisperModels.IMPORTED -> Res.string.dictation_whisper_imported
         else -> Res.string.dictation_whisper_base
     },
 )

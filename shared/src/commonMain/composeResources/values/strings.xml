@@ -335,6 +335,13 @@
     <string name="dictation_whisper_tiny_en">English, fast</string>
     <string name="dictation_whisper_base_en">English</string>
     <string name="dictation_whisper_base">Multilingual</string>
+    <string name="dictation_whisper_small_en">English, accurate</string>
+    <string name="dictation_whisper_small">Multilingual, accurate</string>
+    <string name="dictation_whisper_imported">Your model</string>
+    <string name="dictation_whisper_slow">%1$s · slower; for newer phones, as long dictation can run out of time on older ones</string>
+    <string name="dictation_whisper_import">Import a model file</string>
+    <string name="dictation_whisper_import_hint">A whisper.cpp model (.bin) you downloaded yourself</string>
+    <string name="dictation_whisper_import_bad">That file isn't a whisper.cpp model.</string>
     <string name="dictation_whisper_download">Download</string>
     <string name="dictation_whisper_downloading">Downloading %1$s</string>
     <string name="dictation_whisper_ready">Downloaded · %1$s</string>

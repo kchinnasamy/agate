@@ -112,7 +112,9 @@ extern "C" char *agate_whisper_transcribe(void *model, const short *samples, int
     const Range range = trim_silence(pcm.data(), pcm.size());
     const int n = static_cast<int>(range.end - range.start);
 
-    const std::string lang = (language != nullptr && language[0] != '\0') ? language : "en";
+    // An English-only model can only be asked for English, whatever the caller wanted.
+    const bool multilingual = whisper_is_multilingual(ctx) != 0;
+    const std::string lang = (!multilingual || language == nullptr || language[0] == '\0') ? "en" : language;
     whisper_full_params params = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
     params.print_progress = false;
     params.print_special = false;
