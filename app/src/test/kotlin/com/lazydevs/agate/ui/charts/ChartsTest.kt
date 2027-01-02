@@ -73,4 +73,11 @@ class ChartsTest {
         assertEquals(listOf(12, 18, 0, 6, 12), hourMarks(LocalDateTime(2027, 1, 1, 12, 0).toInstant(zone), zone).map { it.toLocalDateTime(zone).hour }, "marks at both ends when now is on one")
         assertEquals(4, hourMarks(now + 30.minutes, zone).size)
     }
+
+    @Test
+    fun `short hours drop the minutes of whole hours only`() {
+        assertEquals("6 AM", shortHour("6:00 AM"))
+        assertEquals("18", shortHour("18:00"))
+        assertEquals("6:30 AM", shortHour("6:30 AM"))
+    }
 }

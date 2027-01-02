@@ -4,6 +4,18 @@ import kotlinx.datetime.todayIn
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.LocalDate
 import com.lazydevs.agate.util.decimal
+import com.lazydevs.agate.ui.charts.stackColors
+import com.lazydevs.agate.ui.charts.shortHour
+import com.lazydevs.agate.ui.charts.TimelineSegment
+import com.lazydevs.agate.ui.charts.TimelineBar
+import com.lazydevs.agate.ui.charts.StatTile
+import com.lazydevs.agate.ui.charts.StackedBar
+import com.lazydevs.agate.ui.charts.StackPart
+import com.lazydevs.agate.ui.charts.LevelPoint
+import com.lazydevs.agate.ui.charts.LevelChart
+import com.lazydevs.agate.ui.charts.BarValue
+import com.lazydevs.agate.ui.charts.BarChart
+import com.lazydevs.agate.ui.charts.AxisMark
 import com.lazydevs.agate.util.narrowWeekday
 import com.lazydevs.agate.util.DateLayout
 import com.lazydevs.agate.util.formatDate
@@ -89,6 +101,8 @@ fun HealthScreen(
     onRange: (HealthRange) -> Unit = {},
     onPrevious: () -> Unit = {},
     onNext: () -> Unit = {},
+    /** Opens one day from a week or month chart; [day] is an ISO date. */
+    onOpenDay: (String) -> Unit = {},
 ) {
     var dialog by remember { mutableStateOf<ProfileField?>(null) }
     state.profile?.let { profile ->
@@ -136,8 +150,8 @@ fun HealthScreen(
                 } else if (!report.hasData) {
                     item { Hint(stringResource(Res.string.health_no_data_range), Modifier.padding(horizontal = 0.dp)) }
                 } else {
-                    item { ActivityCard(report, profile.imperial) }
-                    item { SleepCard(report) }
+                    item { ActivityCard(report, profile.imperial, onOpenDay) }
+                    item { SleepCard(report, onOpenDay) }
                     item { HeartCard(report) }
                 }
                 summary.lastDataEpochSec?.let { ts ->
@@ -188,15 +202,6 @@ fun HealthScreen(
     }
 }
 
-@Composable
-private fun Stat(label: String, value: String) {
-    Column {
-        Text(value, style = MaterialTheme.typography.titleMedium)
-        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-/** Seven bars, oldest on the left; today is highlighted. */
 @Composable
 private fun ProfileDialog(field: ProfileField, profile: HealthProfile, onEdit: ((HealthProfile) -> HealthProfile) -> Unit, onDismiss: () -> Unit) {
     when (field) {
@@ -322,7 +327,7 @@ private fun periodLabel(r: RangeReport): String {
 }
 
 @Composable
-private fun ActivityCard(r: RangeReport, imperial: Boolean) {
+private fun ActivityCard(r: RangeReport, imperial: Boolean, onOpenDay: (String) -> Unit) {
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
         Column(Modifier.padding(20.dp)) {
             Text(stringResource(Res.string.health_activity), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
@@ -335,22 +340,40 @@ private fun ActivityCard(r: RangeReport, imperial: Boolean) {
             r.typicalStepsPerDay?.let {
                 Text(stringResource(Res.string.health_typical_steps, formatGrouped(it)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
             }
-            if (r.range != HealthRange.Day) {
-                Spacer(Modifier.height(12.dp))
-                DayBars(r.days.map { it.day to it.steps.toFloat() }, highlightLast = r.offset == 0, monthly = r.range == HealthRange.Month)
+            Spacer(Modifier.height(12.dp))
+            if (r.range == HealthRange.Day) {
+                if (r.hourlySteps.any { it > 0 }) {
+                    BarChart(
+                        bars = r.hourlySteps.mapIndexed { hour, steps -> BarValue(if (hour % 6 == 0) hourLabel(r.startDay, hour) else "", steps.toFloat()) },
+                        description = stringResource(Res.string.health_chart_hourly_steps, formatGrouped(r.steps), r.hourlySteps.indexOfMax().let { hourLabel(r.startDay, it) }),
+                        valueLabel = ::stepsLabel,
+                        height = 120.dp,
+                    )
+                }
+            } else {
+                val today = todayIso()
+                BarChart(
+                    bars = r.days.map { BarValue(dayLabel(it.day, r.range), it.steps.toFloat(), highlight = it.day == today, missing = it.day > today) },
+                    description = stringResource(Res.string.health_chart_daily_steps, formatGrouped(r.averageSteps)),
+                    valueLabel = ::stepsLabel,
+                    reference = r.averageSteps.toFloat().takeIf { it > 0f },
+                    onSelect = { i -> r.days.getOrNull(i)?.day?.takeIf { it <= today }?.let(onOpenDay) },
+                    height = if (r.range == HealthRange.Month) 120.dp else 140.dp,
+                )
+                Text(stringResource(Res.string.health_chart_tap_day), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
             }
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Stat(stringResource(Res.string.health_distance), HealthUnits.formatDistance(r.distanceCm, imperial))
-                Stat(stringResource(Res.string.health_active), HealthUnits.formatDuration(r.activeMinutes * 60))
-                Stat(stringResource(Res.string.health_calories), formatGrouped(r.kcal))
+                StatTile(stringResource(Res.string.health_distance), HealthUnits.formatDistance(r.distanceCm, imperial))
+                StatTile(stringResource(Res.string.health_active), HealthUnits.formatDuration(r.activeMinutes * 60))
+                StatTile(stringResource(Res.string.health_calories), formatGrouped(r.kcal))
             }
         }
     }
 }
 
 @Composable
-private fun SleepCard(r: RangeReport) {
+private fun SleepCard(r: RangeReport, onOpenDay: (String) -> Unit) {
     if (r.nightsWithSleep == 0) return
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp)) {
@@ -369,16 +392,38 @@ private fun SleepCard(r: RangeReport) {
             )
             val bed = if (r.range == HealthRange.Day) timeOf(r.sleep.first().startEpochSec) else r.averageBedtimeSec?.let { clockOf(it) }
             val wake = if (r.range == HealthRange.Day) timeOf(r.sleep.first().endEpochSec) else r.averageWakeSec?.let { clockOf(it) }
-            if (bed != null && wake != null) {
+            if (r.range != HealthRange.Day && bed != null && wake != null) {
                 Text(stringResource(Res.string.health_bed_wake, bed, wake), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             r.typicalSleepSeconds?.let {
                 Text(stringResource(Res.string.health_typical_sleep, HealthUnits.formatDuration(it)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (r.range != HealthRange.Day) {
-                Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(12.dp))
+            if (r.range == HealthRange.Day) {
+                val stretches = r.sleepStretches.filterNot { it.nap }
+                if (stretches.isNotEmpty() && bed != null && wake != null) {
+                    val from = stretches.minOf { it.startEpochSec }
+                    val to = stretches.maxOf { it.endEpochSec }.coerceAtLeast(from + 1)
+                    TimelineBar(
+                        segments = stretches.map {
+                            TimelineSegment(((it.startEpochSec - from).toFloat() / (to - from)), ((it.endEpochSec - from).toFloat() / (to - from)), strong = it.deep)
+                        },
+                        marks = listOf(AxisMark(0f, timeOf(from)), AxisMark(1f, timeOf(to))),
+                        description = stringResource(Res.string.health_chart_night, HealthUnits.formatDuration(total), timeOf(from), timeOf(to), HealthUnits.formatDuration(deep)),
+                    )
+                    Text(stringResource(Res.string.health_chart_night_legend), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else {
                 val byDay = r.sleep.associateBy { it.day }
-                DayBars(r.days.map { it.day to (byDay[it.day]?.totalSeconds?.toFloat() ?: 0f) }, highlightLast = r.offset == 0, monthly = r.range == HealthRange.Month, label = { v -> if (v <= 0f) "" else decimal(v / 3600.0, 1) })
+                val today = todayIso()
+                BarChart(
+                    bars = r.days.map { BarValue(dayLabel(it.day, r.range), (byDay[it.day]?.totalSeconds ?: 0L) / 3600f, highlight = it.day == today, missing = it.day > today) },
+                    description = stringResource(Res.string.health_chart_nightly, HealthUnits.formatDuration(r.averageSleepSeconds)),
+                    valueLabel = { "${decimal(it.toDouble(), 0)} h" },
+                    reference = (r.averageSleepSeconds / 3600f).takeIf { it > 0f },
+                    onSelect = { i -> r.days.getOrNull(i)?.day?.takeIf { it <= today }?.let(onOpenDay) },
+                    height = if (r.range == HealthRange.Month) 110.dp else 130.dp,
+                )
             }
         }
     }
@@ -396,47 +441,61 @@ private fun HeartCard(r: RangeReport) {
             }
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                r.latest?.let { Stat(stringResource(Res.string.health_latest), stringResource(Res.string.health_heart_bpm, it.bpm)) }
-                r.averageBpm?.let { Stat(stringResource(Res.string.health_average), stringResource(Res.string.health_heart_bpm, it)) }
-                r.restingBpm?.let { Stat(stringResource(Res.string.health_resting), stringResource(Res.string.health_heart_bpm, it)) }
+                r.latest?.let { StatTile(stringResource(Res.string.health_latest), stringResource(Res.string.health_heart_bpm, it.bpm)) }
+                r.averageBpm?.let { StatTile(stringResource(Res.string.health_average), stringResource(Res.string.health_heart_bpm, it)) }
+                r.restingBpm?.let { StatTile(stringResource(Res.string.health_resting), stringResource(Res.string.health_heart_bpm, it)) }
+            }
+            if (r.range == HealthRange.Day && r.heartRate.size > 1) {
+                Spacer(Modifier.height(12.dp))
+                val low = r.heartRate.minOf { it.bpm }
+                val high = r.heartRate.maxOf { it.bpm }
+                LevelChart(
+                    points = r.heartRate.map { LevelPoint(it.minuteOfDay / 1440f, it.bpm.toFloat()) },
+                    marks = listOf(0, 6, 12, 18).map { AxisMark(it / 24f, hourLabel(r.startDay, it)) },
+                    description = stringResource(Res.string.health_chart_heart, low, high),
+                    levelLabel = { "${it.toInt()}" },
+                    // Twenty-beat steps around the day's range, so the line uses the chart's height.
+                    min = ((low - 10) / 20 * 20).coerceAtLeast(0).toFloat(),
+                    max = ((high + 29) / 20 * 20).toFloat(),
+                    height = 130.dp,
+                )
             }
             val zones = listOf(0 to Res.string.health_zone_rest, 1 to Res.string.health_zone_light, 2 to Res.string.health_zone_cardio, 3 to Res.string.health_zone_high)
             if (r.zoneMinutes.values.any { it > 0 }) {
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(16.dp))
                 Text(stringResource(Res.string.health_zones), style = MaterialTheme.typography.labelLarge)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    zones.forEach { (z, label) -> Stat(stringResource(label), HealthUnits.formatDuration((r.zoneMinutes[z] ?: 0L) * 60)) }
-                }
+                Spacer(Modifier.height(8.dp))
+                val colors = stackColors()
+                val parts = zones.mapIndexed { i, (z, label) -> StackPart(stringResource(label), (r.zoneMinutes[z] ?: 0L).toFloat(), colors[i]) }
+                StackedBar(
+                    parts = parts,
+                    valueLabel = { HealthUnits.formatDuration(it.toLong() * 60) },
+                    description = parts.joinToString(", ") { "${it.label} ${HealthUnits.formatDuration(it.value.toLong() * 60)}" },
+                )
             }
         }
     }
 }
 
-/** One bar per day; weekday initials for a week, every fifth day of the month otherwise. */
-@Composable
-private fun DayBars(values: List<Pair<String, Float>>, highlightLast: Boolean, monthly: Boolean, label: (Float) -> String = { v -> if (v >= 1000f) "${(v / 1000).toInt()}k" else if (v <= 0f) "" else v.toInt().toString() }) {
-    val max = (values.maxOfOrNull { it.second } ?: 0f).coerceAtLeast(1f)
-    Row(Modifier.fillMaxWidth().height(if (monthly) 90.dp else 110.dp), horizontalArrangement = Arrangement.spacedBy(if (monthly) 2.dp else 8.dp), verticalAlignment = Alignment.Bottom) {
-        values.forEachIndexed { index, (day, v) ->
-            val isLast = highlightLast && index == values.lastIndex
-            Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (!monthly) Text(label(v), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(2.dp))
-                Box(
-                    Modifier.fillMaxWidth().height((70 * v / max).dp.coerceAtLeast(3.dp))
-                        .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                        .background(if (isLast) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer),
-                )
-                Spacer(Modifier.height(4.dp))
-                val dom = day.substringAfterLast('-').toIntOrNull() ?: 0
-                Text(
-                    if (monthly) (if (dom == 1 || dom % 5 == 0) dom.toString() else "") else weekdayInitial(day),
-                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
+/** 12k, 800: short enough for an axis. */
+private fun stepsLabel(v: Float): String = if (v >= 1000f) "${decimal(v / 1000.0, if (v % 1000f == 0f) 0 else 1)}k" else v.toInt().toString()
+
+/** The clock time of [hour] on [isoDay], in the phone's format. */
+private fun hourLabel(isoDay: String, hour: Int): String {
+    val zone = kotlinx.datetime.TimeZone.currentSystemDefault()
+    return shortHour(formatTime(LocalDate.parse(isoDay).atStartOfDayIn(zone).toEpochMilliseconds() + hour * 3_600_000L))
 }
+
+/** Weekday initials for a week; every fifth day's number for a month. */
+private fun dayLabel(isoDay: String, range: HealthRange): String {
+    if (range == HealthRange.Week) return weekdayInitial(isoDay)
+    val dom = isoDay.substringAfterLast('-').toIntOrNull() ?: 0
+    return if (dom == 1 || dom % 5 == 0) dom.toString() else ""
+}
+
+private fun todayIso(): String = kotlin.time.Clock.System.todayIn(kotlinx.datetime.TimeZone.currentSystemDefault()).toString()
+
+private fun List<Long>.indexOfMax(): Int = indices.maxByOrNull { this[it] } ?: 0
 
 private fun clockOf(secondsOfDay: Int): String {
     val s = ((secondsOfDay % 86400) + 86400) % 86400

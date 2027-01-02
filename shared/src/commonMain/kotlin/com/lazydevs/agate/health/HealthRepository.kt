@@ -38,6 +38,12 @@ enum class HealthRange { Day, Week, Month }
 
 data class DaySleep(val day: String, val totalSeconds: Long, val deepSeconds: Long, val startEpochSec: Long, val endEpochSec: Long)
 
+/** One stretch of a night's sleep; [deep] for deep sleep, [nap] for a daytime nap. */
+data class SleepStretch(val startEpochSec: Long, val endEpochSec: Long, val deep: Boolean, val nap: Boolean = false)
+
+/** Heart rate averaged over a few minutes, [minuteOfDay] from local midnight. */
+data class HeartPoint(val minuteOfDay: Int, val bpm: Int)
+
 /**
  * One period of history: a calendar day, a Monday-to-Sunday week, or a calendar month.
  * [offset] 0 is the current period, 1 the one before, and so on. Days with no data are present
@@ -63,6 +69,12 @@ data class RangeReport(
     val zoneMinutes: Map<Int, Long> = emptyMap(),
     /** Only for today. */
     val latest: HeartRateSummary? = null,
+    /** Day view only: steps in each local hour, 24 of them. */
+    val hourlySteps: List<Long> = emptyList(),
+    /** Day view only: heart rate through the day. */
+    val heartRate: List<HeartPoint> = emptyList(),
+    /** Day view only: the stretches of the night ending that morning. */
+    val sleepStretches: List<SleepStretch> = emptyList(),
 ) {
     val steps: Long get() = days.sumOf { it.steps }
     val distanceCm: Long get() = days.sumOf { it.distanceCm }
@@ -102,3 +114,22 @@ interface HealthRepository {
     /** Syncs on every (re)connection and periodically while connected. */
     fun start(scope: CoroutineScope)
 }
+
+/** Steps per local hour of the day starting at [dayStartEpochSec], from per-minute records. */
+fun hourlySteps(minutes: List<Pair<Long, Int>>, dayStartEpochSec: Long): List<Long> {
+    val hours = LongArray(24)
+    for ((epochSec, steps) in minutes) {
+        // floorDiv: a record a minute before midnight is hour -1, not 0.
+        val hour = (epochSec - dayStartEpochSec).floorDiv(3600L).toInt()
+        if (hour in 0..23) hours[hour] += steps.toLong()
+    }
+    return hours.toList()
+}
+
+/** Heart rate averaged over [bucketMinutes] blocks from the day's start; minutes without a reading are left out. */
+fun heartPoints(minutes: List<Pair<Long, Int>>, dayStartEpochSec: Long, bucketMinutes: Int = 15): List<HeartPoint> =
+    minutes.filter { it.second > 0 }
+        .groupBy { (it.first - dayStartEpochSec).floorDiv(60L * bucketMinutes).toInt() }
+        .filterKeys { it >= 0 && it * bucketMinutes < 24 * 60 }
+        .entries.sortedBy { it.key }
+        .map { (bucket, readings) -> HeartPoint(bucket * bucketMinutes, readings.map { it.second }.average().toInt()) }

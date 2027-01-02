@@ -119,6 +119,9 @@ class LibPebbleHealthRepository(
             else -> typicalByWeekday.values.filter { it > 0 }.takeIf { it.isNotEmpty() }?.average()?.toLong()
         }?.takeIf { it > 0 }
         val resting = pastDays.takeLast(31).mapNotNull { data.getRestingHeartRate(startOf(it)) }
+        // The Day view draws the day itself, so it reads the per-minute records.
+        val dayMinutes = if (range == HealthRange.Day) data.getHealthDataForRange(startOf(first), startOf(first.plus(1, DateTimeUnit.DAY))) else emptyList()
+        val night = if (range == HealthRange.Day) data.getDailySleepSession(startOf(first)) else null
         return RangeReport(
             range = range, offset = offset, startDay = first.toString(), endDay = last.toString(),
             days = days,
@@ -133,6 +136,9 @@ class LibPebbleHealthRepository(
             latest = if (range == HealthRange.Day && offset == 0) data.getLatestHeartRateReading()?.let {
                 HeartRateSummary(it.bpm, it.timestampEpochSec, data.getRestingHeartRate(startOf(today)))
             } else null,
+            hourlySteps = if (range == HealthRange.Day) hourlySteps(dayMinutes.map { it.timestamp to it.steps }, startOf(first)) else emptyList(),
+            heartRate = heartPoints(dayMinutes.map { it.timestamp to it.heartRate }, startOf(first)),
+            sleepStretches = night?.intervals.orEmpty().map { SleepStretch(it.start, it.end, it.isDeep, it.isNap) }.sortedBy { it.startEpochSec },
         )
     }
 

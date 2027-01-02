@@ -9,6 +9,10 @@ import com.lazydevs.agate.health.HealthSummary
 import com.lazydevs.agate.health.RangeReport
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlin.time.Clock
+import kotlinx.datetime.todayIn
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.LocalDate
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -56,6 +60,12 @@ class HealthViewModel(private val repository: HealthRepository) : ViewModel() {
 
     fun setRange(r: HealthRange) {
         if (period.value.first != r) period.value = r to 0
+    }
+
+    /** Shows one day of a week or month: [day] is an ISO date, [today] the current local date. */
+    fun openDay(day: String, today: LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault())) {
+        val offset = today.toEpochDays() - LocalDate.parse(day).toEpochDays()
+        if (offset >= 0) period.value = HealthRange.Day to offset.toInt()
     }
 
     fun previous() { period.value = period.value.let { (r, o) -> r to o + 1 } }

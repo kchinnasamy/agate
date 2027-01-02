@@ -465,6 +465,13 @@
     <string name="health_latest">Latest</string>
     <string name="health_average">Average</string>
     <string name="health_resting">Resting</string>
+    <string name="health_chart_hourly_steps">%1$s steps by hour; the busiest hour started at %2$s.</string>
+    <string name="health_chart_daily_steps">Steps each day, averaging %1$s; the dashed line is the average.</string>
+    <string name="health_chart_tap_day">Tap a bar to see that day.</string>
+    <string name="health_chart_night">Slept %1$s, from %2$s to %3$s, %4$s of it deep.</string>
+    <string name="health_chart_night_legend">Darker stretches are deep sleep.</string>
+    <string name="health_chart_nightly">Sleep each night, averaging %1$s; the dashed line is the average.</string>
+    <string name="health_chart_heart">Heart rate through the day, from %1$d to %2$d bpm.</string>
     <string name="health_zones">Time in zones</string>
     <string name="health_zone_rest">Rest</string>
     <string name="health_zone_light">Light</string>

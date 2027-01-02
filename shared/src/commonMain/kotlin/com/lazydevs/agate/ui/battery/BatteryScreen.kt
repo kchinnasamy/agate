@@ -25,6 +25,7 @@ import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
 import com.lazydevs.agate.ui.charts.ShareBar
 import com.lazydevs.agate.ui.charts.LevelChart
+import com.lazydevs.agate.ui.charts.shortHour
 import com.lazydevs.agate.ui.charts.AxisMark
 import com.lazydevs.agate.battery.spanFraction
 import com.lazydevs.agate.battery.levelPoints
@@ -136,7 +137,7 @@ private fun DayCard(summary: BatterySummary, now: Instant) {
     val hours = summary.hours.sortedBy { it.time }
     val zone = TimeZone.currentSystemDefault()
     val points = remember(hours, now) { levelPoints(hours, now) }
-    val marks = remember(now) { hourMarks(now, zone).map { AxisMark(spanFraction(it, now), formatTime(it.toEpochMilliseconds())) } }
+    val marks = remember(now) { hourMarks(now, zone).map { AxisMark(spanFraction(it, now), shortHour(formatTime(it.toEpochMilliseconds()))) } }
     val first = hours.firstNotNullOfOrNull { it.chargePct }
     val last = hours.lastOrNull { it.chargePct != null }?.chargePct
     val description = if (first != null && last != null) {

@@ -332,7 +332,7 @@ private fun AgateNavHost(graph: AgateGraph, platform: AgatePlatform, openedFile:
                     factory = viewModelFactory { initializer { HealthViewModel(graph.healthRepository) } },
                 )
                 val state by viewModel.state.collectAsStateWithLifecycle()
-                HealthScreen(state, onBack = back, onSync = viewModel::sync, onEdit = viewModel::edit, onRange = viewModel::setRange, onPrevious = viewModel::previous, onNext = viewModel::next)
+                HealthScreen(state, onBack = back, onSync = viewModel::sync, onEdit = viewModel::edit, onRange = viewModel::setRange, onPrevious = viewModel::previous, onNext = viewModel::next, onOpenDay = { viewModel.openDay(it) })
             }
             entry<AppActivityRoute> {
                 val entries by remember { graph.appActivityRepository.activity }.collectAsStateWithLifecycle(null)
