@@ -32,6 +32,7 @@ interface AgateGraph {
     val calendarAccess: CalendarAccess
     val voiceStatus: VoiceStatus
     val speechRecognizers: com.lazydevs.agate.voice.SpeechRecognizers
+    val rebbleVoice: com.lazydevs.agate.voice.rebble.RebbleVoice
     val companionLink: CompanionLink
     val callAccess: CallAccess
     val weatherAccess: WeatherAccess

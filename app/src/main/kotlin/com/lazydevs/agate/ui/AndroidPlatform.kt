@@ -23,6 +23,12 @@ import kotlinx.io.files.Path
 /** The Android side of [AgatePlatform]: activity-result launchers, intents and system services. */
 class AndroidPlatform(private val activity: Activity, private val graph: AppGraph) : AgatePlatform {
 
+    override fun openRebbleSignIn() {
+        activity.startActivity(
+            android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(com.lazydevs.agate.voice.rebble.RebbleVoice.SIGN_IN_PAGE)),
+        )
+    }
+
     override val version: String =
         runCatching { activity.packageManager.getPackageInfo(activity.packageName, 0).versionName }.getOrNull().orEmpty()
 

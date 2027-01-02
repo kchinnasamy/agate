@@ -47,6 +47,13 @@
             android:name=".ui.MainActivity"
             android:exported="true"
             android:launchMode="singleTop">
+            <!-- Rebble's sign-in answers with this link (its boot flow, as Pebble's own apps used). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="pebble" android:host="custom-boot-config-url" />
+            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

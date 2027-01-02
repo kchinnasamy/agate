@@ -17,6 +17,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.io.files.Path
 import platform.Foundation.NSBundle
 import platform.Foundation.NSURL
+import com.lazydevs.agate.voice.rebble.RebbleVoice
+import kotlinx.coroutines.MainScope
+import platform.darwin.NSObject
+import platform.UIKit.UIWindow
+import platform.AuthenticationServices.ASWebAuthenticationPresentationContextProvidingProtocol
+import platform.AuthenticationServices.ASWebAuthenticationSession
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationOpenSettingsURLString
 import platform.UniformTypeIdentifiers.UTTypeData
@@ -32,6 +38,32 @@ import platform.UniformTypeIdentifiers.UTTypePlainText
 class IosPlatform internal constructor(private val graph: IosGraph) : AgatePlatform {
     override val version: String =
         NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: ""
+
+    /** Held while the sheet is up; the system drops a session nothing references. */
+    private var rebbleSession: ASWebAuthenticationSession? = null
+
+    /**
+     * The system sign-in sheet catches Rebble's pebble:// answer itself, so Agate registers no URL
+     * scheme and can't clash with another Pebble app; Google sign-in works there, unlike a web view.
+     */
+    override fun openRebbleSignIn() {
+        val session = ASWebAuthenticationSession(
+            uRL = NSURL(string = RebbleVoice.SIGN_IN_PAGE),
+            callbackURLScheme = "pebble",
+        ) { url, _ ->
+            rebbleSession = null
+            val link = url?.absoluteString ?: return@ASWebAuthenticationSession
+            MainScope().launch { graph.rebbleVoice.signIn(link) }
+        }
+        session.presentationContextProvider = AnchorProvider
+        rebbleSession = session
+        session.start()
+    }
+
+    private object AnchorProvider : NSObject(), ASWebAuthenticationPresentationContextProvidingProtocol {
+        override fun presentationAnchorForWebAuthenticationSession(session: ASWebAuthenticationSession): UIWindow =
+            UIApplication.sharedApplication.keyWindow ?: UIWindow()
+    }
 
     @Composable
     override fun rememberPermissionRequest(anyGrantSuffices: Boolean, onResult: () -> Unit): (List<String>) -> Unit = { permissions ->

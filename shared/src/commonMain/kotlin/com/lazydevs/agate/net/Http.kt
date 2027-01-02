@@ -6,6 +6,7 @@ import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsChannel
+import io.ktor.client.statement.bodyAsBytes
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
@@ -43,6 +44,18 @@ object Http {
         if (!r.status.isSuccess()) throw IOException("HTTP ${r.status.value} for $url")
         r.bodyAsText()
     }
+
+    /** A raw body in and the raw reply out, with its status and content type; only transport failures throw. */
+    suspend fun postBytes(url: String, body: ByteArray, contentType: String): BytesReply = wrap {
+        val r = client.post(url) {
+            common(emptyMap())
+            contentType(ContentType.parse(contentType))
+            setBody(body)
+        }
+        BytesReply(r.status.value, r.headers["Content-Type"], r.bodyAsBytes())
+    }
+
+    class BytesReply(val status: Int, val contentType: String?, val body: ByteArray)
 
     suspend fun download(url: String, into: Path) = wrap {
         val r = client.get(url) { common(emptyMap()) }

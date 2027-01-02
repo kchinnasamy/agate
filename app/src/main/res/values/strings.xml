@@ -30,4 +30,8 @@
     <string name="notification_dictation_off">Connected: %s. Dictation is off.</string>
     <string name="notification_action_dictation_on">Turn dictation on</string>
     <string name="shortcut_none">None</string>
+    <string name="rebble_signed_in">Signed in to Rebble. Pick Rebble on the Dictation screen to use it.</string>
+    <string name="rebble_signed_in_no_voice">Signed in to Rebble, but this account has no voice subscription.</string>
+    <string name="rebble_sign_in_bad_link">That link isn\'t a Rebble sign-in link.</string>
+    <string name="rebble_sign_in_failed">Couldn\'t reach Rebble to finish signing in. Check the connection and try again.</string>
 </resources>

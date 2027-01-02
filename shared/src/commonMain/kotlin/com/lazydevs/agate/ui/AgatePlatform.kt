@@ -15,6 +15,12 @@ interface AgatePlatform {
     val version: String
 
     /**
+     * Opens Rebble's sign-in page. Its answer, a `pebble://custom-boot-config-url/...` link, reaches
+     * [com.lazydevs.agate.voice.rebble.RebbleVoice.signIn] by the platform's own route.
+     */
+    fun openRebbleSignIn() {}
+
+    /**
      * A launcher for runtime permissions. [onResult] runs after the system answers. When the system
      * will no longer ask, the app's settings page opens instead, unless [anyGrantSuffices] and one
      * of the permissions was granted.

@@ -82,8 +82,14 @@ class AppGraph(context: Context) : AgateGraph {
     override val voiceStatus: VoiceStatus = AndroidVoiceStatus(appContext, voicePreferences)
     override val speechRecognizers = com.lazydevs.agate.voice.AndroidSpeechRecognizers(appContext, voicePreferences)
 
+    /** Rebble's subscription dictation, used only when the user picks it and signs in. */
+    override val rebbleVoice = com.lazydevs.agate.voice.rebble.RebbleVoice(
+        com.lazydevs.agate.util.PrefsKeyValueStore(appContext.getSharedPreferences("rebble", android.content.Context.MODE_PRIVATE)),
+        platform = "android",
+    )
+
     /** Dictation via the phone's default speech recognizer; texts are localized here, not in core. */
-    private val transcriber = SystemSpeechTranscriber(
+    private val phoneTranscriber = SystemSpeechTranscriber(
         context = appContext,
         messages = SystemSpeechTranscriber.Messages(
             androidVersionUnsupported = appContext.getString(R.string.voice_error_android_version),
@@ -95,6 +101,7 @@ class AppGraph(context: Context) : AgateGraph {
         onSetupNeeded = { VoiceSetupNotifier(appContext).showNoDefaultRecognizer() },
         chosenRecognizer = { speechRecognizers.chosenComponent() },
     )
+    private val transcriber = com.lazydevs.agate.voice.DictationRouter({ speechRecognizers.chosen.value }, phoneTranscriber, rebbleVoice)
 
     private val weatherPrefs by lazy { appContext.getSharedPreferences(DefaultWeatherRepository.PREFS_NAME, android.content.Context.MODE_PRIVATE) }
     private val openWeatherMapCompat = OpenWeatherMapInterceptor(

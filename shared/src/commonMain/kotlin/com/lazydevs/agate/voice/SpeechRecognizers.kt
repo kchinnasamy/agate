@@ -17,4 +17,9 @@ interface SpeechRecognizers {
     val chosen: StateFlow<String?>
 
     fun choose(id: String?)
+
+    companion object {
+        /** The [chosen] id for Rebble's subscription dictation. */
+        const val REBBLE = "rebble"
+    }
 }

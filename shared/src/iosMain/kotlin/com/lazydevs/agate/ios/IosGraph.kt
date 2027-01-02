@@ -81,7 +81,13 @@ class IosGraph : AgateGraph {
         },
     )
 
-    override val connection: AgateConnection = createAgateConnection(transcriber)
+    override val rebbleVoice = com.lazydevs.agate.voice.rebble.RebbleVoice(
+        DefaultsKeyValueStore("rebble", NSUserDefaults.standardUserDefaults),
+        platform = "ios",
+    )
+    override val connection: AgateConnection = createAgateConnection(
+        com.lazydevs.agate.voice.DictationRouter({ speechRecognizers.chosen.value }, transcriber, rebbleVoice),
+    )
     private val lib get() = connection.lib
     private val defaults = NSUserDefaults.standardUserDefaults
 
@@ -89,12 +95,18 @@ class IosGraph : AgateGraph {
     internal val location = IosLocation()
     override val calendarAccess: CalendarAccess = IosCalendarAccess(lib)
     override val voiceStatus: VoiceStatus = speech
-    /** Apple's recognizer is the only one for now; Agate's own Whisper comes later. */
-    override val speechRecognizers: com.lazydevs.agate.voice.SpeechRecognizers = object : com.lazydevs.agate.voice.SpeechRecognizers {
-        override val defaultName: String = "Apple Speech"
-        override fun installed(): List<com.lazydevs.agate.voice.RecognizerOption> = emptyList()
-        override val chosen = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
-        override fun choose(id: String?) {}
+    /** Apple's recognizer, or Rebble once picked; Agate's own Whisper comes later. */
+    override val speechRecognizers: com.lazydevs.agate.voice.SpeechRecognizers by lazy {
+        val store = DefaultsKeyValueStore("voice", defaults)
+        object : com.lazydevs.agate.voice.SpeechRecognizers {
+            override val defaultName: String = "Apple Speech"
+            override fun installed(): List<com.lazydevs.agate.voice.RecognizerOption> = emptyList()
+            override val chosen = kotlinx.coroutines.flow.MutableStateFlow(store.getString("recognizer", null))
+            override fun choose(id: String?) {
+                store.putString("recognizer", id)
+                chosen.value = id
+            }
+        }
     }
     override val companionLink: CompanionLink = IosCompanionLink
     override val callAccess: CallAccess = IosCallAccess

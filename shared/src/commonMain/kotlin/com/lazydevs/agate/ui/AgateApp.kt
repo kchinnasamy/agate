@@ -174,7 +174,27 @@ private fun AgateNavHost(graph: AgateGraph, platform: AgatePlatform, openedFile:
                 val chosen by recognizers.chosen.collectAsStateWithLifecycle()
                 // Read on each visit: an app installed or removed meanwhile shows up.
                 val installed = remember { recognizers.installed() }
-                DictationScreen(recognizers.defaultName, installed, chosen, onChoose = recognizers::choose, onBack = back)
+                val rebbleState by graph.rebbleVoice.state.collectAsStateWithLifecycle()
+                val done = stringResource(Res.string.dictation_rebble_done)
+                val doneNoVoice = stringResource(Res.string.dictation_rebble_done_no_voice)
+                val badLink = stringResource(Res.string.dictation_rebble_bad_link)
+                val failed = stringResource(Res.string.dictation_rebble_failed)
+                DictationScreen(
+                    recognizers.defaultName, installed, chosen, onChoose = recognizers::choose, onBack = back,
+                    rebble = rebbleState,
+                    onRebbleSignIn = platform::openRebbleSignIn,
+                    onRebblePaste = { link ->
+                        when (val result = graph.rebbleVoice.signIn(link)) {
+                            is com.lazydevs.agate.voice.rebble.RebbleVoice.SignInResult.Done -> if (result.hasVoice) done else doneNoVoice
+                            com.lazydevs.agate.voice.rebble.RebbleVoice.SignInResult.NotASignInLink -> badLink
+                            is com.lazydevs.agate.voice.rebble.RebbleVoice.SignInResult.Failed -> failed
+                        }
+                    },
+                    onRebbleSignOut = {
+                        graph.rebbleVoice.signOut()
+                        if (chosen == com.lazydevs.agate.voice.SpeechRecognizers.REBBLE) recognizers.choose(null)
+                    },
+                )
             }
             entry<BuiltInPluginsRoute> {
                 val plugins by remember { graph.builtInPlugins.plugins }.collectAsStateWithLifecycle(null)
