@@ -1,0 +1,3 @@
+- Brings in a month of fixes from Core Devices' libpebble3: iOS connection fixes, apps stuck after a failed launch from a phone app, watch database resends, sleep statistics, and notification fixes.
+- Notifications held back because the app is paused in Digital Wellbeing now say so.
+Android and iOS.

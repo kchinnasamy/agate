@@ -4,6 +4,7 @@ package com.lazydevs.agate.whatsnew
 
 /** Every release's notes, newest first. */
 val RELEASE_NOTES: List<ReleaseNote> = listOf(
+    ReleaseNote(30, "0.5.24", "- Brings in a month of fixes from Core Devices' libpebble3: iOS connection fixes, apps stuck after a failed launch from a phone app, watch database resends, sleep statistics, and notification fixes.\n- Notifications held back because the app is paused in Digital Wellbeing now say so.\nAndroid and iOS."),
     ReleaseNote(29, "0.5.23", "- Fixes the phone and the watch sending the health profile back and forth about once a second, which used battery on both.\nAndroid and iOS."),
     ReleaseNote(28, "0.5.22", "- Fixes a crash when downloading one of the larger on-device speech models: downloads are now written to storage as they arrive instead of being held in memory. Firmware and language-pack downloads use less memory too.\nAndroid and iOS."),
     ReleaseNote(27, "0.5.21", "- On-device dictation with Whisper: download a model on the Dictation screen (English, multilingual, or more accurate ones for newer phones), or import your own, and dictation works offline with nothing sent anywhere.\n- Rebble voice: if you have a Rebble subscription, sign in on the Dictation screen and pick it. It stays off until you do.\nAndroid and iOS."),
