@@ -40,12 +40,15 @@ import com.lazydevs.agate.ui.language.*
 import com.lazydevs.agate.ui.navigation.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import com.lazydevs.agate.ui.whatsnew.WhatsNewDialog
 import com.lazydevs.agate.battery.BatterySummary
 import com.lazydevs.agate.ui.battery.BatteryScreen
 import com.lazydevs.agate.ui.activity.AppActivityScreen
 import com.lazydevs.agate.ui.activity.PermissionUseScreen
 import com.lazydevs.agate.ui.activity.DataUsageScreen
+import com.lazydevs.agate.ui.notificationapps.RecentNotificationsScreen
+import com.lazydevs.agate.ui.plugins.BuiltInPluginsScreen
 import kotlin.time.Clock
 import com.lazydevs.agate.ui.notificationapps.*
 import com.lazydevs.agate.ui.search.*
@@ -113,6 +116,7 @@ private fun AgateNavHost(graph: AgateGraph, platform: AgatePlatform, openedFile:
                     onOpenActivity = { backStack.add(AppActivityRoute) },
                     onOpenPermissionUse = { backStack.add(PermissionUseRoute) },
                     onOpenDataUsage = { backStack.add(DataUsageRoute) },
+                    onOpenBuiltInPlugins = { backStack.add(BuiltInPluginsRoute) },
                     onOpenCalls = { backStack.add(CallsRoute) },
                     onOpenAppOptions = { backStack.add(AppOptionsRoute) },
                     onConfigure = { id, title -> backStack.add(ConfigRoute(id, title)) },
@@ -160,7 +164,18 @@ private fun AgateNavHost(graph: AgateGraph, platform: AgatePlatform, openedFile:
                     onAppClick = { backStack.add(NotificationAppDetailRoute(it)) },
                     onOpenOptions = { backStack.add(NotificationOptionsRoute) },
                     onOpenContacts = { backStack += ContactsRoute }.takeIf { graph.contactsRepository.isSupported },
+                    onOpenRecent = { backStack.add(RecentNotificationsRoute) },
                 )
+            }
+            entry<BuiltInPluginsRoute> {
+                val plugins by remember { graph.builtInPlugins.plugins }.collectAsStateWithLifecycle(null)
+                BuiltInPluginsScreen(plugins, onEnabledChange = graph.builtInPlugins::setEnabled, onBack = back)
+            }
+            entry<RecentNotificationsRoute> {
+                val recent by remember { graph.notificationSettings.recentAll() }.collectAsStateWithLifecycle(null)
+                val names by remember { graph.notificationSettings.apps.map { apps -> apps.associate { it.packageName to it.name } } }
+                    .collectAsStateWithLifecycle(emptyMap())
+                RecentNotificationsScreen(recent, names, onBack = back, onAppClick = { backStack.add(NotificationAppDetailRoute(it)) })
             }
             entry<NotificationAppDetailRoute> { route -> AppDetailEntry(graph, route.packageName, onBack = back) }
             entry<CalendarRoute> { CalendarEntry(graph, onBack = back) }
@@ -317,6 +332,7 @@ private fun HomeEntry(
     onOpenActivity: () -> Unit,
     onOpenPermissionUse: () -> Unit,
     onOpenDataUsage: () -> Unit,
+    onOpenBuiltInPlugins: () -> Unit,
     onOpenCalls: () -> Unit,
     onOpenAppOptions: () -> Unit,
     onConfigure: (String, String) -> Unit,
@@ -385,7 +401,7 @@ private fun HomeEntry(
                 state = appsState, onLaunch = appsViewModel::launch, onRemove = appsViewModel::remove,
                 onConfigure = onConfigure, onMessageShown = appsViewModel::messageShown, onOpenStore = onOpenStore,
                 onOpenOptions = onOpenAppOptions, onMove = appsViewModel::move,
-                onOpenActivity = onOpenActivity, onOpenPermissionUse = onOpenPermissionUse, onOpenDataUsage = onOpenDataUsage,
+                onOpenActivity = onOpenActivity, onOpenPermissionUse = onOpenPermissionUse, onOpenDataUsage = onOpenDataUsage, onOpenBuiltInPlugins = onOpenBuiltInPlugins,
                 onConfirmReview = appsViewModel::confirmReview, onCancelReview = appsViewModel::cancelReview,
                 onAnswerPermissions = appsViewModel::answerPermissions,
                 onCheckUpdates = appsViewModel::checkForUpdates, onUpdate = appsViewModel::update,
@@ -528,7 +544,7 @@ private fun CalendarEntry(graph: AgateGraph, onBack: () -> Unit) {
 }
 
 @Composable
-private fun NotificationAppsEntry(graph: AgateGraph, onBack: () -> Unit, onAppClick: (String) -> Unit, onOpenOptions: () -> Unit, onOpenContacts: (() -> Unit)?) {
+private fun NotificationAppsEntry(graph: AgateGraph, onBack: () -> Unit, onAppClick: (String) -> Unit, onOpenOptions: () -> Unit, onOpenContacts: (() -> Unit)?, onOpenRecent: () -> Unit) {
     val viewModel: NotificationAppsViewModel = viewModel(
         factory = viewModelFactory { initializer { NotificationAppsViewModel(graph.notificationSettings) } },
     )
@@ -546,6 +562,7 @@ private fun NotificationAppsEntry(graph: AgateGraph, onBack: () -> Unit, onAppCl
         onSortChange = viewModel::setSort,
         onOpenOptions = onOpenOptions,
         onOpenContacts = onOpenContacts,
+        onOpenRecent = onOpenRecent,
     )
 }
 

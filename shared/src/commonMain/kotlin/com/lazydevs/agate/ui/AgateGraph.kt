@@ -52,4 +52,5 @@ interface AgateGraph {
     val batteryHistory: BatteryHistory
     val whatsNew: WhatsNew
     val appActivityRepository: AppActivityRepository
+    val builtInPlugins: com.lazydevs.agate.plugins.BuiltInPlugins
 }

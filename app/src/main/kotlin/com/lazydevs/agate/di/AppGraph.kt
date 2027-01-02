@@ -117,6 +117,9 @@ class AppGraph(context: Context) : AgateGraph {
     /** Library-free repositories the view models depend on (and tests fake). */
     override val notificationSettings: NotificationSettings by lazy { LibPebbleNotificationSettings(notificationApps, libPebble, SystemAppClassifier(appContext), vibrations = libPebble, tempMutes = PrefsTempMuteStore(appContext)) }
     override val calendarRepository: CalendarRepository by lazy { LibPebbleCalendarRepository(calendar, libPebble) }
+    override val builtInPlugins: com.lazydevs.agate.plugins.BuiltInPlugins by lazy {
+        com.lazydevs.agate.plugins.LibPebbleBuiltInPlugins(libPebble)
+    }
     override val appActivityRepository: com.lazydevs.agate.activity.AppActivityRepository by lazy {
         com.lazydevs.agate.activity.LibPebbleAppActivityRepository(libPebble)
     }

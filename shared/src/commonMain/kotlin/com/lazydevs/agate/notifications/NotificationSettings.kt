@@ -30,7 +30,7 @@ enum class AppMute { Normal, Always, Weekdays, Weekends }
 /** Why a notification did or did not reach the watch. */
 enum class Decision { Sent, LocalOnly, GroupSummary, AppMuted, ChannelMuted, ContactMuted, Duplicate, ScreenOn, RuleFiltered, Empty }
 
-data class RecentNotification(val timestamp: Long, val title: String?, val body: String?, val decision: Decision)
+data class RecentNotification(val timestamp: Long, val title: String?, val body: String?, val decision: Decision, val packageName: String = "")
 
 data class IconOption(val code: String, val label: String)
 
@@ -110,6 +110,9 @@ interface NotificationSettings {
     fun muteAppUntil(packageName: String, untilEpochMillis: Long)
     fun setAppLook(packageName: String, vibePattern: String?, color: String?, icon: String?)
     fun recent(packageName: String, limit: Int = 30): Flow<List<RecentNotification>>
+
+    /** The latest notifications from every app, newest first, whether or not they reached the watch. */
+    fun recentAll(limit: Int = 200): Flow<List<RecentNotification>>
     val vibePatternNames: Flow<List<String>>
     val iconOptions: List<IconOption>
     val colorOptions: List<ColorOption>

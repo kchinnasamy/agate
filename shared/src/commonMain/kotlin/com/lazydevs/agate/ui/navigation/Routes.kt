@@ -62,6 +62,12 @@ data object PermissionUseRoute : NavKey
 data object DataUsageRoute : NavKey
 
 @Serializable
+data object RecentNotificationsRoute : NavKey
+
+@Serializable
+data object BuiltInPluginsRoute : NavKey
+
+@Serializable
 data object QuickRepliesRoute : NavKey
 
 @Serializable

@@ -12,7 +12,9 @@ import com.lazydevs.agate.ui.navigation.DeveloperRoute
 import com.lazydevs.agate.ui.navigation.FirmwareRoute
 import com.lazydevs.agate.ui.navigation.AppActivityRoute
 import com.lazydevs.agate.ui.navigation.BatteryRoute
+import com.lazydevs.agate.ui.navigation.BuiltInPluginsRoute
 import com.lazydevs.agate.ui.navigation.DataUsageRoute
+import com.lazydevs.agate.ui.navigation.RecentNotificationsRoute
 import com.lazydevs.agate.ui.navigation.PermissionUseRoute
 import com.lazydevs.agate.ui.navigation.HealthRoute
 import com.lazydevs.agate.ui.navigation.LanguageRoute
@@ -53,6 +55,8 @@ object SearchCatalogue {
             SearchEntry(s(Res.string.health_title), watch, HealthRoute, "steps sleep heart rate"),
             SearchEntry(s(Res.string.battery_title), watch, BatteryRoute, "charge drain power usage watchface"),
             SearchEntry(s(Res.string.permission_use_title), apps, PermissionUseRoute, "privacy internet timeline notifications access"),
+            SearchEntry(s(Res.string.recent_notifications_title), s(Res.string.notification_apps_title), RecentNotificationsRoute, "history log sent muted filtered why"),
+            SearchEntry(s(Res.string.builtin_plugins_title), apps, BuiltInPluginsRoute, "plugin music weather calendar phone watch settings disable turn off"),
             SearchEntry(s(Res.string.data_usage_title), apps, DataUsageRoute, "network traffic internet websites mobile data bytes"),
             SearchEntry(s(Res.string.activity_title), apps, AppActivityRoute, "plugin actions log history watch settings"),
             SearchEntry(s(Res.string.health_tracking), health, HealthRoute, "activity"),

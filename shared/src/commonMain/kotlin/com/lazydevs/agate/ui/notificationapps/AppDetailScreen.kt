@@ -292,7 +292,7 @@ private fun MuteChoice.label(): StringResource = when (this) {
     MuteChoice.Always -> Res.string.mute_always
 }
 
-private fun Decision.label(): StringResource = when (this) {
+internal fun Decision.label(): StringResource = when (this) {
     Decision.Sent -> Res.string.notif_decision_sent
     Decision.LocalOnly -> Res.string.notif_decision_local_only
     Decision.GroupSummary -> Res.string.notif_decision_group_summary

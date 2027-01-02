@@ -104,6 +104,9 @@ class IosGraph : AgateGraph {
 
     override val notificationSettings by lazy { LibPebbleNotificationSettings(lib, lib, vibrations = lib, tempMutes = MemoryTempMuteStore()) }
     override val calendarRepository by lazy { LibPebbleCalendarRepository(lib, lib) }
+    override val builtInPlugins: com.lazydevs.agate.plugins.BuiltInPlugins by lazy {
+        com.lazydevs.agate.plugins.LibPebbleBuiltInPlugins(lib)
+    }
     override val appActivityRepository: com.lazydevs.agate.activity.AppActivityRepository by lazy {
         com.lazydevs.agate.activity.LibPebbleAppActivityRepository(lib)
     }

@@ -55,10 +55,14 @@ class LibPebbleNotificationSettings(
     override fun setAppLook(packageName: String, vibePattern: String?, color: String?, icon: String?) =
         notificationApps.updateNotificationAppState(packageName, vibePattern, color, icon)
 
-    override fun recent(packageName: String, limit: Int): Flow<List<RecentNotification>> =
+    override fun recent(packageName: String, limit: Int): Flow<List<RecentNotification>> = recentFor(packageName, limit)
+
+    override fun recentAll(limit: Int): Flow<List<RecentNotification>> = recentFor(null, limit)
+
+    private fun recentFor(packageName: String?, limit: Int): Flow<List<RecentNotification>> =
         notificationApps.mostRecentNotificationsFor(packageName, null, null, limit).map { list ->
             list.filter { it.decision != NotificationDecision.NotSentGroupSummary }.map {
-                RecentNotification(it.timestamp.instant.toEpochMilliseconds(), it.title, it.body, it.decision.toDecision())
+                RecentNotification(it.timestamp.instant.toEpochMilliseconds(), it.title, it.body, it.decision.toDecision(), it.pkg)
             }
         }
 

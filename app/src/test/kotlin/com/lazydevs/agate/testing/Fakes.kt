@@ -115,6 +115,8 @@ class FakeNotificationSettings : NotificationSettings {
     override fun muteAppUntil(packageName: String, untilEpochMillis: Long) { calls += "muteuntil:$packageName:$untilEpochMillis" }
     override fun setAppLook(packageName: String, vibePattern: String?, color: String?, icon: String?) { calls += "look:$packageName:$vibePattern:$color:$icon" }
     override fun recent(packageName: String, limit: Int): Flow<List<com.lazydevs.agate.notifications.RecentNotification>> = recentFlow.map { it[packageName].orEmpty() }
+    override fun recentAll(limit: Int): Flow<List<com.lazydevs.agate.notifications.RecentNotification>> =
+        recentFlow.map { all -> all.values.flatten().sortedByDescending { it.timestamp }.take(limit) }
     override val vibePatternNames: Flow<List<String>> = MutableStateFlow(listOf("Pulses", "SOS"))
     override val iconOptions = listOf(com.lazydevs.agate.notifications.IconOption("system://images/GENERIC_EMAIL", "Generic Email"))
     override val colorOptions = listOf(com.lazydevs.agate.notifications.ColorOption("Red", "Red"))

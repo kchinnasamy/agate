@@ -42,6 +42,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Contacts
 import com.lazydevs.agate.ui.components.NavRow
 import com.lazydevs.agate.res.*
@@ -67,6 +68,7 @@ fun NotificationAppsScreen(
     onOpenOptions: () -> Unit = {},
     /** Null hides the Contacts row. */
     onOpenContacts: (() -> Unit)? = {},
+    onOpenRecent: () -> Unit = {},
 ) {
     Scaffold(
         topBar = {
@@ -100,6 +102,10 @@ fun NotificationAppsScreen(
                     checked = state.skipProgress,
                     onCheckedChange = onSkipProgressChange,
                 )
+            }
+            item {
+                NavRow(stringResource(Res.string.recent_notifications_title), onOpenRecent, icon = Icons.Outlined.History,
+                    supporting = stringResource(Res.string.recent_notifications_row_hint))
             }
             item {
                 NavRow(stringResource(Res.string.notification_options_title), onOpenOptions, icon = Icons.Outlined.Tune,
