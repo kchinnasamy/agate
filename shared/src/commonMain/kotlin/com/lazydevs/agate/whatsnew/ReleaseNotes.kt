@@ -4,6 +4,7 @@ package com.lazydevs.agate.whatsnew
 
 /** Every release's notes, newest first. */
 val RELEASE_NOTES: List<ReleaseNote> = listOf(
+    ReleaseNote(31, "0.5.25", "- Battery has a new chart of the last day's charge, with charging shaded. Tap it to see the level at any hour.\n- Health shows steps by hour, the night's sleep as a timeline and heart rate through the day.\n- Week and month views in Health show a bar per day with the average marked. Tap a bar to open that day.\n- Heart rate zones are shown as one bar with a legend.\n- Fixed: steps and heart rate from just before midnight were counted in the wrong day.\nAndroid and iOS."),
     ReleaseNote(30, "0.5.24", "- Brings in a month of fixes from Core Devices' libpebble3: iOS connection fixes, apps stuck after a failed launch from a phone app, watch database resends, sleep statistics, and notification fixes.\n- Notifications held back because the app is paused in Digital Wellbeing now say so.\nAndroid and iOS."),
     ReleaseNote(29, "0.5.23", "- Fixes the phone and the watch sending the health profile back and forth about once a second, which used battery on both.\nAndroid and iOS."),
     ReleaseNote(28, "0.5.22", "- Fixes a crash when downloading one of the larger on-device speech models: downloads are now written to storage as they arrive instead of being held in memory. Firmware and language-pack downloads use less memory too.\nAndroid and iOS."),

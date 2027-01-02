@@ -1,0 +1,6 @@
+- Battery has a new chart of the last day's charge, with charging shaded. Tap it to see the level at any hour.
+- Health shows steps by hour, the night's sleep as a timeline and heart rate through the day.
+- Week and month views in Health show a bar per day with the average marked. Tap a bar to open that day.
+- Heart rate zones are shown as one bar with a legend.
+- Fixed: steps and heart rate from just before midnight were counted in the wrong day.
+Android and iOS.
