@@ -1,0 +1,3 @@
+- On-device dictation with Whisper: download a model on the Dictation screen (English, multilingual, or more accurate ones for newer phones), or import your own, and dictation works offline with nothing sent anywhere.
+- Rebble voice: if you have a Rebble subscription, sign in on the Dictation screen and pick it. It stays off until you do.
+Android and iOS.

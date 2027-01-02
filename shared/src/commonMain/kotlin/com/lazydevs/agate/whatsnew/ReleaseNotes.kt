@@ -4,6 +4,7 @@ package com.lazydevs.agate.whatsnew
 
 /** Every release's notes, newest first. */
 val RELEASE_NOTES: List<ReleaseNote> = listOf(
+    ReleaseNote(27, "0.5.21", "- On-device dictation with Whisper: download a model on the Dictation screen (English, multilingual, or more accurate ones for newer phones), or import your own, and dictation works offline with nothing sent anywhere.\n- Rebble voice: if you have a Rebble subscription, sign in on the Dictation screen and pick it. It stays off until you do.\nAndroid and iOS."),
     ReleaseNote(26, "0.5.20", "- New Dictation screen (tap Dictation on the Phone tab): pick which speech recognizer turns what you say to the watch into text. Another recognizer installed on the phone, such as Wristotle's on-device Whisper, can be used without making it the phone's default.\nAndroid and iOS."),
     ReleaseNote(25, "0.5.19", "- New Recent notifications screen under Notifications: the latest notifications from every app, whether each reached the watch and, if not, why. Tap one to change that app's settings.\n- New Built-in plugins screen on the Apps tab: turn Agate's phone-side plugins, such as music or weather, on or off.\nAndroid and iOS."),
     ReleaseNote(24, "0.5.18", "- Agate no longer wakes the phone each time Android briefly loses sight of a connected watch, which happened every few seconds and used battery.\n- The Battery screen shows how long the watch was connected over the last day and how many times the link dropped.\nAndroid and iOS."),
