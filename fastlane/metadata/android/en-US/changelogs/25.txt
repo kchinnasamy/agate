@@ -1,0 +1,3 @@
+- New Recent notifications screen under Notifications: the latest notifications from every app, whether each reached the watch and, if not, why. Tap one to change that app's settings.
+- New Built-in plugins screen on the Apps tab: turn Agate's phone-side plugins, such as music or weather, on or off.
+Android and iOS.
