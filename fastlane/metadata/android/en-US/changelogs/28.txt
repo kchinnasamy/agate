@@ -1,0 +1,2 @@
+- Fixes a crash when downloading one of the larger on-device speech models: downloads are now written to storage as they arrive instead of being held in memory. Firmware and language-pack downloads use less memory too.
+Android and iOS.
