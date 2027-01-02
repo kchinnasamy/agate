@@ -1,0 +1,2 @@
+- New Dictation screen (tap Dictation on the Phone tab): pick which speech recognizer turns what you say to the watch into text. Another recognizer installed on the phone, such as Wristotle's on-device Whisper, can be used without making it the phone's default.
+Android and iOS.
